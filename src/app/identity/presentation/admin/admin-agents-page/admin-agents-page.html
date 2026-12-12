@@ -52,7 +52,7 @@
       </label>
 
       <label class="field">
-        <span>Contraseña {{ isEditing() ? '(vacío = no cambiar)' : '(mínimo 6 caracteres)' }}</span>
+        <span>Contraseña {{ isEditing() ? '(vacío = no cambiar)' : '(mínimo 8 caracteres)' }}</span>
         <input type="password" placeholder="••••••" [value]="operatorPassword()" (input)="onInput('operatorPassword', $event)" />
       </label>
     </div>

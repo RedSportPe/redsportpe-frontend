@@ -1,4 +1,6 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { AuthRepository } from '../infrastructure/auth.repository';
 import { User } from '../domain/user.model';
 import {
@@ -15,9 +17,9 @@ export type AuthMode = 'login' | 'register';
 export class AuthStore {
   private repository = inject(AuthRepository);
 
-  // Private state — session is in-memory for now (like the cart);
-  // real persistence arrives with the backend.
-  private _currentUser = signal<User | null>(null);
+  // Private state — the session lives in sessionStorage (survives a reload,
+  // ends when the tab closes); the API is the real authority.
+  private _currentUser = signal<User | null>(this.repository.savedUser);
   private _modalOpen = signal(false);
   private _mode = signal<AuthMode>('login');
   private _loading = signal(false);
@@ -30,6 +32,21 @@ export class AuthStore {
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
+
+  constructor() {
+    // A reload keeps the session: refresh points, store and delivery data from the API
+    const saved = this._currentUser();
+    if (saved) {
+      this.repository.refresh(saved).subscribe({
+        next: user => this._currentUser.set(user),
+        error: () => {}, // a 401 already closed the session; offline keeps the saved copy
+      });
+    }
+    // The API rejected the token (expired): close the session everywhere
+    this.repository.sessionExpired$
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this._currentUser.set(null));
+  }
 
   /** Command: open the overlay in 'login' or 'register' mode (any page can call this) */
   openModal(mode: AuthMode): void {
@@ -72,11 +89,18 @@ export class AuthStore {
     this.authenticate(this.repository.register(name, email, password));
   }
 
-  loginWithGoogle(): void {
-    this.authenticate(this.repository.loginWithGoogle());
+  /** The Google button hands us its credential (an ID token) */
+  loginWithGoogle(credential: string): void {
+    this.authenticate(this.repository.loginWithGoogle(credential));
+  }
+
+  /** Shows an error inside the modal (e.g. the Google button failed to load) */
+  showError(message: string): void {
+    this._error.set(message);
   }
 
   logout(): void {
+    this.repository.clearSession();
     this._currentUser.set(null);
   }
 
@@ -84,33 +108,32 @@ export class AuthStore {
   creditPoints(earned: number): void {
     const user = this._currentUser();
     if (!user) return;
-    this._currentUser.set({ ...user, points: addPoints(user.points, earned) });
-  }
-
-  /** Command (admin only, from Agentes Comerciales): create the cashier login
-   *  for a tienda. Returns an error message to display, or null on success. */
-  provisionOperator(email: string, password: string, name: string, storeCode: string): string | null {
-    return this.repository.createOperator(email, password, name, storeCode);
-  }
-
-  /** Command (admin only): update a tienda's cashier account */
-  updateOperatorAccount(
-    storeCode: string,
-    changes: { email?: string; password?: string; name?: string }
-  ): string | null {
-    return this.repository.updateOperator(storeCode, changes);
+    const updated = { ...user, points: addPoints(user.points, earned) };
+    this.repository.saveUser(updated);
+    this._currentUser.set(updated);
   }
 
   /** Command: save/update the customer's delivery data (first checkout or "Mi cuenta" edit) */
-  saveDeliveryInfo(deliveryInfo: DeliveryInfo): void {
-    const user = this._currentUser();
-    if (!user) return;
-    this.repository.saveDeliveryInfo(user.id, deliveryInfo);
-    this._currentUser.set({ ...user, deliveryInfo });
+  saveDeliveryInfo(
+    deliveryInfo: DeliveryInfo,
+    onDone?: (error: string | null) => void
+  ): void {
+    this.repository.saveDeliveryInfo(deliveryInfo).subscribe({
+      next: saved => {
+        const user = this._currentUser();
+        if (user) {
+          const updated = { ...user, deliveryInfo: saved };
+          this.repository.saveUser(updated);
+          this._currentUser.set(updated);
+        }
+        onDone?.(null);
+      },
+      error: (err: Error) => onDone?.(err.message),
+    });
   }
 
   /** Shared flow: loading → success closes the modal, failure shows the message */
-  private authenticate(request: ReturnType<AuthRepository['loginWithGoogle']>): void {
+  private authenticate(request: Observable<User>): void {
     if (this._loading()) return; // no double-submit
     this._loading.set(true);
     this._error.set(null);
