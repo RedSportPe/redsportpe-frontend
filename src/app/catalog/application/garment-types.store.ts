@@ -1,13 +1,31 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { CatalogMetadataRepository } from '../infrastructure/catalog-metadata.repository';
 import { GarmentType, DEFAULT_GARMENT_TYPES, isValidGarmentTypeCode } from '../domain/garment-type.model';
 
-/** In-memory for now (resets on reload) — same mock-persistence pattern as
- *  CatalogStore, ready to swap for a real API later. Any admin can extend
- *  this list from the product form; there's no fixed hardcoded ceiling. */
+/** Starts with the seed list and merges in the API's table
+ *  (GET /api/catalog-metadata/garment-types). Adding a type from the product
+ *  form is still in memory (part 4 saves it). */
 @Injectable({ providedIn: 'root' })
 export class GarmentTypesStore {
   private _types = signal<GarmentType[]>(DEFAULT_GARMENT_TYPES);
   readonly types = this._types.asReadonly();
+  private repository = inject(CatalogMetadataRepository);
+  private loaded = false;
+
+  /** Reads the API's garment types once; the seed list stays if the API fails */
+  load(): void {
+    if (this.loaded) return;
+    this.loaded = true;
+    this.repository.getGarmentTypes().subscribe({
+      next: types => {
+        if (types.length === 0) return;
+        const byCode = new Map(this._types().map(t => [t.code, t]));
+        for (const type of types) byCode.set(type.code, type);
+        this._types.set([...byCode.values()]);
+      },
+      error: () => (this.loaded = false),
+    });
+  }
 
   /** Returns null on success, or an error message to show the admin */
   addType(code: string, label: string): string | null {
