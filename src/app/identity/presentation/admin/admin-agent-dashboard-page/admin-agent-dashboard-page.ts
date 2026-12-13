@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { AgentsStore } from '../../../application/agents.store';
 import { ubigeoLine } from '../../../domain/commercial-agent.model';
-import { OrdersStore } from '../../../../orders/application/orders.store';
+import { AdminOrdersStore } from '../../../../orders/application/admin-orders.store';
 import { Order, DELIVERY_METHOD_LABELS } from '../../../../orders/domain/order.model';
 
 type SaleFilter = 'todas' | 'fisica' | 'online';
@@ -19,7 +19,7 @@ type SaleFilter = 'todas' | 'fisica' | 'online';
 export class AdminAgentDashboardPage {
   private route = inject(ActivatedRoute);
   private agentsStore = inject(AgentsStore);
-  private ordersStore = inject(OrdersStore);
+  private ordersStore = inject(AdminOrdersStore);
 
   readonly methodLabels = DELIVERY_METHOD_LABELS;
   readonly ubigeoLine = ubigeoLine;
@@ -29,9 +29,12 @@ export class AdminAgentDashboardPage {
 
   readonly filter = signal<SaleFilter>('todas');
 
-  private paidOrders = computed(() =>
-    this.ordersStore.allOrders().filter(order => !!order.paidAt)
-  );
+  /** Every paid sale of the business, read from the API (web and counter) */
+  private paidOrders = this.ordersStore.paidOrders;
+
+  constructor() {
+    this.ordersStore.load();
+  }
 
   /** POS sales rung up at THIS tienda's register */
   readonly fisicaSales = computed(() =>

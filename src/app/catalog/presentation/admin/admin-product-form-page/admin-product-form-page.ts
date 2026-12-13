@@ -3,12 +3,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CatalogStore } from '../../../application/catalog.store';
 import { GarmentTypesStore } from '../../../application/garment-types.store';
 import { ColorsStore } from '../../../application/colors.store';
-import { Variant } from '../../../domain/product.model';
+import { Product, Variant } from '../../../domain/product.model';
 import { buildSku, isValidSku, sizesForGender, BRAND_CODES } from '../../../domain/sku.value-object';
 import { AgentsStore } from '../../../../identity/application/agents.store';
 import { splitProductCode } from '../../../domain/garment-type.model';
 import { sizeLabel } from '../../../domain/product-filtering';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
+import { AdminCatalogRepository } from '../../../infrastructure/admin-catalog.repository';
+import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
 
 /** One editable variant row; the SKU derives from code + gender + size + color */
 interface VariantRow {
@@ -16,6 +18,9 @@ interface VariantRow {
   size: string;
   color: string;
   stock: number;
+  /** Set for variants that already exist: their SKU is fixed, and their stock
+   *  is changed from Inventario (the API keeps reservations there) */
+  sku?: string;
 }
 
 const VARIANT_GENDERS: [Variant['gender'], string][] = [
@@ -39,6 +44,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   readonly agentsStore = inject(AgentsStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private adminRepository = inject(AdminCatalogRepository);
 
   /** Blocked-exit feedback: the form shakes and the buttons pulse */
   readonly blocked = signal(false);
@@ -94,9 +100,11 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     { gender: 'U', size: 'M', color: 'NEG', stock: 0 },
   ]);
   readonly error = signal<string | null>(null);
+  readonly saving = signal(false);
+  /** Photos still going up to the API */
+  readonly uploading = signal(0);
 
   ngOnInit(): void {
-    this.store.loadCatalog();
     this.garmentTypesStore.load();
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -104,13 +112,19 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
       return;
     }
 
-    const product = this.store.allProducts().find(p => p.id === id);
-    if (!product) {
-      // Catalog may still be loading over HTTP on a fresh entry: try again shortly
-      setTimeout(() => this.loadForEdit(id), 400);
+    if (this.store.adminLoaded() && this.store.allProducts().some(p => p.id === id)) {
+      this.fillFormFrom(this.store.allProducts().find(p => p.id === id)!);
       return;
     }
-    this.fillForm(id);
+    // Fresh entry: the admin list (published or not) comes from the API
+    this.adminRepository.getProducts().subscribe({
+      next: products => {
+        const product = products.find(p => p.id === id);
+        if (product) this.fillFormFrom(product);
+        else this.notFound.set(true);
+      },
+      error: err => this.error.set(messageFrom(err, 'No se pudo cargar el producto.')),
+    });
   }
 
   // ===== Unsaved-changes contract (blocks leaving mid-edit) =====
@@ -148,17 +162,8 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.router.navigate(['/admin/productos']);
   }
 
-  private loadForEdit(id: string): void {
-    if (this.store.allProducts().some(p => p.id === id)) {
-      this.fillForm(id);
-    } else {
-      this.notFound.set(true);
-    }
-  }
-
-  private fillForm(id: string): void {
-    const product = this.store.allProducts().find(p => p.id === id)!;
-    this.editingId.set(id);
+  private fillFormFrom(product: Product): void {
+    this.editingId.set(product.id);
     this.name.set(product.name);
     this.description.set(product.description);
     this.category.set(product.category);
@@ -191,6 +196,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
         size: v.size,
         color: v.color,
         stock: v.totalStock,
+        sku: v.sku,
       }))
     );
     this.baseline = this.snapshot();
@@ -198,6 +204,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
 
   /** Live SKU preview per row ('—' while the parts are incomplete/invalid) */
   skuFor(row: VariantRow): string {
+    if (row.sku) return row.sku;
     try {
       return buildSku(this.brand(), this.productCode(), row.gender, row.size, row.color, this.storeCode());
     } catch {
@@ -212,7 +219,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     const rows = this.variants();
     if (rows.length === 0 || rows.some(r => r.stock < 0)) return false;
     const skus = rows.map(r =>
-      `${this.brand()}-${this.productCode()}-${r.gender}-${r.size}-${r.color}-${this.storeCode()}`.toUpperCase()
+      r.sku ?? `${this.brand()}-${this.productCode()}-${r.gender}-${r.size}-${r.color}-${this.storeCode()}`.toUpperCase()
     );
     return skus.every(sku => isValidSku(sku)) && new Set(skus).size === skus.length;
   });
@@ -248,7 +255,9 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   }
 
   confirmNewType(): void {
-    const err = this.garmentTypesStore.addType(this.newTypeCode(), this.newTypeLabel());
+    const err = this.garmentTypesStore.addType(this.newTypeCode(), this.newTypeLabel(), saved => {
+      if (saved) this.error.set(saved);
+    });
     if (err) {
       this.newTypeError.set(err);
       return;
@@ -265,17 +274,26 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.newTypeError.set(null);
   }
 
-  /** Reads every selected file as a data URL and appends it to the gallery */
+  /** Uploads every selected photo to the API (max 5 MB each) and appends it to the gallery */
   onFilesSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     for (const file of Array.from(input.files ?? [])) {
       if (!file.type.startsWith('image/')) continue;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result as string;
-        this.images.update(list => [...list, dataUrl]);
-      };
-      reader.readAsDataURL(file);
+      if (file.size > 5 * 1024 * 1024) {
+        this.error.set(`"${file.name}" pesa más de 5 MB. Usa una foto más liviana.`);
+        continue;
+      }
+      this.uploading.update(n => n + 1);
+      this.adminRepository.uploadImage(file).subscribe({
+        next: url => {
+          this.images.update(list => [...list, url]);
+          this.uploading.update(n => n - 1);
+        },
+        error: err => {
+          this.error.set(messageFrom(err, `No se pudo subir "${file.name}".`));
+          this.uploading.update(n => n - 1);
+        },
+      });
     }
     input.value = ''; // allow re-selecting the same file
   }
@@ -300,6 +318,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   }
 
   updateRow(index: number, field: keyof VariantRow, event: Event): void {
+    if (this.variants()[index]?.sku) return; // existing variant: fixed
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
 
     // The color select has a "+ Agregar color nuevo…" entry
@@ -335,7 +354,9 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
 
   confirmNewColor(): void {
     const row = this.addingColorForRow();
-    const err = this.colorsStore.addColor(this.newColorCode(), this.newColorLabel());
+    const err = this.colorsStore.addColor(this.newColorCode(), this.newColorLabel(), saved => {
+      if (saved) this.error.set(saved);
+    });
     if (err) {
       this.newColorError.set(err);
       return;
@@ -361,16 +382,17 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   }
 
   removeRow(index: number): void {
+    if (this.variants()[index]?.sku) return; // existing variant: kept
     this.variants.update(rows => rows.filter((_, i) => i !== index));
   }
 
   save(): void {
-    if (!this.canSave()) return;
+    if (!this.canSave() || this.saving() || this.uploading() > 0) return;
 
     let builtVariants: Variant[];
     try {
       builtVariants = this.variants().map(row => ({
-        sku: buildSku(this.brand(), this.productCode(), row.gender, row.size, row.color, this.storeCode()),
+        sku: row.sku ?? buildSku(this.brand(), this.productCode(), row.gender, row.size, row.color, this.storeCode()),
         gender: row.gender,
         size: row.size,
         color: row.color,
@@ -381,26 +403,36 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
       return;
     }
 
-    const gallery = this.images();
-    const data = {
-      name: this.name().trim(),
-      description: this.description().trim(),
-      category: this.category().trim(),
-      price: this.price(),
-      imageUrl: gallery[0] ?? '/images/products/placeholder.jpg',
-      images: gallery,
-      published: this.published(),
-      featured: this.featured(),
-      variants: builtVariants,
-    };
-
     const id = this.editingId();
-    if (id) {
-      this.store.updateProduct(id, data);
-    } else {
-      this.store.createProduct(data);
-    }
-    this.leaving = true;   // saved: the guard lets us out
-    this.router.navigate(['/admin/productos']);
+    // In an existing product the code travels inside its SKUs
+    const productCode = id
+      ? (builtVariants[0]?.sku.split('-')[1] ?? this.productCode())
+      : this.productCode();
+
+    this.saving.set(true);
+    this.error.set(null);
+    this.store.saveProduct(
+      id,
+      {
+        productCode,
+        name: this.name().trim(),
+        description: this.description().trim(),
+        category: this.category().trim(),
+        price: Math.round(this.price() * 100) / 100,
+        published: this.published(),
+        featured: this.featured(),
+        variants: builtVariants,
+        imageUrls: this.images(),
+      },
+      error => {
+        this.saving.set(false);
+        if (error) {
+          this.error.set(error);
+          return;
+        }
+        this.leaving = true;   // saved: the guard lets us out
+        this.router.navigate(['/admin/productos']);
+      }
+    );
   }
 }

@@ -7,6 +7,9 @@
     <a routerLink="/admin/productos/nuevo" class="new-btn">＋ Nuevo producto</a>
   </header>
 
+  @if (store.adminError(); as error) {
+    <p class="delete-error">⚠️ {{ error }}</p>
+  }
   @if (deleteError(); as error) {
     <p class="delete-error">⚠️ {{ error }}</p>
   }
@@ -44,10 +47,10 @@
               </td>
               <td class="actions">
                 <a [routerLink]="['/admin/productos', product.id]" class="action edit">Editar</a>
-                <button type="button" class="action toggle" (click)="store.togglePublished(product.id)">
+                <button type="button" class="action toggle" (click)="onTogglePublished(product)">
                   {{ product.published ? 'Ocultar' : 'Publicar' }}
                 </button>
-                <button type="button" class="action delete" (click)="onDelete(product)">
+                <button type="button" class="action delete" [disabled]="busyId() === product.id" (click)="onDelete(product)">
                   Eliminar
                 </button>
               </td>

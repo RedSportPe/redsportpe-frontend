@@ -274,3 +274,13 @@ table {
     }
   }
 }
+
+.inventory-error {
+  color: var(--rs-red);
+  margin: 0 0 1rem;
+}
+
+.inventory-saved {
+  color: #16a34a;
+  margin: 0 0 1rem;
+}

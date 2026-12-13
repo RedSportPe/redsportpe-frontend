@@ -51,7 +51,7 @@
     }
 
     <div class="create-actions">
-      <button type="button" class="create-btn" [class.rs-pulse]="blocked()" [disabled]="!canCreate()" (click)="create()">
+      <button type="button" class="create-btn" [class.rs-pulse]="blocked()" [disabled]="!canCreate() || saving()" (click)="create()">
         Crear promoción
       </button>
       <button type="button" class="clear-btn" [class.rs-pulse]="blocked()" (click)="clearForm()">
@@ -101,7 +101,7 @@
                 <span class="status" [class.on]="status(promo) === 'Activa'">{{ status(promo) }}</span>
               </td>
               <td>
-                <button type="button" class="delete" (click)="store.deletePromotion(promo.id)">
+                <button type="button" class="delete" (click)="remove(promo)">
                   Eliminar
                 </button>
               </td>

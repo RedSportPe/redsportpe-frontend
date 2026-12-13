@@ -2,6 +2,8 @@ import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CatalogStore } from '../../../application/catalog.store';
 import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
+import { AdminCatalogRepository, StockLevel } from '../../../infrastructure/admin-catalog.repository';
+import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
 
 /** Flat inventory row: one variant = one SKU = one stock number */
 interface StockRow {
@@ -11,8 +13,9 @@ interface StockRow {
   sku: string;
   size: string;
   color: string;
-  stock: number;         // what the input shows (draft if edited)
-  originalStock: number; // what the catalog currently holds
+  stock: number;         // what the input shows (draft if edited) — units on the shelf
+  originalStock: number; // units on the shelf according to the API
+  reserved: number;      // held by unpaid web orders: the shelf can't go below this
   modified: boolean;
 }
 
@@ -23,6 +26,13 @@ interface StockRow {
 })
 export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
   readonly store = inject(CatalogStore);
+  private repository = inject(AdminCatalogRepository);
+
+  /** Physical stock per SKU from GET /admin/inventory (with its version) */
+  private _levels = signal<Map<string, StockLevel>>(new Map());
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly saved = signal(false);
   readonly colorLabel = colorLabel;
   readonly sizeLabel = sizeLabel;
 
@@ -68,6 +78,8 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
       .flatMap(p =>
         p.variants.map(v => {
           const draft = pending.get(v.sku);
+          const level = this._levels().get(v.sku);
+          const onHand = level?.onHand ?? v.totalStock;
           return {
             productId: p.id,
             productName: p.name,
@@ -75,8 +87,9 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
             sku: v.sku,
             size: v.size,
             color: v.color,
-            stock: draft ?? v.totalStock,
-            originalStock: v.totalStock,
+            stock: draft ?? onHand,
+            originalStock: onHand,
+            reserved: level?.reserved ?? 0,
             modified: draft !== undefined,
           };
         })
@@ -95,7 +108,15 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
   );
 
   ngOnInit(): void {
-    this.store.loadCatalog();
+    this.store.loadAdminCatalog();
+    this.loadLevels();
+  }
+
+  private loadLevels(): void {
+    this.repository.getStock().subscribe({
+      next: levels => this._levels.set(new Map(levels.map(l => [l.sku, l]))),
+      error: err => this.error.set(messageFrom(err, 'No se pudo cargar el stock.')),
+    });
   }
 
   onSearch(event: Event): void {
@@ -148,16 +169,43 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
     this._pending.set(pending);
   }
 
-  /** Command: apply every drafted change to the catalog at once */
+  /** Command: save every drafted change at once (all or nothing in the API).
+   *  If someone else changed one of these SKUs meanwhile, nothing is saved and
+   *  the fresh numbers are loaded so the admin can check them. */
   applyChanges(): void {
-    const skuToProduct = new Map(
-      this.store.allProducts().flatMap(p => p.variants.map(v => [v.sku, p.id] as const))
-    );
-    for (const [sku, stock] of this._pending()) {
-      const productId = skuToProduct.get(sku);
-      if (productId) this.store.updateVariantStock(productId, sku, stock);
+    if (this.saving() || this._pending().size === 0) return;
+    const levels = this._levels();
+    const items = [...this._pending()].map(([sku, onHand]) => ({
+      sku,
+      onHand,
+      version: levels.get(sku)?.version ?? 0,
+    }));
+    const tooLow = items.find(i => i.onHand < (levels.get(i.sku)?.reserved ?? 0));
+    if (tooLow) {
+      this.error.set(
+        `${tooLow.sku}: no puede quedar por debajo de las ${levels.get(tooLow.sku)?.reserved} unidades apartadas por pedidos sin pagar.`
+      );
+      return;
     }
-    this._pending.set(new Map());
+    this.saving.set(true);
+    this.error.set(null);
+    this.saved.set(false);
+    this.repository.adjustStock(items).subscribe({
+      next: updated => {
+        const next = new Map(this._levels());
+        for (const level of updated) next.set(level.sku, level);
+        this._levels.set(next);
+        this.store.applyAvailableStock(new Map(updated.map(l => [l.sku, l.available])));
+        this._pending.set(new Map());
+        this.saving.set(false);
+        this.saved.set(true);
+      },
+      error: err => {
+        this.saving.set(false);
+        this.error.set(messageFrom(err, 'No se pudo guardar el stock.'));
+        this.loadLevels();
+      },
+    });
   }
 
   /** Back out of everything: inputs re-render with the real stock */

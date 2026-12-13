@@ -84,8 +84,18 @@ export class AdminPromosPage implements OnInit, UnsavedChangesAware {
     return true;
   });
 
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+
   ngOnInit(): void {
-    this.store.loadPromos();
+    this.store.loadAdminPromos();
+  }
+
+  remove(promo: Promotion): void {
+    this.error.set(null);
+    this.store.deletePromotion(promo.id, error => {
+      if (error) this.error.set(error);
+    });
   }
 
   onProduct(event: Event): void {
@@ -113,18 +123,25 @@ export class AdminPromosPage implements OnInit, UnsavedChangesAware {
   }
 
   create(): void {
-    if (!this.canCreate()) return;
-    this.store.createPromotion({
-      productId: this.productId(),
-      discountAmount: this.discountAmount(),
-      endsAt: this.endsAt() || undefined,
-      maxUnits: this.maxUnits().trim() ? Number(this.maxUnits()) : undefined,
-      unitsSold: this.maxUnits().trim() ? 0 : undefined,
-    });
-    this.productId.set('');
-    this.discountAmount.set(0);
-    this.endsAt.set('');
-    this.maxUnits.set('');
+    if (!this.canCreate() || this.saving()) return;
+    this.saving.set(true);
+    this.error.set(null);
+    this.store.createPromotion(
+      {
+        productId: this.productId(),
+        discountAmount: Math.round(this.discountAmount() * 100) / 100,
+        endsAt: this.endsAt() || undefined,
+        maxUnits: this.maxUnits().trim() ? Number(this.maxUnits()) : undefined,
+      },
+      error => {
+        this.saving.set(false);
+        if (error) {
+          this.error.set(error);
+          return;
+        }
+        this.clearForm();
+      }
+    );
   }
 
   productName(promo: Promotion): string {

@@ -2,8 +2,6 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CatalogStore } from '../../../application/catalog.store';
-import { OrdersStore } from '../../../../orders/application/orders.store';
-import { productHasActiveOrders } from '../../../../orders/domain/order-tracking';
 import { totalStock } from '../../../domain/product-badges';
 import { Product } from '../../../domain/product.model';
 
@@ -15,24 +13,37 @@ import { Product } from '../../../domain/product.model';
 })
 export class AdminProductsPage implements OnInit {
   readonly store = inject(CatalogStore);
-  private ordersStore = inject(OrdersStore);
 
   readonly totalStock = totalStock;
   readonly deleteError = signal<string | null>(null);
+  readonly busyId = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.store.loadCatalog();
+    this.store.loadAdminCatalog();
   }
 
-  onDelete(product: Product): void {
-    // Business rule: a product with active (undelivered) orders cannot be deleted
-    if (productHasActiveOrders(this.ordersStore.allOrders(), product.id)) {
-      this.deleteError.set(
-        `"${product.name}" tiene pedidos activos asociados — no se puede eliminar hasta que se entreguen.`
-      );
-      return;
-    }
+  onTogglePublished(product: Product): void {
     this.deleteError.set(null);
-    this.store.deleteProduct(product.id);
+    this.store.togglePublished(product.id, error => {
+      if (error) this.deleteError.set(error);
+    });
+  }
+
+  /** The API refuses while the product has active (undelivered) orders */
+  onDelete(product: Product): void {
+    if (this.busyId()) return;
+    if (!confirm(`¿Eliminar "${product.name}"? Ya no se verá en la tienda.`)) return;
+    this.busyId.set(product.id);
+    this.deleteError.set(null);
+    this.store.deleteProduct(product.id, error => {
+      this.busyId.set(null);
+      if (error) {
+        this.deleteError.set(
+          error === 'El producto tiene pedidos activos'
+            ? `"${product.name}" tiene pedidos activos asociados — no se puede eliminar hasta que se entreguen.`
+            : error
+        );
+      }
+    });
   }
 }
