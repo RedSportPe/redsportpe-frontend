@@ -59,8 +59,8 @@
       <!-- Legal header (SUNAT registry data) + the selling tienda's address -->
       <p class="r-center r-bold r-big">{{ company.nombreComercial }}</p>
       <p class="r-center r-small">{{ company.razonSocial }}</p>
-      @if (agent()?.address) {
-        <p class="r-center r-small">{{ agent()?.address }}</p>
+      @if (storeAddress()) {
+        <p class="r-center r-small">{{ storeAddress() }}</p>
       }
       @if (agentUbigeo()) {
         <p class="r-center r-small">{{ agentUbigeo() }}</p>
@@ -319,15 +319,18 @@
         @if (posBlocked()) {
           <p class="pos-warn">Ingresa con cuánto paga el cliente antes de confirmar.</p>
         }
+        @if (saleError(); as error) {
+          <p class="pos-warn">{{ error }}</p>
+        }
 
         <button
           type="button"
           class="confirm-btn"
           [class.rs-pulse]="posBlocked()"
-          [disabled]="ticket().length === 0"
+          [disabled]="ticket().length === 0 || selling()"
           (click)="confirmSale()"
         >
-          Confirmar venta
+          {{ selling() ? 'Registrando…' : 'Confirmar venta' }}
         </button>
       </aside>
     </div>

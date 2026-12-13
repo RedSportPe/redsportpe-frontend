@@ -4,6 +4,12 @@
     {{ sales().length }} de {{ allCount() }} venta(s) ·
     Total cobrado (filtro actual): <strong>{{ totalCollected() | currency:'PEN':'S/ ' }}</strong>
   </p>
+  @if (store.loading()) {
+    <p class="subtitle">Cargando ventas…</p>
+  }
+  @if (store.error(); as error) {
+    <p class="subtitle error">{{ error }}</p>
+  }
 
   <!-- Filters: date interval + customer name -->
   <div class="filters-bar">

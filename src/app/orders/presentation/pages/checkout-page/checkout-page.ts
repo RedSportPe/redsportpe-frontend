@@ -6,6 +6,7 @@ import { OrdersStore } from '../../../application/orders.store';
 import { AuthStore } from '../../../../identity/application/auth.store';
 import { DeliveryMethod, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { PAYMENT_CUTOFF_HOUR, isBeforeCutoff } from '../../../domain/delivery-rules';
+import { newIdempotencyKey } from '../../../domain/idempotency-key';
 
 @Component({
   selector: 'app-checkout-page',
@@ -118,10 +119,3 @@ export class CheckoutPage {
   }
 }
 
-function newIdempotencyKey(): string {
-  const random =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `rs-${random}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
-}

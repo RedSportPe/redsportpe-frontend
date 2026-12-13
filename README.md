@@ -43,7 +43,8 @@ Qué ya viene del API:
 - **Tienda:** productos, detalle, promociones vigentes, nombres de colores y favoritos guardados en la cuenta.
 - **Compra:** carrito guardado en la cuenta, crear el pedido, QR de pago de la tienda con número de operación, pedidos no pagados y Mis pedidos.
 - **Administradora:** productos, fotos, stock, colores, tipos de prenda, descuentos y pedidos (confirmar o rechazar el pago informado por el cliente, avanzar el despacho, cancelar) ya usan el API.
-- **Todavía local (siguiente parte):** caja y boletas.
+- **Caja:** la venta en tienda, el número de boleta y la lista de Ventas vienen del API. La caja solo vende prendas de su propia tienda.
+- **Pedidos online en la caja:** todavía no se reparten por tienda; los maneja la administradora en Pedidos.
 
 ## Building
 
