@@ -46,6 +46,15 @@ Qué ya viene del API:
 - **Caja:** la venta en tienda, el número de boleta y la lista de Ventas vienen del API. La caja solo vende prendas de su propia tienda.
 - **Pedidos online en la caja:** todavía no se reparten por tienda; los maneja la administradora en Pedidos.
 
+## Ramas y versiones (GitFlow)
+
+- `main`: producción, lo que se publica en Hostinger.
+- `develop`: ensayo; todo se prueba aquí.
+- `feature/...`: sale de `develop` y vuelve por Pull Request.
+- `release/x.y.z`: de `develop` a `main`, con etiqueta `vX.Y.Z` (SemVer).
+
+Cada versión queda anotada en [CHANGELOG.md](CHANGELOG.md). Versión actual en `main`: **1.0.0**.
+
 ## Building
 
 To build the project run:
