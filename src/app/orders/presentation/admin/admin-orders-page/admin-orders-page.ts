@@ -40,6 +40,6 @@ export class AdminOrdersPage {
   /** Admin drives the tracking: same simulation the customer's "Consultar" uses.
    *  With the backend, THIS becomes the real source of state changes. */
   advance(order: Order): void {
-    this.ordersStore.refreshTracking(order.id);
+    this.ordersStore.advanceTracking(order.id);
   }
 }

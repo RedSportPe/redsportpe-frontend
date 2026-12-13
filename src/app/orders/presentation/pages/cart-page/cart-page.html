@@ -69,6 +69,9 @@
   @if (ordersStore.unpaidOrders().length > 0) {
     <div class="pending-orders">
       <h2>Pedidos no pagados</h2>
+      @if (pendingError()) {
+        <p class="pending-error" role="alert">{{ pendingError() }}</p>
+      }
       @for (order of ordersStore.unpaidOrders(); track order.id) {
         <article class="pending-order">
           <div class="pending-info">
@@ -77,7 +80,7 @@
               {{ order.createdAt | date:'dd/MM/yyyy HH:mm' }} ·
               {{ order.total | currency:'PEN':'S/ ' }}
             </p>
-            @if (isQrExpired(order.qrExpiresAt)) {
+            @if (isExpired(order)) {
               <p class="qr-state expired">QR vencido — genera uno nuevo al proceder</p>
             } @else {
               <p class="qr-state">QR activo hasta las {{ order.qrExpiresAt | date:'HH:mm' }}</p>
@@ -87,8 +90,13 @@
             <button type="button" class="pay-pending" (click)="payPendingOrder(order.id)">
               Proceder con el pago
             </button>
-            <button type="button" class="delete-pending" (click)="ordersStore.deleteUnpaidOrder(order.id)">
-              Eliminar
+            <button
+              type="button"
+              class="delete-pending"
+              [disabled]="deleting() === order.id"
+              (click)="deletePendingOrder(order.id)"
+            >
+              {{ deleting() === order.id ? 'Eliminando…' : 'Eliminar' }}
             </button>
           </div>
         </article>

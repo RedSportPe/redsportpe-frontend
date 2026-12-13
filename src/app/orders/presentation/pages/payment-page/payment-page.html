@@ -1,14 +1,16 @@
 <section class="payment">
-  @if (!order()) {
+  @if (loading() && !order()) {
+    <div class="state-msg"><p>Cargando tu pedido…</p></div>
+  } @else if (!order()) {
     <div class="state-msg">
-      <p>Pedido no encontrado.</p>
+      <p>{{ loadError() ?? 'Pedido no encontrado.' }}</p>
       <a routerLink="/carrito" class="back-link">← Volver al carrito</a>
     </div>
   } @else {
     @let currentOrder = order()!;
 
     @if (currentOrder.paidAt) {
-      <!-- Payment confirmed -->
+      <!-- Payment confirmed by the store -->
       <div class="confirmation">
         <div class="check">✓</div>
         <h1>¡Pago confirmado!</h1>
@@ -23,20 +25,29 @@
             <span>⭐ Puntos RedSport ganados</span>
             <span>+{{ pointsForPurchase(currentOrder.total) }}</span>
           </div>
-          <div class="row">
-            @if (currentOrder.method === 'motorizado') {
-              <span>🛵 Entrega a domicilio</span>
+          @if (currentOrder.deliveryDate) {
+            <div class="row">
+              @if (currentOrder.method === 'motorizado') {
+                <span>🛵 Entrega a domicilio</span>
+              } @else {
+                <span>📦 Se deja en Shalom</span>
+              }
               <span>{{ currentOrder.deliveryDate | date:'dd/MM/yyyy' }}</span>
-            } @else {
-              <span>📦 Se deja en Shalom</span>
-              <span>{{ currentOrder.deliveryDate | date:'dd/MM/yyyy' }}</span>
-            }
-          </div>
+            </div>
+          }
         </div>
 
         <div class="actions">
           <a routerLink="/pedidos" class="red-btn">Ver mis pedidos</a>
           <a routerLink="/catalogo" class="ghost-btn">Seguir comprando</a>
+        </div>
+      </div>
+    } @else if (currentOrder.status === 'CANCELLED') {
+      <div class="expired">
+        <h1>Pedido eliminado</h1>
+        <p>El pedido <strong>{{ currentOrder.code }}</strong> ya no está activo.</p>
+        <div class="actions">
+          <a routerLink="/catalogo" class="red-btn">Ir al catálogo</a>
         </div>
       </div>
     } @else if (qrExpired()) {
@@ -45,11 +56,32 @@
         <h1>QR vencido</h1>
         <p>
           Pasaron más de 8 horas y no registramos tu pago del pedido
-          <strong>{{ currentOrder.code }}</strong>. Tranquilo: puedes generar un QR nuevo.
+          <strong>{{ currentOrder.code }}</strong>. Tranquilo: puedes generar un QR nuevo
+          con los precios de hoy.
+        </p>
+        @if (actionError()) {
+          <p class="error-msg" role="alert">{{ actionError() }}</p>
+        }
+        <div class="actions">
+          <button type="button" class="red-btn" [disabled]="busy()" (click)="renewQr()">
+            {{ busy() ? 'Generando…' : 'Generar nuevo QR' }}
+          </button>
+          <a routerLink="/carrito" class="ghost-btn">Volver al carrito</a>
+        </div>
+      </div>
+    } @else if (inReview()) {
+      <!-- Operation number sent: the store checks the money arrived -->
+      <div class="review">
+        <div class="clock">⏳</div>
+        <h1>Pago en revisión</h1>
+        <p>
+          Recibimos tu número de operación <strong>{{ review()?.operationReference }}</strong>
+          del pedido {{ currentOrder.code }}. La tienda lo confirma apenas vea el dinero y
+          ahí sumas tus Puntos RedSport.
         </p>
         <div class="actions">
-          <button type="button" class="red-btn" (click)="renewQr()">Generar nuevo QR</button>
-          <a routerLink="/carrito" class="ghost-btn">Volver al carrito</a>
+          <button type="button" class="red-btn" (click)="checkReview()">Consultar de nuevo</button>
+          <a routerLink="/pedidos" class="ghost-btn">Ver mis pedidos</a>
         </div>
       </div>
     } @else {
@@ -58,16 +90,21 @@
         <h1>Paga con QR</h1>
         <p class="subtitle">Escanea con Yape o Plin — Pedido {{ currentOrder.code }}</p>
 
-        <div class="qr-box">
-          <svg viewBox="0 0 11 11" class="qr" aria-label="Código QR de pago">
-            @for (cell of qrCells(); track $index) {
-              @if (cell) {
-                <rect [attr.x]="$index % 11" [attr.y]="($index - ($index % 11)) / 11" width="1" height="1" />
-              }
+        @if (instructions(); as pay) {
+          <div class="qr-box">
+            @if (pay.qrImageUrl) {
+              <img class="qr" [src]="pay.qrImageUrl" alt="Código QR de pago de la tienda" />
             }
-          </svg>
-          <p class="amount">{{ currentOrder.total | currency:'PEN':'S/ ' }}</p>
-        </div>
+            <p class="amount">{{ pay.amount | currency:'PEN':'S/ ' }}</p>
+            @if (pay.recipient) {
+              <p class="recipient">A nombre de {{ pay.recipient }}</p>
+            }
+          </div>
+        } @else if (instructionsError()) {
+          <p class="error-msg" role="alert">{{ instructionsError() }}</p>
+        } @else {
+          <p class="state-msg">Cargando el QR…</p>
+        }
 
         <p class="expiry">
           ⏱ El QR vence el {{ currentOrder.qrExpiresAt | date:'dd/MM' }} a las
@@ -75,10 +112,36 @@
           y quedará en tu carrito como pedido no pagado.
         </p>
 
-        <!-- Simulated: with a real provider this confirmation arrives by webhook -->
-        <button type="button" class="red-btn paid-btn" (click)="confirmPayment()">
-          Ya pagué
-        </button>
+        @if (rejected()) {
+          <p class="error-msg" role="alert">
+            La tienda no encontró tu pago{{ review()?.reviewNote ? ': ' + review()?.reviewNote : '.' }}
+            Revisa el número y envíalo otra vez.
+          </p>
+        }
+
+        <div class="operation">
+          <label for="operation-ref">Después de pagar, escribe el número de operación de tu Yape o Plin</label>
+          <input
+            id="operation-ref"
+            type="text"
+            inputmode="numeric"
+            maxlength="40"
+            placeholder="Ej. 12345678"
+            [value]="operationReference()"
+            (input)="onReferenceInput($event)"
+          />
+          @if (actionError()) {
+            <p class="error-msg" role="alert">{{ actionError() }}</p>
+          }
+          <button
+            type="button"
+            class="red-btn paid-btn"
+            [disabled]="busy() || !operationReference().trim()"
+            (click)="submitPayment()"
+          >
+            {{ busy() ? 'Enviando…' : 'Ya pagué, enviar número' }}
+          </button>
+        </div>
         <a routerLink="/carrito" class="back-link">Pagar más tarde</a>
       </div>
     }

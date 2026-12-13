@@ -67,32 +67,61 @@ export class CheckoutPage {
     this.method.set(method);
   }
 
+  /** True while the API creates the order (the button can't be pressed twice) */
+  readonly placing = signal(false);
+  readonly error = signal<string | null>(null);
+  /** One key per attempt: a retry after a network failure returns the same order
+   *  instead of creating a second one. A new cart or new data gets a new key. */
+  private idempotencyKey = newIdempotencyKey();
+  private keyFor = '';
+
   placeOrder(): void {
-    if (!this.canPlaceOrder()) return;
-    const order = this.ordersStore.placeOrder(
-      this.cartStore.items(),
-      this.cartStore.totalAmount(),
+    if (!this.canPlaceOrder() || this.placing()) return;
+    const shipping = {
+      fullName: this.fullName().trim(),
+      phone: this.phone().trim(),
+      address: this.method() === 'motorizado' ? this.address().trim() : undefined,
+      district: this.method() === 'motorizado' ? this.district().trim() : undefined,
+      agency: this.method() === 'shalom' ? this.agency().trim() : undefined,
+    };
+    const items = this.cartStore.items();
+    const fingerprint = JSON.stringify([
       this.method(),
-      {
-        fullName: this.fullName().trim(),
-        phone: this.phone().trim(),
-        address: this.method() === 'motorizado' ? this.address().trim() : undefined,
-        district: this.method() === 'motorizado' ? this.district().trim() : undefined,
-        agency: this.method() === 'shalom' ? this.agency().trim() : undefined,
+      shipping,
+      items.map(i => [i.sku, i.quantity]),
+    ]);
+    if (fingerprint !== this.keyFor) {
+      this.idempotencyKey = newIdempotencyKey();
+      this.keyFor = fingerprint;
+    }
+
+    this.placing.set(true);
+    this.error.set(null);
+    this.ordersStore.placeOrder(items, this.method(), shipping, this.idempotencyKey, (error, order) => {
+      this.placing.set(false);
+      if (error || !order) {
+        this.error.set(error ?? 'No se pudo crear el pedido.');
+        return;
       }
-    );
-    if (order) {
       // First checkout: the delivery data sticks to the profile (visible in Mi cuenta)
       if (!this.authStore.currentUser()?.deliveryInfo) {
         this.authStore.saveDeliveryInfo({
-          phone: this.phone().trim(),
-          address: order.shipping.address,
-          district: order.shipping.district,
-          agency: order.shipping.agency,
+          phone: shipping.phone,
+          address: shipping.address,
+          district: shipping.district,
+          agency: shipping.agency,
         });
       }
       this.cartStore.clearCart();
       this.router.navigate(['/carrito/pago', order.id]);
-    }
+    });
   }
+}
+
+function newIdempotencyKey(): string {
+  const random =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `rs-${random}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
 }

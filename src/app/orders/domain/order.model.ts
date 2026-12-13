@@ -10,6 +10,29 @@ export const DELIVERY_METHOD_LABELS: Record<DeliveryMethod, string> = {
 
 export type PaymentMethod = 'qr' | 'efectivo' | 'mixto';
 
+/** The API's order states: PENDING waits for payment (QR alive), EXPIRED lost its
+ *  QR (renewable), PAID, DELIVERED (last tracking step) and CANCELLED. */
+export type OrderStatus = 'PENDING' | 'EXPIRED' | 'PAID' | 'DELIVERED' | 'CANCELLED';
+
+/** Review of a QR payment: the customer reports the operation number (REVIEW)
+ *  and the store confirms it after seeing the money (PAID) or rejects it. */
+export type PaymentReviewStatus = 'PENDING' | 'REVIEW' | 'REJECTED' | 'PAID';
+
+export interface PaymentReview {
+  status: PaymentReviewStatus;
+  operationReference: string | null;
+  submittedAt: string | null;
+  reviewNote: string | null;
+}
+
+/** What the customer needs to pay with Yape or Plin */
+export interface PaymentInstructions {
+  amount: number;
+  recipient: string;
+  qrImageUrl: string;
+  expiresAt: string;
+}
+
 export interface ShippingDetails {
   fullName: string;
   phone: string;
@@ -23,6 +46,8 @@ export interface ShippingDetails {
  *  through the 4 steps of its delivery method. */
 export interface Order {
   id: string;
+  /** Set on orders that come from the API; local (not yet migrated) sales lack it */
+  status?: OrderStatus;
   code: string;           // human-friendly, shown to the customer (RS-XXXX)
   userId: string;         // orders belong to an authenticated customer
   items: CartItem[];      // snapshot of the cart at checkout (SKU = Published Language)

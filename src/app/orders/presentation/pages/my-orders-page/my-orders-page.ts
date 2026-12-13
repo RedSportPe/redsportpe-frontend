@@ -21,6 +21,11 @@ export class MyOrdersPage {
   readonly isDelivered = isDelivered;
   readonly colorLabel = colorLabel;
 
+  constructor() {
+    // Payments the store confirmed since the last visit show up here
+    this.ordersStore.reload();
+  }
+
   /** Orders with their detail panel expanded */
   private _expanded = signal<Set<string>>(new Set());
 

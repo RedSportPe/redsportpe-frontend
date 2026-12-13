@@ -3,8 +3,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { OrdersStore } from '../../../application/orders.store';
 import { isQrExpired } from '../../../domain/delivery-rules';
+import { PaymentInstructions, PaymentReview } from '../../../domain/order.model';
 import { pointsForPurchase } from '../../../../identity/domain/redsport-points';
 
+/** Pay with the store's Yape/Plin QR, then report the operation number.
+ *  The store confirms the payment after seeing the money (it is NOT automatic). */
 @Component({
   selector: 'app-payment-page',
   imports: [RouterLink, CurrencyPipe, DatePipe],
@@ -19,40 +22,97 @@ export class PaymentPage {
 
   private orderId = this.route.snapshot.paramMap.get('id') ?? '';
 
-  /** Re-checked whenever an action changes the order (pay / renew QR) */
-  private _refresh = signal(0);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly instructions = signal<PaymentInstructions | null>(null);
+  readonly instructionsError = signal<string | null>(null);
+  readonly review = signal<PaymentReview | null>(null);
+  readonly operationReference = signal('');
+  readonly busy = signal(false);
+  readonly actionError = signal<string | null>(null);
 
-  readonly order = computed(() => {
-    this._refresh();
-    return this.ordersStore.orderById(this.orderId);
-  });
+  readonly order = computed(() => this.ordersStore.orderById(this.orderId));
 
   readonly qrExpired = computed(() => {
     const order = this.order();
-    return !!order && !order.paidAt && isQrExpired(order.qrExpiresAt);
+    if (!order || order.paidAt) return false;
+    return order.status === 'EXPIRED' || isQrExpired(order.qrExpiresAt);
   });
 
-  /** Fake QR cells — deterministic pattern from the order id, until a real
-   *  payment provider generates the image */
-  readonly qrCells = computed(() => {
-    const seedText = this.order()?.id ?? 'rs';
-    let seed = 0;
-    for (const char of seedText) seed = (seed * 31 + char.charCodeAt(0)) % 9973;
-    const cells: boolean[] = [];
-    for (let i = 0; i < 121; i++) {
-      seed = (seed * 75 + 74) % 65537;
-      cells.push(seed % 2 === 0);
-    }
-    return cells;
-  });
+  /** The customer already sent an operation number and the store is checking it */
+  readonly inReview = computed(() => this.review()?.status === 'REVIEW');
+  readonly rejected = computed(() => this.review()?.status === 'REJECTED');
 
-  confirmPayment(): void {
-    this.ordersStore.payOrder(this.orderId);
-    this._refresh.update(n => n + 1);
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.ordersStore.fetchOrder(this.orderId, (error, order) => {
+      this.loading.set(false);
+      if (error || !order) {
+        this.loadError.set(error ?? 'Pedido no encontrado.');
+        return;
+      }
+      if (order.paidAt || order.status === 'CANCELLED') return;
+      this.loadReview();
+      if (!this.qrExpired()) this.loadInstructions();
+    });
+  }
+
+  onReferenceInput(event: Event): void {
+    this.operationReference.set((event.target as HTMLInputElement).value);
+  }
+
+  submitPayment(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.ordersStore.submitPayment(this.orderId, this.operationReference(), error => {
+      this.busy.set(false);
+      if (error) {
+        this.actionError.set(error);
+        return;
+      }
+      this.operationReference.set('');
+      this.loadReview();
+    });
+  }
+
+  /** "Ya me confirmaron?" — asks the store's review again */
+  checkReview(): void {
+    this.loadReview();
   }
 
   renewQr(): void {
-    this.ordersStore.renewQr(this.orderId);
-    this._refresh.update(n => n + 1);
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.ordersStore.renewQr(this.orderId, error => {
+      this.busy.set(false);
+      if (error) {
+        this.actionError.set(error);
+        return;
+      }
+      this.review.set(null);
+      this.loadInstructions();
+      this.loadReview();
+    });
+  }
+
+  private loadInstructions(): void {
+    this.instructionsError.set(null);
+    this.ordersStore.paymentInstructions(this.orderId, (error, instructions) => {
+      if (error) this.instructionsError.set(error);
+      else this.instructions.set(instructions ?? null);
+    });
+  }
+
+  private loadReview(): void {
+    this.ordersStore.paymentReview(this.orderId, (error, review) => {
+      if (!error) this.review.set(review ?? null);
+    });
   }
 }

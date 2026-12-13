@@ -8,7 +8,15 @@
     </div>
   } @else if (ordersStore.paidOrders().length === 0) {
     <div class="state-msg">
-      <p>Aún no tienes pedidos pagados. ¡Tu primera compra te espera!</p>
+      @if (ordersStore.loading()) {
+        <p>Cargando tus pedidos…</p>
+      } @else if (ordersStore.error()) {
+        <p>{{ ordersStore.error() }}</p>
+      } @else if (ordersStore.unpaidOrders().length > 0) {
+        <p>Tus pedidos aparecen aquí cuando la tienda confirma el pago. Los que faltan pagar o están en revisión siguen en tu carrito.</p>
+      } @else {
+        <p>Aún no tienes pedidos pagados. ¡Tu primera compra te espera!</p>
+      }
       <a routerLink="/catalogo" class="red-btn">Ir al catálogo</a>
     </div>
   } @else {
@@ -29,10 +37,10 @@
 
           <p class="delivery">
             @if (order.method === 'motorizado') {
-              🛵 Entrega estimada: <strong>{{ order.deliveryDate | date:'dd/MM/yyyy' }}</strong>
+              🛵 Entrega estimada: <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'por confirmar' }}</strong>
               — {{ order.shipping.address }}, {{ order.shipping.district }}
             } @else if (order.method === 'shalom') {
-              📦 Se deja en Shalom el <strong>{{ order.deliveryDate | date:'dd/MM/yyyy' }}</strong>
+              📦 Se deja en Shalom el <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'día por confirmar' }}</strong>
               — recojo en {{ order.shipping.agency }}
             } @else {
               🏬 Venta en tienda — entregado el <strong>{{ order.deliveryDate | date:'dd/MM/yyyy' }}</strong>
@@ -88,7 +96,7 @@
                 <div class="detail-row">
                   <span>Medio de pago</span>
                   <span>
-                    {{ order.paymentMethod === 'efectivo' ? 'Efectivo' : 'QR Yape/Plin' }}
+                    {{ order.paymentMethod === 'efectivo' ? 'Efectivo' : order.paymentMethod === 'mixto' ? 'Efectivo y QR' : 'QR Yape/Plin' }}
                     — {{ order.paidAt | date:'dd/MM/yyyy HH:mm' }}
                   </span>
                 </div>

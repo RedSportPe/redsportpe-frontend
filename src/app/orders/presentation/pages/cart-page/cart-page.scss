@@ -280,3 +280,9 @@
 
   .summary { position: static; }
 }
+
+.pending-error {
+  color: var(--rs-red);
+  font-size: 0.88rem;
+  margin-bottom: 0.8rem;
+}

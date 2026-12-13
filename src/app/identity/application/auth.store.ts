@@ -8,7 +8,6 @@ import {
   isValidPassword,
   MIN_PASSWORD_LENGTH,
 } from '../domain/credentials-rules';
-import { addPoints } from '../domain/redsport-points';
 import { DeliveryInfo } from '../domain/delivery-info.model';
 
 export type AuthMode = 'login' | 'register';
@@ -104,13 +103,17 @@ export class AuthStore {
     this._currentUser.set(null);
   }
 
-  /** Command (called by Orders when a payment confirms): credit RedSport points */
-  creditPoints(earned: number): void {
+  /** Command (called by Orders when a payment confirms): the API credits the
+   *  RedSport points, so read the account again to show the new balance */
+  reloadProfile(): void {
     const user = this._currentUser();
     if (!user) return;
-    const updated = { ...user, points: addPoints(user.points, earned) };
-    this.repository.saveUser(updated);
-    this._currentUser.set(updated);
+    this.repository.refresh(user).subscribe({
+      next: fresh => {
+        if (this._currentUser()?.id === fresh.id) this._currentUser.set(fresh);
+      },
+      error: () => {},
+    });
   }
 
   /** Command: save/update the customer's delivery data (first checkout or "Mi cuenta" edit) */
