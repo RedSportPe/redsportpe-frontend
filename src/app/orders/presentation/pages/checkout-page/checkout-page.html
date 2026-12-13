@@ -85,12 +85,15 @@
           <span>{{ cartStore.totalAmount() | currency:'PEN':'S/ ' }}</span>
         </div>
         <p class="points-note">
-          ⭐ Este pedido te dará {{ cartStore.totalAmount() }} Puntos RedSport al pagar.
+          ⭐ Ganas Puntos RedSport cuando la tienda confirme tu pago.
         </p>
-        <button type="button" class="pay-btn" [disabled]="!canPlaceOrder()" (click)="placeOrder()">
-          Generar QR de pago
+        <button type="button" class="pay-btn" [disabled]="!canPlaceOrder() || placing()" (click)="placeOrder()">
+          {{ placing() ? 'Creando tu pedido…' : 'Generar QR de pago' }}
         </button>
-        <p class="qr-note">El QR de pago vence en 8 horas.</p>
+        @if (error()) {
+          <p class="error-msg" role="alert">{{ error() }}</p>
+        }
+        <p class="qr-note">El precio final lo confirma la tienda al crear el pedido. El QR de pago vence en 8 horas.</p>
         <a routerLink="/carrito" class="back-link">← Volver al carrito</a>
       </aside>
     </div>

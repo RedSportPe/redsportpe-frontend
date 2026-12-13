@@ -41,7 +41,8 @@ Qué ya viene del API:
 
 - **Cuenta:** iniciar sesión, registrarse, Google y los datos de entrega de Mi cuenta.
 - **Tienda:** productos, detalle, promociones vigentes, nombres de colores y favoritos guardados en la cuenta.
-- **Todavía local (siguientes partes):** carrito y pedidos, panel de la administradora y caja.
+- **Compra:** carrito guardado en la cuenta, crear el pedido, QR de pago de la tienda con número de operación, pedidos no pagados y Mis pedidos.
+- **Todavía local (siguientes partes):** panel de la administradora y caja.
 
 ## Building
 

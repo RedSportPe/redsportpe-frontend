@@ -28,8 +28,13 @@
     width: 220px;
     height: 220px;
     display: block;
+    object-fit: contain;
+  }
 
-    rect { fill: #111; }
+  .recipient {
+    color: #444;
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
   }
 
   .amount {
@@ -59,6 +64,54 @@
   transition: background 0.2s;
 
   &:hover { background: var(--rs-red-dark); }
+}
+
+.red-btn:disabled {
+  background: var(--rs-border);
+  color: var(--rs-text-muted);
+  cursor: not-allowed;
+}
+
+.error-msg {
+  color: var(--rs-red);
+  font-size: 0.88rem;
+  max-width: 420px;
+  margin: 0.6rem auto;
+}
+
+.operation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+
+  label {
+    font-size: 0.9rem;
+    max-width: 360px;
+  }
+
+  input {
+    width: 100%;
+    max-width: 320px;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--rs-border);
+    background: var(--rs-surface);
+    color: var(--rs-text);
+    font-size: 1rem;
+    text-align: center;
+  }
+}
+
+.review {
+  .clock { font-size: 2.4rem; margin-bottom: 0.6rem; }
+
+  p {
+    color: var(--rs-text-muted);
+    max-width: 420px;
+    margin: 0.8rem auto 0;
+  }
 }
 
 .paid-btn {
