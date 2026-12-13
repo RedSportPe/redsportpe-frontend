@@ -1,22 +1,35 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { Product } from '../domain/product.model';
+import { ProductResource, toProduct } from './product.mapper';
+
+const API_URL = environment.apiUrl;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogRepository {
   private http = inject(HttpClient);
 
-  /** Today: static JSON. Tomorrow: GET /api/products */
+  /** GET /api/products — only published products, with live stock */
   getPublishedProducts(): Observable<Product[]> {
-    return this.http.get<Product[]>('/data/products.json');
+    return this.http
+      .get<ProductResource[]>(`${API_URL}/products`)
+      .pipe(map(list => list.map(toProduct)));
   }
 
-  /** Today: fetches the JSON and finds by id.
-   *  Tomorrow: GET /api/products/:id (the backend does the finding) */
+  /** GET /api/products/:id — undefined when the product doesn't exist
+   *  (the API answers 400 for a malformed id and 404 for an unknown one) */
   getProductById(id: string): Observable<Product | undefined> {
-    return this.getPublishedProducts().pipe(
-      map(products => products.find(p => p.id === id))
-    );
+    return this.http
+      .get<ProductResource>(`${API_URL}/products/${encodeURIComponent(id)}`)
+      .pipe(
+        map(toProduct),
+        catchError((error: HttpErrorResponse) =>
+          error.status === 400 || error.status === 404
+            ? of(undefined)
+            : throwError(() => error)
+        )
+      );
   }
 }

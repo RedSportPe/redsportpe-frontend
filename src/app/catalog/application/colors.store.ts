@@ -8,15 +8,27 @@ export interface ColorOption {
 
 const COLOR_CODE_PATTERN = /^[A-Z]{3}$/;
 
-/** In-memory for now (resets on reload) — same pattern as GarmentTypesStore.
- *  The admin can add colors (JAD = Jade) from the product form; registerColor
- *  keeps colorLabel() working app-wide for the new codes. */
+/** The list starts with the seed colors and merges in the API's table
+ *  (GET /api/catalog-metadata/colors) when the catalog loads. registerColor
+ *  keeps colorLabel() working app-wide for every code.
+ *  Adding a color from the product form is still in memory (part 4 saves it). */
 @Injectable({ providedIn: 'root' })
 export class ColorsStore {
   private _colors = signal<ColorOption[]>(
     Object.entries(COLOR_LABELS).map(([code, label]) => ({ code, label }))
   );
   readonly colors = this._colors.asReadonly();
+
+  /** Merges the API's colors into the list (the API's label wins) */
+  register(colors: ColorOption[]): void {
+    if (colors.length === 0) return;
+    const byCode = new Map(this._colors().map(c => [c.code, c]));
+    for (const { code, label } of colors) {
+      registerColor(code, label);
+      byCode.set(code, { code, label });
+    }
+    this._colors.set([...byCode.values()]);
+  }
 
   /** Returns null on success, or an error message to show the admin */
   addColor(code: string, label: string): string | null {

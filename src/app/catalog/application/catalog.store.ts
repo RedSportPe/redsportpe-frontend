@@ -1,5 +1,10 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, effect, untracked } from '@angular/core';
+import { catchError, forkJoin, of } from 'rxjs';
 import { CatalogRepository } from '../infrastructure/catalog.repository';
+import { FavoritesRepository } from '../infrastructure/favorites.repository';
+import { CatalogMetadataRepository } from '../infrastructure/catalog-metadata.repository';
+import { ColorsStore } from './colors.store';
+import { AuthStore } from '../../identity/application/auth.store';
 import { Product } from '../domain/product.model';
 import { SortOption, sortProducts } from '../domain/product-sorting';
 import {
@@ -15,6 +20,10 @@ import { searchProducts } from '../domain/product-search';
 @Injectable({ providedIn: 'root' })
 export class CatalogStore {
   private repository = inject(CatalogRepository);
+  private favoritesRepository = inject(FavoritesRepository);
+  private metadataRepository = inject(CatalogMetadataRepository);
+  private colorsStore = inject(ColorsStore);
+  private authStore = inject(AuthStore);
 
   // Private state
   private _products = signal<Product[]>([]);
@@ -24,8 +33,10 @@ export class CatalogStore {
   private _genderFilter = signal<GenderFilter>('all');
   private _colorFilter = signal<string | 'all'>('all');
   private _sizeFilter = signal<string | 'all'>('all');
-  // Favorites (in-memory for now; will persist per account once IAM exists)
+  // Favorites are saved in the customer's account (GET/PUT/DELETE /api/favorites)
   private _favorites = signal<Set<string>>(new Set());
+  /** Whose favorites are loaded, so a refreshed session doesn't reload them */
+  private favoritesOwner: string | null = null;
   private _selectedProduct = signal<Product | undefined>(undefined);
   private _loadingProduct = signal(false);
   private _searchQuery = signal('');
@@ -91,17 +102,44 @@ export class CatalogStore {
   readonly loadingProduct = this._loadingProduct.asReadonly();
   readonly searchQuery = this._searchQuery.asReadonly();
 
+  constructor() {
+    // Favorites follow the session: load them on sign-in, drop them on sign-out
+    effect(() => {
+      const userId = this.authStore.currentUser()?.id ?? null;
+      untracked(() => this.syncFavorites(userId));
+    });
+  }
+
   loadCatalog(): void {
-    // Cache-first: reloading would wipe the admin's in-memory edits.
-    // Real freshness arrives with the backend API.
-    if (this._products().length > 0) return;
+    // Cache-first: reloading would wipe the admin's in-memory edits (until part 4).
+    if (this._products().length > 0 || this._loading()) return;
     this._loading.set(true);
-    this.repository.getPublishedProducts().subscribe({
-      next: (products) => {
+    forkJoin({
+      products: this.repository.getPublishedProducts(),
+      // Color names are a nice-to-have: the catalog still shows if they fail
+      colors: this.metadataRepository.getColors().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ products, colors }) => {
+        // Register colors first so colorLabel() already knows every code
+        this.colorsStore.register(colors);
         this._products.set(products);
         this._loading.set(false);
       },
       error: () => this._loading.set(false),
+    });
+  }
+
+  private syncFavorites(userId: string | null): void {
+    if (userId === this.favoritesOwner) return;
+    this.favoritesOwner = userId;
+    this._favorites.set(new Set());
+    if (!userId) return;
+    this.favoritesRepository.getFavoriteIds().subscribe({
+      next: ids => {
+        // Ignore a late answer if the session changed meanwhile
+        if (this.favoritesOwner === userId) this._favorites.set(new Set(ids));
+      },
+      error: () => {},
     });
   }
 
@@ -142,9 +180,21 @@ export class CatalogStore {
   isFavorite(productId: string): boolean {
     return this._favorites().has(productId);
   }
+  /** Optimistic: the heart changes at once and goes back if the API refuses */
   toggleFavorite(productId: string): void {
+    const wasFavorite = this._favorites().has(productId);
+    this.setFavorite(productId, !wasFavorite);
+    const request = wasFavorite
+      ? this.favoritesRepository.remove(productId)
+      : this.favoritesRepository.add(productId);
+    request.subscribe({
+      error: () => this.setFavorite(productId, wasFavorite),
+    });
+  }
+
+  private setFavorite(productId: string, favorite: boolean): void {
     const next = new Set(this._favorites());
-    next.has(productId) ? next.delete(productId) : next.add(productId);
+    favorite ? next.add(productId) : next.delete(productId);
     this._favorites.set(next);
   }
   loadProduct(id: string): void {

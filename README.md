@@ -28,7 +28,7 @@ ng generate --help
 
 ## API (backend)
 
-La web habla con el API de RedSport (repo `redsportpe-api`, NestJS + MySQL). La dirección está en:
+La web habla con el API de RedSport (repo `RedSportPe/redsport-api`, NestJS + MySQL). La dirección está en:
 
 - `src/environments/environment.development.ts` → `ng serve` (local): `http://localhost:8080/api`
 - `src/environments/environment.ts` → `ng build` (producción): `https://api.redsportperu.store/api`
@@ -36,6 +36,12 @@ La web habla con el API de RedSport (repo `redsportpe-api`, NestJS + MySQL). La 
 `googleClientId` activa el botón "Continuar con Google" (vacío = no se muestra). Es un dato público; ninguna contraseña ni secreto va en estos archivos.
 
 Para probar en local, levanta el API en el puerto 8080 con `CORS_ALLOWED_ORIGINS=http://localhost:4200` y luego `ng serve`.
+
+Qué ya viene del API:
+
+- **Cuenta:** iniciar sesión, registrarse, Google y los datos de entrega de Mi cuenta.
+- **Tienda:** productos, detalle, promociones vigentes, nombres de colores y favoritos guardados en la cuenta.
+- **Todavía local (siguientes partes):** carrito y pedidos, panel de la administradora y caja.
 
 ## Building
 

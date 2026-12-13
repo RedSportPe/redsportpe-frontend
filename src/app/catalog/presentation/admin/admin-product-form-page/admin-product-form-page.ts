@@ -97,6 +97,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
 
   ngOnInit(): void {
     this.store.loadCatalog();
+    this.garmentTypesStore.load();
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.baseline = this.snapshot();
