@@ -1,5 +1,6 @@
-import { Component, inject, signal, effect } from '@angular/core';
+import { Component, ElementRef, inject, signal, effect, viewChild } from '@angular/core';
 import { AuthStore } from '../../../application/auth.store';
+import { GoogleSignInService } from '../../../infrastructure/google-sign-in.service';
 
 @Component({
   selector: 'app-auth-modal',
@@ -11,6 +12,10 @@ import { AuthStore } from '../../../application/auth.store';
 })
 export class AuthModal {
   readonly store = inject(AuthStore);
+  readonly google = inject(GoogleSignInService);
+
+  /** Where Google draws its official button (exists only while the modal is open) */
+  private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
 
   readonly name = signal('');
   readonly email = signal('');
@@ -24,6 +29,15 @@ export class AuthModal {
         this.email.set('');
         this.password.set('');
       }
+    });
+
+    // Draw the Google button each time the modal (and its container) appears
+    effect(() => {
+      const container = this.googleButton()?.nativeElement;
+      if (!container || !this.google.enabled) return;
+      this.google
+        .renderButton(container, credential => this.store.loginWithGoogle(credential))
+        .catch((err: Error) => this.store.showError(err.message));
     });
   }
 

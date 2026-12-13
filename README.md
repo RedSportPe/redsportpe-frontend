@@ -26,6 +26,17 @@ For a complete list of available schematics (such as `components`, `directives`,
 ng generate --help
 ```
 
+## API (backend)
+
+La web habla con el API de RedSport (repo `redsportpe-api`, NestJS + MySQL). La dirección está en:
+
+- `src/environments/environment.development.ts` → `ng serve` (local): `http://localhost:8080/api`
+- `src/environments/environment.ts` → `ng build` (producción): `https://api.redsportperu.store/api`
+
+`googleClientId` activa el botón "Continuar con Google" (vacío = no se muestra). Es un dato público; ninguna contraseña ni secreto va en estos archivos.
+
+Para probar en local, levanta el API en el puerto 8080 con `CORS_ALLOWED_ORIGINS=http://localhost:4200` y luego `ng serve`.
+
 ## Building
 
 To build the project run:

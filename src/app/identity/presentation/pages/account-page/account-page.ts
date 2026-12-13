@@ -38,20 +38,32 @@ export class AccountPage {
     this[field].set((event.target as HTMLInputElement).value);
   }
 
-  readonly canSave = computed(() => this.phone().trim().length >= 9);
+  readonly saving = signal(false);
+  readonly saveError = signal<string | null>(null);
+
+  readonly canSave = computed(() => this.phone().trim().length >= 9 && !this.saving());
 
   saveDeliveryInfo(): void {
     if (!this.canSave()) return;
-    this.store.saveDeliveryInfo({
-      phone: this.phone().trim(),
-      address: this.address().trim() || undefined,
-      district: this.district().trim() || undefined,
-      agency: this.agency().trim() || undefined,
-    });
-    this.editing.set(false);
+    this.saving.set(true);
+    this.saveError.set(null);
+    this.store.saveDeliveryInfo(
+      {
+        phone: this.phone().trim(),
+        address: this.address().trim() || undefined,
+        district: this.district().trim() || undefined,
+        agency: this.agency().trim() || undefined,
+      },
+      error => {
+        this.saving.set(false);
+        this.saveError.set(error);
+        if (!error) this.editing.set(false);
+      }
+    );
   }
 
   cancelEditing(): void {
+    this.saveError.set(null);
     this.editing.set(false);
   }
 }
