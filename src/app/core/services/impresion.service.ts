@@ -13,7 +13,8 @@ export class ImpresionService {
   private readonly printBridgeUrl = 'http://localhost:3000/api/print/boleta';
   private agentsStore = inject(AgentsStore);
 
-  async imprimirBoleta(order: Order): Promise<void> {
+  /** storeAddress: the tienda's address from the API's receipt (the store list is admin-only) */
+  async imprimirBoleta(order: Order, storeAddress?: string | null): Promise<void> {
     const agent = this.agentsStore.byCode(order.storeCode ?? 'T1');
 
     const payload = {
@@ -26,7 +27,7 @@ export class ImpresionService {
       tienda: {
         codigo: order.storeCode,
         nombre: agent?.name,
-        direccion: agent?.address || undefined,
+        direccion: storeAddress || agent?.address || undefined,
         ubigeo: agent ? ubigeoLine(agent) || undefined : undefined,  // "Cercado de Lima - Lima - Lima"
       },
       boleta: order.boletaNumber,

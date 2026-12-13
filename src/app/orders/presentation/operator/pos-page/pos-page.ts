@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal, computed, viewChild, ElementRef } fr
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CatalogStore } from '../../../../catalog/application/catalog.store';
 import { PromotionsStore } from '../../../../promotions/application/promotions.store';
-import { OrdersStore } from '../../../application/orders.store';
+import { CounterSalesStore } from '../../../application/counter-sales.store';
 import { CartItem } from '../../../domain/cart-item.model';
 import { Order, PaymentMethod } from '../../../domain/order.model';
 import { promoPrice } from '../../../../promotions/domain/promotion-rules';
@@ -28,7 +28,7 @@ import { COMPANY } from '../../../../core/company-info';
 export class PosPage implements OnInit {
   private catalogStore = inject(CatalogStore);
   private promotionsStore = inject(PromotionsStore);
-  private ordersStore = inject(OrdersStore);
+  private salesStore = inject(CounterSalesStore);
   private impresionService = inject(ImpresionService);
   private authStore = inject(AuthStore);
   private agentsStore = inject(AgentsStore);
@@ -41,6 +41,11 @@ export class PosPage implements OnInit {
   readonly agent = computed(() =>
     this.agentsStore.byCode(this.authStore.currentUser()?.storeCode ?? 'T1')
   );
+
+  /** The tienda's address on the boleta: the API's receipt carries it (operators
+   *  can't read the store list); the admin's store registry is the fallback */
+  readonly receiptAddress = signal<string | null>(null);
+  readonly storeAddress = computed(() => this.receiptAddress() ?? this.agent()?.address ?? null);
 
   /** "Cercado de Lima - Lima - Lima" under the address on the boleta */
   readonly agentUbigeo = computed(() => {
@@ -113,6 +118,8 @@ export class PosPage implements OnInit {
   /** Blocked-confirm feedback: the register shakes and the button pulses */
   readonly posBlocked = signal(false);
   readonly completedSale = signal<Order | null>(null);
+  readonly selling = signal(false);
+  readonly saleError = signal<string | null>(null);
 
   readonly cashAmount = computed(() => Number(this.cashReceived()) || 0);
   readonly change = computed(() =>
@@ -174,6 +181,14 @@ export class PosPage implements OnInit {
     for (const product of this.catalogStore.allProducts()) {
       const variant = product.variants.find(v => v.sku === code);
       if (!variant) continue;
+
+      // The API sells only the operator's own tienda's SKUs (…-T3 at tienda T3)
+      const myStore = this.authStore.currentUser()?.storeCode;
+      const skuStore = code.split('-').pop();
+      if (myStore && skuStore !== myStore) {
+        this.scanError.set(`${code} es de la tienda ${skuStore}; esta caja vende solo prendas de ${myStore}.`);
+        return;
+      }
 
       const existing = this.ticket().find(line => line.sku === code);
       const wanted = (existing?.quantity ?? 0) + 1;
@@ -314,33 +329,48 @@ export class PosPage implements OnInit {
       this.reasonMissing.set(true);
       return;
     }
-    const order = this.ordersStore.registerPosSale(
-      this.ticket(),
-      this.finalTotal(),
-      this.customerName().trim(),
-      {
-        method: this.posPayment(),
-        cashReceived:
-          this.posPayment() === 'efectivo' ? this.cashAmount()
-            : this.posPayment() === 'mixto' ? this.mixedCashAmount()
-              : undefined,
-        qrAmount: this.posPayment() === 'mixto' ? this.mixedQrAmount() : undefined,
-      },
-      this.hasDiscount()
-        ? { subtotal: this.subtotal(), reason: this.discountReason().trim() }
-        : undefined,
-      this.customerDoc()
-    );
-    if (order) {
-      this.completedSale.set(order);
-      this.ticket.set([]);
-      this.totalAdjustmentInput.set('');
-      this.discountReason.set('');
-      this.mixedCashInput.set('');
-      // Zero-click printing via the local print bridge (ESC/POS over USB).
-      // Falls back to window.print() if the bridge isn't running.
-      this.imprimirBoleta(order);
+    const doc = this.customerDoc().trim();
+    if (doc && !/^[0-9]{8}$/.test(doc)) {
+      this.saleError.set('El DNI debe tener 8 números (o déjalo vacío para "Clientes Varios").');
+      return;
     }
+    if (this.selling()) return;
+    this.selling.set(true);
+    this.saleError.set(null);
+    this.salesStore.sell(
+      {
+        ticket: this.ticket(),
+        finalTotal: this.finalTotal(),
+        ticketTotal: this.total(),
+        customerName: this.customerName(),
+        customerDoc: doc,
+        payment: {
+          method: this.posPayment(),
+          cashReceived:
+            this.posPayment() === 'efectivo' ? this.cashAmount()
+              : this.posPayment() === 'mixto' ? this.mixedCashAmount()
+                : undefined,
+          qrAmount: this.posPayment() === 'mixto' ? this.mixedQrAmount() : undefined,
+        },
+        discountReason: this.hasDiscount() ? this.discountReason() : '',
+      },
+      (error, result) => {
+        this.selling.set(false);
+        if (error || !result) {
+          this.saleError.set(error);
+          return;
+        }
+        this.receiptAddress.set(result.storeAddress);
+        this.completedSale.set(result.order);
+        this.ticket.set([]);
+        this.totalAdjustmentInput.set('');
+        this.discountReason.set('');
+        this.mixedCashInput.set('');
+        // Zero-click printing via the local print bridge (ESC/POS over USB).
+        // Falls back to window.print() if the bridge isn't running.
+        this.imprimirBoleta(result.order);
+      }
+    );
   }
 
   printReceiptAgain(): void {
@@ -350,7 +380,7 @@ export class PosPage implements OnInit {
 
   private async imprimirBoleta(order: Order): Promise<void> {
     try {
-      await this.impresionService.imprimirBoleta(order);
+      await this.impresionService.imprimirBoleta(order, this.storeAddress());
     } catch (e) {
       console.warn('Print bridge no disponible, usando window.print()', e);
       window.print();
@@ -360,6 +390,7 @@ export class PosPage implements OnInit {
   /** Ready for the next customer in line */
   newSale(): void {
     this.completedSale.set(null);
+    this.saleError.set(null);
     this.customerName.set('');
     this.customerDoc.set('');
     this.cashReceived.set('');

@@ -1,6 +1,6 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed, signal, OnInit } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { OrdersStore } from '../../../application/orders.store';
+import { CounterSalesStore } from '../../../application/counter-sales.store';
 import { Order } from '../../../domain/order.model';
 
 @Component({
@@ -9,8 +9,8 @@ import { Order } from '../../../domain/order.model';
   templateUrl: './operator-sales-page.html',
   styleUrl: './operator-sales-page.scss',
 })
-export class OperatorSalesPage {
-  private ordersStore = inject(OrdersStore);
+export class OperatorSalesPage implements OnInit {
+  readonly store = inject(CounterSalesStore);
 
   // Filters: date interval (inclusive) + customer name + scannable code
   readonly dateFrom = signal('');      // 'YYYY-MM-DD' or '' = no lower bound
@@ -20,10 +20,12 @@ export class OperatorSalesPage {
    *  matches boleta number, venta code AND item SKUs */
   readonly codeQuery = signal('');
 
-  /** Every in-store sale of this operator, before filtering */
-  private allSales = computed(() =>
-    this.ordersStore.paidOrders().filter(order => order.method === 'tienda')
-  );
+  /** Every sale of this tienda's register (from the API), before filtering */
+  private allSales = computed(() => this.store.sales().filter(order => !!order.paidAt));
+
+  ngOnInit(): void {
+    this.store.load();
+  }
 
   /** The filtered view: date interval → customer name → boleta/SKU code */
   readonly sales = computed(() => {
