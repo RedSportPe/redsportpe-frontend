@@ -13,6 +13,7 @@ import {
   filterBySize,
   sortSizes,
 } from '../../catalog/domain/product-filtering';
+import { messageFrom } from '../../identity/infrastructure/auth.repository';
 
 @Injectable({ providedIn: 'root' })
 export class PromotionsStore {
@@ -106,7 +107,7 @@ export class PromotionsStore {
 
   loadPromos(): void {
     this.catalogStore.loadCatalog();
-    // Cache-first: reloading would wipe the admin's in-memory promos
+    // Cache-first: one read per visit
     if (this._loaded()) return;
     this._loading.set(true);
     this.promotionsRepository.getPromotions().subscribe({
@@ -151,12 +152,40 @@ export class PromotionsStore {
   // Today they mutate the in-memory list (resets on reload).
   // Tomorrow: POST/DELETE /api/promotions through the repository.
 
-  createPromotion(data: Omit<Promotion, 'id'>): void {
-    const promotion: Promotion = { ...data, id: `promo-${Date.now()}` };
-    this._promotions.set([...this._promotions(), promotion]);
+  /** The admin's view: every product (published or not) and every promotion */
+  loadAdminPromos(): void {
+    this.catalogStore.loadAdminCatalog();
+    this._loading.set(true);
+    this.promotionsRepository.getAdminPromotions().subscribe({
+      next: promotions => {
+        this._promotions.set(promotions);
+        this._loaded.set(true);
+        this._loading.set(false);
+      },
+      error: () => this._loading.set(false),
+    });
   }
 
-  deletePromotion(id: string): void {
-    this._promotions.set(this._promotions().filter(p => p.id !== id));
+  createPromotion(
+    data: { productId: string; discountAmount: number; endsAt?: string; maxUnits?: number },
+    done: (error: string | null) => void
+  ): void {
+    this.promotionsRepository.create(data).subscribe({
+      next: promotion => {
+        this._promotions.set([...this._promotions(), promotion]);
+        done(null);
+      },
+      error: err => done(messageFrom(err, 'No se pudo crear el descuento.')),
+    });
+  }
+
+  deletePromotion(id: string, done?: (error: string | null) => void): void {
+    this.promotionsRepository.cancel(id).subscribe({
+      next: () => {
+        this._promotions.set(this._promotions().filter(p => p.id !== id));
+        done?.(null);
+      },
+      error: err => done?.(messageFrom(err, 'No se pudo quitar el descuento.')),
+    });
   }
 }

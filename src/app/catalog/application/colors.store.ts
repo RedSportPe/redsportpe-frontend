@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { AdminCatalogRepository } from '../infrastructure/admin-catalog.repository';
+import { messageFrom } from '../../identity/infrastructure/auth.repository';
 import { COLOR_LABELS, registerColor } from '../domain/product-filtering';
 
 export interface ColorOption {
@@ -11,9 +13,11 @@ const COLOR_CODE_PATTERN = /^[A-Z]{3}$/;
 /** The list starts with the seed colors and merges in the API's table
  *  (GET /api/catalog-metadata/colors) when the catalog loads. registerColor
  *  keeps colorLabel() working app-wide for every code.
- *  Adding a color from the product form is still in memory (part 4 saves it). */
+ *  A color the admin adds from the product form is saved in the API
+ *  (PUT /admin/catalog-metadata/colors/:code) and taken back if that fails. */
 @Injectable({ providedIn: 'root' })
 export class ColorsStore {
+  private adminRepository = inject(AdminCatalogRepository);
   private _colors = signal<ColorOption[]>(
     Object.entries(COLOR_LABELS).map(([code, label]) => ({ code, label }))
   );
@@ -30,8 +34,9 @@ export class ColorsStore {
     this._colors.set([...byCode.values()]);
   }
 
-  /** Returns null on success, or an error message to show the admin */
-  addColor(code: string, label: string): string | null {
+  /** Returns null when the color is valid (shown at once), or a message for the admin.
+   *  `saved` tells whether the API kept it; on failure the color is taken back. */
+  addColor(code: string, label: string, saved?: (error: string | null) => void): string | null {
     const normalizedCode = code.trim().toUpperCase();
     const normalizedLabel = label.trim();
 
@@ -47,6 +52,13 @@ export class ColorsStore {
 
     registerColor(normalizedCode, normalizedLabel);
     this._colors.update(list => [...list, { code: normalizedCode, label: normalizedLabel }]);
+    this.adminRepository.saveColor(normalizedCode, normalizedLabel).subscribe({
+      next: () => saved?.(null),
+      error: err => {
+        this._colors.update(list => list.filter(c => c.code !== normalizedCode));
+        saved?.(messageFrom(err, `No se pudo guardar el color "${normalizedLabel}".`));
+      },
+    });
     return null;
   }
 }

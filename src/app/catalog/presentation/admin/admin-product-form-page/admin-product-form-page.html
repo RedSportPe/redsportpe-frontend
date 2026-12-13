@@ -32,7 +32,7 @@
 
           <label class="field">
             <span>Marca</span>
-            <select [value]="brand()" (change)="onBrandChange($event)">
+            <select [value]="brand()" [disabled]="!!editingId()" (change)="onBrandChange($event)">
               @for (option of brandOptions; track option[0]) {
                 <option [value]="option[0]" [selected]="option[0] === brand()">{{ option[1] }} ({{ option[0] }})</option>
               }
@@ -50,7 +50,7 @@
 
           <label class="field">
             <span>Tipo de prenda</span>
-            <select [value]="garmentType()" (change)="onGarmentTypeChange($event)">
+            <select [value]="garmentType()" [disabled]="!!editingId()" (change)="onGarmentTypeChange($event)">
               <option value="" disabled>Selecciona un tipo</option>
               @for (type of garmentTypes(); track type.code) {
                 <option [value]="type.code">{{ type.label }} ({{ type.code }})</option>
@@ -81,7 +81,7 @@
 
           <label class="field">
             <span>Abreviatura del modelo (para el SKU)</span>
-            <input type="text" placeholder="TP, NOVA... (1-5 caracteres)" [value]="modelCode()" (input)="onText('modelCode', $event)" />
+            <input type="text" placeholder="TP, NOVA... (1-5 caracteres)" [value]="modelCode()" [disabled]="!!editingId()" (input)="onText('modelCode', $event)" />
           </label>
 
           @if (unresolvedLegacyCode()) {
@@ -106,24 +106,27 @@
 
         <h2>Variantes</h2>
         <p class="hint">El SKU se genera solo: [marca]-[código]-[género]-[talla]-[color]-[tienda]</p>
+        @if (editingId()) {
+          <p class="hint">Las variantes que ya existen no se cambian aquí: su stock se ajusta en Inventario. Puedes agregar variantes nuevas.</p>
+        }
 
         <div class="variants">
           @for (row of variants(); track $index) {
             <div class="variant-row">
-              <select [value]="row.gender" (change)="updateRow($index, 'gender', $event)">
+              <select [value]="row.gender" [disabled]="!!row.sku" (change)="updateRow($index, 'gender', $event)">
                 @for (option of genderOptions; track option[0]) {
                   <option [value]="option[0]" [selected]="option[0] === row.gender">{{ option[1] }}</option>
                 }
               </select>
 
               <!-- Kids (NO/NA): even 4-16 · Adults (H/M/U): S-XXL -->
-              <select [value]="row.size" (change)="updateRow($index, 'size', $event)">
+              <select [value]="row.size" [disabled]="!!row.sku" (change)="updateRow($index, 'size', $event)">
                 @for (size of sizesForGender(row.gender); track size) {
                   <option [value]="size" [selected]="size === row.size">{{ sizeLabel(size) }}</option>
                 }
               </select>
 
-              <select [value]="row.color" (change)="updateRow($index, 'color', $event)">
+              <select [value]="row.color" [disabled]="!!row.sku" (change)="updateRow($index, 'color', $event)">
                 @for (color of colorOptions(); track color.code) {
                   <option [value]="color.code" [selected]="color.code === row.color">{{ color.label }}</option>
                 }
@@ -134,13 +137,17 @@
                 type="number"
                 min="0"
                 [value]="row.stock"
+                [disabled]="!!row.sku"
+                [title]="row.sku ? 'El stock de una variante que ya existe se cambia en Inventario' : ''"
                 (input)="updateRow($index, 'stock', $event)"
                 aria-label="Stock"
               />
 
               <code class="sku-preview">{{ skuFor(row) }}</code>
 
-              <button type="button" class="remove-row" (click)="removeRow($index)" aria-label="Quitar variante">✕</button>
+              @if (!row.sku) {
+                <button type="button" class="remove-row" (click)="removeRow($index)" aria-label="Quitar variante">✕</button>
+              }
             </div>
           }
         </div>
@@ -172,8 +179,8 @@
         }
 
         <div class="form-actions">
-          <button type="button" class="save-btn" [class.rs-pulse]="blocked()" [disabled]="!canSave()" (click)="save()">
-            {{ editingId() ? 'Guardar cambios' : 'Crear producto' }}
+          <button type="button" class="save-btn" [class.rs-pulse]="blocked()" [disabled]="!canSave() || saving() || uploading() > 0" (click)="save()">
+            {{ saving() ? 'Guardando…' : uploading() > 0 ? 'Subiendo fotos…' : editingId() ? 'Guardar cambios' : 'Crear producto' }}
           </button>
           <button type="button" class="cancel-btn" [class.rs-pulse]="blocked()" (click)="cancel()">
             Cancelar
@@ -195,9 +202,12 @@
           />
           <span class="upload-icon">🖼️</span>
           <span class="upload-text">Subir imágenes</span>
-          <span class="upload-sub">JPG, PNG, WebP...</span>
+          <span class="upload-sub">JPG, PNG, WebP... hasta 5 MB cada una</span>
         </label>
 
+        @if (uploading() > 0) {
+          <p class="hint">Subiendo {{ uploading() }} foto(s)…</p>
+        }
         @if (images().length > 0) {
           <div class="thumbs">
             @for (img of images(); track $index) {

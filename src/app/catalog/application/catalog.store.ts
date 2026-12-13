@@ -3,6 +3,8 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { CatalogRepository } from '../infrastructure/catalog.repository';
 import { FavoritesRepository } from '../infrastructure/favorites.repository';
 import { CatalogMetadataRepository } from '../infrastructure/catalog-metadata.repository';
+import { AdminCatalogRepository, SaveProductRequest } from '../infrastructure/admin-catalog.repository';
+import { messageFrom } from '../../identity/infrastructure/auth.repository';
 import { ColorsStore } from './colors.store';
 import { AuthStore } from '../../identity/application/auth.store';
 import { Product } from '../domain/product.model';
@@ -17,11 +19,14 @@ import {
 } from '../domain/product-filtering';
 import { searchProducts } from '../domain/product-search';
 
+type Done<T> = (error: string | null, result?: T) => void;
+
 @Injectable({ providedIn: 'root' })
 export class CatalogStore {
   private repository = inject(CatalogRepository);
   private favoritesRepository = inject(FavoritesRepository);
   private metadataRepository = inject(CatalogMetadataRepository);
+  private adminRepository = inject(AdminCatalogRepository);
   private colorsStore = inject(ColorsStore);
   private authStore = inject(AuthStore);
 
@@ -111,7 +116,7 @@ export class CatalogStore {
   }
 
   loadCatalog(): void {
-    // Cache-first: reloading would wipe the admin's in-memory edits (until part 4).
+    // Cache-first: one read per visit (the admin list already holds everything).
     if (this._products().length > 0 || this._loading()) return;
     this._loading.set(true);
     forkJoin({
@@ -220,55 +225,94 @@ export class CatalogStore {
     this._searchQuery.set(query);
   }
 
-  // ===== Admin commands =====
-  // Today they mutate the in-memory catalog (resets on reload).
-  // Tomorrow: POST/PUT/DELETE /api/products through the repository.
+  // ===== Admin commands (role admin, through the API) =====
 
-  createProduct(data: Omit<Product, 'id' | 'salesCount' | 'createdAt'>): Product {
-    const nextId = String(
-      Math.max(0, ...this._products().map(p => Number(p.id) || 0)) + 1
-    );
-    const product: Product = {
-      ...data,
-      id: nextId,
-      salesCount: 0,
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-    this._products.set([...this._products(), product]);
-    return product;
+  readonly adminLoaded = signal(false);
+  readonly adminError = signal<string | null>(null);
+
+  /** The admin sees EVERY product (published or not): GET /admin/products.
+   *  It replaces the list; the store views keep filtering by published. */
+  loadAdminCatalog(): void {
+    if (this._loading()) return;
+    this._loading.set(true);
+    this.adminError.set(null);
+    forkJoin({
+      products: this.adminRepository.getProducts(),
+      colors: this.metadataRepository.getColors().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ products, colors }) => {
+        this.colorsStore.register(colors);
+        this._products.set(products);
+        this.adminLoaded.set(true);
+        this._loading.set(false);
+      },
+      error: err => {
+        this.adminError.set(messageFrom(err, 'No se pudo cargar el catálogo.'));
+        this._loading.set(false);
+      },
+    });
   }
 
-  updateProduct(id: string, changes: Partial<Omit<Product, 'id'>>): void {
+  /** Create (id null) or edit a product; the API answers with the saved product */
+  saveProduct(id: string | null, request: SaveProductRequest, done: Done<Product>): void {
+    this.adminRepository.saveProduct(id, request).subscribe({
+      next: product => {
+        this.upsertProduct(product);
+        done(null, product);
+      },
+      error: err => done(messageFrom(err, 'No se pudo guardar el producto.')),
+    });
+  }
+
+  /** Publish / hide — optimistic, rolls back if the API refuses */
+  togglePublished(id: string, done?: Done<void>): void {
+    const product = this._products().find(p => p.id === id);
+    if (!product) return;
+    const published = !product.published;
+    this.replaceProduct(id, p => ({ ...p, published }));
+    this.adminRepository.setPublished(id, published).subscribe({
+      next: () => done?.(null),
+      error: err => {
+        this.replaceProduct(id, p => ({ ...p, published: !published }));
+        done?.(messageFrom(err, 'No se pudo cambiar la publicación.'));
+      },
+    });
+  }
+
+  /** The API refuses (409) while the product has active orders */
+  deleteProduct(id: string, done?: Done<void>): void {
+    this.adminRepository.deleteProduct(id).subscribe({
+      next: () => {
+        this._products.set(this._products().filter(p => p.id !== id));
+        done?.(null);
+      },
+      error: err => done?.(messageFrom(err, 'No se pudo eliminar el producto.')),
+    });
+  }
+
+  /** After an inventory change: what the store can sell now, per SKU */
+  applyAvailableStock(available: Map<string, number>): void {
     this._products.set(
-      this._products().map(p => (p.id === id ? { ...p, ...changes } : p))
+      this._products().map(p => ({
+        ...p,
+        variants: p.variants.map(v =>
+          available.has(v.sku) ? { ...v, totalStock: Math.max(0, available.get(v.sku)!) } : v
+        ),
+      }))
     );
   }
 
-  togglePublished(id: string): void {
+  private upsertProduct(product: Product): void {
+    const exists = this._products().some(p => p.id === product.id);
     this._products.set(
-      this._products().map(p => (p.id === id ? { ...p, published: !p.published } : p))
+      exists
+        ? this._products().map(p => (p.id === product.id ? product : p))
+        : [...this._products(), product]
     );
+    if (this._selectedProduct()?.id === product.id) this._selectedProduct.set(product);
   }
 
-  /** The "can it be deleted?" rule (no active orders) is enforced by the caller
-   *  with productHasActiveOrders — Orders owns that knowledge, not Catalog. */
-  deleteProduct(id: string): void {
-    this._products.set(this._products().filter(p => p.id !== id));
-  }
-
-  /** Admin inventory: set the stock of ONE variant (by SKU, the Published Language) */
-  updateVariantStock(productId: string, sku: string, stock: number): void {
-    this._products.set(
-      this._products().map(p =>
-        p.id === productId
-          ? {
-              ...p,
-              variants: p.variants.map(v =>
-                v.sku === sku ? { ...v, totalStock: Math.max(0, stock) } : v
-              ),
-            }
-          : p
-      )
-    );
+  private replaceProduct(id: string, change: (p: Product) => Product): void {
+    this._products.set(this._products().map(p => (p.id === id ? change(p) : p)));
   }
 }

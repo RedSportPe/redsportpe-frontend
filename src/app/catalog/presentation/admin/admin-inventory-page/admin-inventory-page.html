@@ -30,11 +30,17 @@
   </div>
 
   <!-- Draft mode: edits live here until the admin confirms -->
+  @if (error(); as err) {
+    <p class="inventory-error" role="alert">⚠️ {{ err }}</p>
+  } @else if (saved() && pendingCount() === 0) {
+    <p class="inventory-saved">✓ Stock guardado.</p>
+  }
+
   @if (pendingCount() > 0) {
     <div class="save-bar">
       <span>✏️ {{ pendingCount() }} cambio(s) sin guardar</span>
       <div class="save-actions">
-        <button type="button" class="apply" [class.rs-pulse]="blocked()" (click)="applyChanges()">Guardar cambios</button>
+        <button type="button" class="apply" [class.rs-pulse]="blocked()" [disabled]="saving()" (click)="applyChanges()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
         <button type="button" class="discard" [class.rs-pulse]="blocked()" (click)="discardChanges()">Descartar</button>
       </div>
     </div>
@@ -51,7 +57,7 @@
           <th>Producto</th>
           <th>Talla</th>
           <th>Color</th>
-          <th>Stock</th>
+          <th>Stock en tienda</th>
         </tr>
         </thead>
         <tbody>
@@ -101,6 +107,9 @@
                   <button type="button" class="adjust-btn" (click)="startAdjust(row, 1)" aria-label="Sumar stock">+</button>
                 }
 
+                @if (row.reserved > 0) {
+                  <span class="was">{{ row.reserved }} apartada(s) por pedidos sin pagar</span>
+                }
                 @if (row.modified) {
                   <span class="was">antes: {{ row.originalStock }}</span>
                 }

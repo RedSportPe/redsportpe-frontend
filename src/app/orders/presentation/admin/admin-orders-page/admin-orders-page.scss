@@ -90,3 +90,102 @@ table {
 
   &:hover { background: var(--rs-red); color: #fff; }
 }
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.reload,
+.actions .secondary,
+.review-panel .close {
+  background: transparent;
+  border: 1px solid var(--rs-border);
+  color: var(--rs-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+
+  .danger {
+    background: transparent;
+    border: 1px solid #7f1d1d;
+    color: #fca5a5;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+  }
+
+  button:disabled { opacity: 0.5; cursor: default; }
+}
+
+.error-msg {
+  color: #fca5a5;
+  margin-bottom: 1rem;
+}
+
+.muted { color: var(--rs-text-muted); }
+
+.review-panel {
+  background: var(--rs-surface);
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+  display: grid;
+  gap: 0.6rem;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h2 { font-size: 1.1rem; }
+  }
+
+  .review-status { font-weight: 700; }
+}
+
+.review-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: flex-end;
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--rs-text-muted);
+  }
+
+  input {
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--rs-border);
+    background: var(--rs-bg, transparent);
+    color: var(--rs-text);
+    min-width: 220px;
+  }
+
+  .confirm,
+  .reject {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: 700;
+    border: none;
+    color: #fff;
+  }
+
+  .confirm { background: #15803d; }
+  .reject { background: #7f1d1d; }
+
+  button:disabled { opacity: 0.5; cursor: default; }
+}

@@ -43,4 +43,29 @@ export class PromotionsRepository {
       .get<PromotionResource[]>(`${API_URL}/promotions`)
       .pipe(map(list => list.map(toPromotion)));
   }
+
+  /** GET /api/admin/promotions — every promotion, also expired or sold out
+   *  (cancelled ones are gone for good, so they are left out) */
+  getAdminPromotions(): Observable<Promotion[]> {
+    return this.http
+      .get<PromotionResource[]>(`${API_URL}/admin/promotions`)
+      .pipe(map(list => list.filter(p => !p.cancelled).map(toPromotion)));
+  }
+
+  /** POST /api/admin/promotions */
+  create(data: { productId: string; discountAmount: number; endsAt?: string; maxUnits?: number }): Observable<Promotion> {
+    return this.http
+      .post<PromotionResource>(`${API_URL}/admin/promotions`, {
+        productId: data.productId,
+        discountAmount: data.discountAmount,
+        endsAt: data.endsAt ?? null,
+        maxUnits: data.maxUnits ?? null,
+      })
+      .pipe(map(toPromotion));
+  }
+
+  /** DELETE /api/admin/promotions/:id — the promo ends now */
+  cancel(id: string): Observable<unknown> {
+    return this.http.delete(`${API_URL}/admin/promotions/${id}`);
+  }
 }
