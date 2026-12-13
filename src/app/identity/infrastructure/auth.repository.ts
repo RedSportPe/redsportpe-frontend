@@ -1,0 +1,226 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, Subject, map, catchError, throwError, switchMap, forkJoin, of } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { User, UserRole } from '../domain/user.model';
+import { DeliveryInfo } from '../domain/delivery-info.model';
+
+const API_URL = environment.apiUrl;
+
+/** Respuesta de POST /auth/sign-in y /auth/google */
+interface AuthenticatedUserResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  points: number;
+  storeCode: string | null;
+  provider: string;
+  createdAt: string;
+  token: string;
+}
+
+/** Respuesta de GET /users/me */
+interface AccountResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  points: number;
+  storeCode: string | null;
+}
+
+/** Respuesta de GET/PUT /users/me/delivery-info */
+interface DeliveryResponse {
+  phone: string;
+  address: string | null;
+  district: string | null;
+  agency: string | null;
+}
+
+/**
+ * Habla con /api/auth y /api/users/me. La sesión (token + datos del usuario)
+ * vive en sessionStorage: sobrevive a recargar la página y se borra al cerrar
+ * la pestaña.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthRepository {
+  private http = inject(HttpClient);
+
+  private readonly TOKEN_KEY = 'redsport_token';
+  private readonly USER_KEY = 'redsport_user';
+
+  get token(): string | null {
+    return sessionStorage.getItem(this.TOKEN_KEY);
+  }
+
+  /** El usuario guardado en esta pestaña (para pintar la sesión al recargar) */
+  get savedUser(): User | null {
+    if (!this.token) return null;
+    try {
+      const raw = sessionStorage.getItem(this.USER_KEY);
+      return raw ? (JSON.parse(raw) as User) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  saveUser(user: User): void {
+    sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
+  }
+
+  clearSession(): void {
+    sessionStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem(this.USER_KEY);
+  }
+
+  private readonly expired = new Subject<void>();
+  /** Avisa cuando el API rechaza el token (venció o ya no es válido) */
+  readonly sessionExpired$ = this.expired.asObservable();
+
+  /** Llamado por el interceptor ante un 401 con token puesto */
+  expireSession(): void {
+    if (!this.token) return;
+    this.clearSession();
+    this.expired.next();
+  }
+
+  /** POST /auth/sign-in */
+  login(email: string, password: string): Observable<User> {
+    return this.http
+      .post<AuthenticatedUserResponse>(`${API_URL}/auth/sign-in`, {
+        email: email.trim().toLowerCase(),
+        password,
+      })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() =>
+            new Error(
+              error.status === 401 || error.status === 400
+                ? 'Correo o contraseña incorrectos.'
+                : messageFrom(error)
+            )
+          )
+        ),
+        switchMap(response => this.startSession(response))
+      );
+  }
+
+  /** POST /auth/sign-up (crea un cliente) y luego inicia sesión con lo mismo */
+  register(name: string, email: string, password: string): Observable<User> {
+    const cleanEmail = email.trim().toLowerCase();
+    return this.http
+      .post(`${API_URL}/auth/sign-up`, { name: name.trim(), email: cleanEmail, password })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() =>
+            new Error(
+              error.status === 409
+                ? 'Este correo ya está registrado. Inicia sesión.'
+                : messageFrom(error)
+            )
+          )
+        ),
+        switchMap(() => this.login(cleanEmail, password))
+      );
+  }
+
+  /** POST /auth/google con la credencial que entrega el botón de Google */
+  loginWithGoogle(credential: string): Observable<User> {
+    return this.http
+      .post<AuthenticatedUserResponse>(`${API_URL}/auth/google`, { credential })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos entrar con Google.')))
+        ),
+        switchMap(response => this.startSession(response))
+      );
+  }
+
+  /** GET /users/me: puntos, tienda y datos de entrega al día (al recargar la página) */
+  refresh(saved: User): Observable<User> {
+    return forkJoin([
+      this.http.get<AccountResponse>(`${API_URL}/users/me`),
+      this.loadDeliveryInfo(),
+    ]).pipe(
+      map(([account, deliveryInfo]) => {
+        const user: User = {
+          ...saved,
+          name: account.name,
+          email: account.email,
+          role: account.role as UserRole,
+          points: Number(account.points ?? 0),
+          storeCode: account.storeCode ?? undefined,
+          deliveryInfo,
+        };
+        this.saveUser(user);
+        return user;
+      })
+    );
+  }
+
+  /** PUT /users/me/delivery-info */
+  saveDeliveryInfo(deliveryInfo: DeliveryInfo): Observable<DeliveryInfo> {
+    return this.http
+      .put<DeliveryResponse>(`${API_URL}/users/me/delivery-info`, {
+        phone: deliveryInfo.phone,
+        address: deliveryInfo.address ?? null,
+        district: deliveryInfo.district ?? null,
+        agency: deliveryInfo.agency ?? null,
+      })
+      .pipe(
+        map(toDeliveryInfo),
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos guardar tus datos de entrega.')))
+        )
+      );
+  }
+
+  private startSession(response: AuthenticatedUserResponse): Observable<User> {
+    sessionStorage.setItem(this.TOKEN_KEY, response.token);
+    return this.loadDeliveryInfo().pipe(
+      map(deliveryInfo => {
+        const user: User = {
+          id: response.id,
+          name: response.name,
+          email: response.email,
+          provider: response.provider === 'google' ? 'google' : 'email',
+          role: response.role as UserRole,
+          points: Number(response.points ?? 0),
+          createdAt: response.createdAt,
+          storeCode: response.storeCode ?? undefined,
+          deliveryInfo,
+        };
+        this.saveUser(user);
+        return user;
+      })
+    );
+  }
+
+  /** GET /users/me/delivery-info (vacío si aún no compró) */
+  private loadDeliveryInfo(): Observable<DeliveryInfo | undefined> {
+    return this.http.get<DeliveryResponse | null>(`${API_URL}/users/me/delivery-info`).pipe(
+      map(response => (response ? toDeliveryInfo(response) : undefined)),
+      catchError(() => of(undefined))
+    );
+  }
+}
+
+function toDeliveryInfo(r: DeliveryResponse): DeliveryInfo {
+  return {
+    phone: r.phone,
+    address: r.address ?? undefined,
+    district: r.district ?? undefined,
+    agency: r.agency ?? undefined,
+  };
+}
+
+/** Saca el mensaje del API ({ detail }) o uno genérico si no hay conexión */
+export function messageFrom(
+  error: HttpErrorResponse,
+  fallback = 'Algo salió mal. Inténtalo de nuevo.'
+): string {
+  if (error.status === 0) return 'No hay conexión con el servidor. Inténtalo en un momento.';
+  const detail = (error.error as { detail?: unknown } | null)?.detail;
+  return typeof detail === 'string' && detail.trim() ? detail : fallback;
+}

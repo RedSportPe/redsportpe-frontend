@@ -1,0 +1,139 @@
+<section class="admin-orders">
+  <header class="page-header">
+    <div>
+      <h1>Pedidos</h1>
+      <p class="subtitle">
+        {{ orders().length }} pedido(s) · {{ paidCount() }} pagado(s) · {{ pendingCount() }} sin pagar
+      </p>
+    </div>
+    <button type="button" class="reload" [disabled]="store.loading()" (click)="store.load()">
+      Actualizar
+    </button>
+  </header>
+
+  @if (store.error(); as error) {
+    <p class="error-msg">{{ error }}</p>
+  }
+  @if (actionError(); as error) {
+    <p class="error-msg">{{ error }}</p>
+  }
+
+  @if (reviewing(); as order) {
+    <div class="review-panel">
+      <header>
+        <h2>Pago del pedido {{ order.code }}</h2>
+        <button type="button" class="close" (click)="closeReview()">Cerrar</button>
+      </header>
+      <p>Total del pedido: <strong>{{ order.total | currency:'PEN':'S/ ' }}</strong> · {{ order.shipping.fullName }}</p>
+
+      @if (review(); as r) {
+        <p class="review-status">{{ reviewLabels[r.status] }}</p>
+        @if (r.operationReference) {
+          <p>Operación informada: <strong>{{ r.operationReference }}</strong>
+            @if (r.submittedAt) { · {{ r.submittedAt | date:'dd/MM HH:mm' }} }</p>
+        }
+        @if (r.reviewNote) { <p class="muted">Nota: {{ r.reviewNote }}</p> }
+        @if (r.status === 'PAID' && r.reviewedBy) { <p class="muted">Confirmado por {{ r.reviewedBy }}</p> }
+
+        @if (r.status === 'REVIEW') {
+          <div class="review-form">
+            <label>
+              Número de operación que ves en tu Yape/Plin
+              <input type="text" maxlength="40" [value]="operationReference()"
+                (input)="operationReference.set($any($event.target).value)" />
+            </label>
+            <label>
+              Monto recibido (S/)
+              <input type="number" min="0.01" step="0.01" [value]="amount()"
+                (input)="amount.set(+$any($event.target).value)" />
+            </label>
+            <button type="button" class="confirm" [disabled]="!canConfirm()" (click)="confirmPayment()">
+              Confirmar pago
+            </button>
+          </div>
+          <div class="review-form">
+            <label>
+              Motivo del rechazo
+              <input type="text" maxlength="200" placeholder="Ej.: no llegó ese número de operación"
+                [value]="rejectReason()" (input)="rejectReason.set($any($event.target).value)" />
+            </label>
+            <button type="button" class="reject" [disabled]="!rejectReason().trim() || reviewBusy()" (click)="rejectPayment()">
+              Rechazar
+            </button>
+          </div>
+        }
+      } @else if (!reviewError()) {
+        <p class="muted">Cargando el pago…</p>
+      }
+      @if (reviewError(); as error) {
+        <p class="error-msg">{{ error }}</p>
+      }
+    </div>
+  }
+
+  @if (store.loading() && !store.loaded()) {
+    <p class="state-msg">Cargando pedidos…</p>
+  } @else if (orders().length === 0) {
+    <p class="state-msg">Aún no hay pedidos.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Método</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th>Seguimiento</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders(); track order.id) {
+            <tr>
+              <td class="code">{{ order.code }}</td>
+              <td>{{ order.createdAt | date:'dd/MM HH:mm' }}</td>
+              <td>{{ order.shipping.fullName }}</td>
+              <td>{{ methodLabels[order.method] }}</td>
+              <td>{{ itemsCount(order) }}</td>
+              <td>{{ order.total | currency:'PEN':'S/ ' }}</td>
+              <td>
+                <span class="pay"
+                  [class.paid]="order.status === 'PAID' || order.status === 'DELIVERED'"
+                  [class.pending]="order.status === 'PENDING'"
+                  [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'">
+                  {{ statusLabel(order) }}
+                </span>
+              </td>
+              <td>
+                @if (order.paidAt) {
+                  <span class="tracking" [class.done]="isDelivered(order)">{{ trackingLabel(order) }}</span>
+                } @else {
+                  <span class="tracking muted">—</span>
+                }
+              </td>
+              <td class="actions">
+                @if (canReview(order)) {
+                  <button type="button" class="secondary" (click)="openReview(order)">Ver pago</button>
+                }
+                @if (canAdvance(order)) {
+                  <button type="button" class="advance" [disabled]="busyId() === order.id" (click)="advance(order)">
+                    Avanzar estado →
+                  </button>
+                }
+                @if (canCancel(order)) {
+                  <button type="button" class="danger" [disabled]="busyId() === order.id" (click)="cancel(order)">
+                    Cancelar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

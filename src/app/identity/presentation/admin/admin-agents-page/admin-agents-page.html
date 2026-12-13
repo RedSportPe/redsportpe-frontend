@@ -1,0 +1,122 @@
+<section class="admin-agents">
+  <header class="page-header">
+    <div>
+      <h1>Agentes Comerciales</h1>
+      <p class="subtitle">{{ store.count() }} tienda(s) registrada(s) — su información alimenta la boleta de venta</p>
+    </div>
+  </header>
+
+  <!-- Create / edit card -->
+  <article class="create-card" [class.rs-shake]="blocked()">
+    <h2>{{ isEditing() ? 'Editar tienda' : 'Nueva tienda' }}</h2>
+
+    <div class="create-grid">
+      <label class="field">
+        <span>Nombre {{ isEditing() ? '' : '(opcional — por defecto "Tienda N")' }}</span>
+        <input type="text" placeholder="Tienda 3" [value]="name()" (input)="onInput('name', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Encargada/o de la caja</span>
+        <input type="text" placeholder="Nombre de la operadora" [value]="managerName()" (input)="onInput('managerName', $event)" />
+      </label>
+
+      <label class="field">
+        <span>Dirección física (va en la boleta)</span>
+        <input type="text" placeholder="Jr. Ejemplo NRO 123 INT. 45" [value]="address()" (input)="onInput('address', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Teléfono (opcional)</span>
+        <input type="tel" placeholder="9 dígitos" [value]="phone()" (input)="onInput('phone', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Departamento</span>
+        <input type="text" placeholder="Lima" [value]="department()" (input)="onInput('department', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Provincia</span>
+        <input type="text" placeholder="Lima" [value]="province()" (input)="onInput('province', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Distrito</span>
+        <input type="text" placeholder="Cercado de Lima" [value]="district()" (input)="onInput('district', $event)" [disabled]="isEditing()" />
+      </label>
+
+      <label class="field">
+        <span>Correo de acceso de la caja {{ isEditing() ? '(cambiar operadora)' : '(con este correo se loguea la operadora)' }}</span>
+        <input type="email" placeholder="tienda2@redsport.pe" [value]="operatorEmail()" (input)="onInput('operatorEmail', $event)" />
+      </label>
+
+      <label class="field">
+        <span>Contraseña {{ isEditing() ? '(vacío = no cambiar)' : '(mínimo 8 caracteres)' }}</span>
+        <input type="password" placeholder="••••••" [value]="operatorPassword()" (input)="onInput('operatorPassword', $event)" />
+      </label>
+    </div>
+
+    @if (accountError(); as error) {
+      <p class="account-error">⚠️ {{ error }}</p>
+    }
+
+    @if (blocked()) {
+      <p class="form-warn">Tienes datos sin guardar — guarda o limpia el formulario antes de salir.</p>
+    }
+
+    <div class="create-actions">
+      <button type="button" class="create-btn" [class.rs-pulse]="blocked()" [disabled]="!canSave() || saving()" (click)="save()">
+        {{ saving() ? 'Guardando…' : (isEditing() ? 'Guardar cambios' : 'Crear tienda') }}
+      </button>
+      <button type="button" class="clear-btn" [class.rs-pulse]="blocked()" (click)="clearForm()">
+        {{ isEditing() ? 'Cancelar' : 'Limpiar' }}
+      </button>
+    </div>
+  </article>
+
+  @if (store.loading()) {
+    <p class="loading-msg">Cargando tiendas…</p>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th>Encargada/o</th>
+        <th>Dirección</th>
+        <th>Teléfono</th>
+        <th>Serie boleta</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (agent of store.agents(); track agent.id) {
+          <tr>
+            <td class="code">{{ agent.storeCode }}</td>
+            <td class="name">{{ agent.name }}</td>
+            <td>{{ agent.managerName || '—' }}</td>
+            <td>
+              @if (agent.address) {
+                {{ agent.address }}
+                @if (agent.district) {
+                  <span class="ubigeo">{{ agent.district }}, {{ agent.province }} — {{ agent.department }}</span>
+                }
+              } @else {
+                <span class="missing">Sin configurar — la boleta la omite</span>
+              }
+            </td>
+            <td>{{ agent.phone ?? '—' }}</td>
+            <td class="serie">{{ agent.boletaSerie }}</td>
+            <td class="actions">
+              <button type="button" class="edit-btn" (click)="startEdit(agent)">Editar</button>
+              <a [routerLink]="['/admin/agentes', agent.storeCode]" class="view-btn">Ver</a>
+              <button type="button" class="delete-btn" [disabled]="saving()" (click)="deleteStore(agent)">Eliminar</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>

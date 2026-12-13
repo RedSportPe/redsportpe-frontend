@@ -1,0 +1,83 @@
+@if (store.modalOpen()) {
+  <!-- Unlike the cart drawer, this modal DOES close on backdrop click:
+       auth interrupts browsing, so any escape route should work -->
+  <div class="backdrop" (click)="store.closeModal()"></div>
+
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Autenticación">
+    <button type="button" class="close" (click)="store.closeModal()" aria-label="Cerrar">✕</button>
+
+    <h2>{{ store.mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}</h2>
+    <p class="subtitle">
+      @if (store.mode() === 'login') {
+        Bienvenido de vuelta a RedSport
+      } @else {
+        Únete y acumula Puntos RedSport: 1 punto por cada S/ 1 en compras
+      }
+    </p>
+
+    @if (google.enabled) {
+      <!-- Google draws its official button here (see GoogleSignInService) -->
+      <div #googleButton class="google-btn" [class.busy]="store.loading()"></div>
+      <div class="divider"><span>o con tu correo</span></div>
+    }
+
+    <form (submit)="onSubmit($event)">
+      @if (store.mode() === 'register') {
+        <label class="field">
+          <span>Nombre</span>
+          <input
+            type="text"
+            placeholder="Tu nombre"
+            autocomplete="name"
+            [value]="name()"
+            (input)="onInput('name', $event)"
+          />
+        </label>
+      }
+
+      <label class="field">
+        <span>Correo</span>
+        <input
+          type="email"
+          placeholder="tucorreo@ejemplo.com"
+          autocomplete="email"
+          [value]="email()"
+          (input)="onInput('email', $event)"
+        />
+      </label>
+
+      <label class="field">
+        <span>Contraseña</span>
+        <input
+          type="password"
+          [placeholder]="store.mode() === 'register' ? 'Mínimo 8 caracteres' : 'Tu contraseña'"
+          [attr.autocomplete]="store.mode() === 'login' ? 'current-password' : 'new-password'"
+          [value]="password()"
+          (input)="onInput('password', $event)"
+        />
+      </label>
+
+      @if (store.error(); as error) {
+        <p class="error">{{ error }}</p>
+      }
+
+      <button type="submit" class="submit" [disabled]="store.loading()">
+        @if (store.loading()) {
+          Un momento...
+        } @else {
+          {{ store.mode() === 'login' ? 'Iniciar sesión' : 'Registrarse' }}
+        }
+      </button>
+    </form>
+
+    <p class="switch">
+      @if (store.mode() === 'login') {
+        ¿No tienes cuenta?
+        <button type="button" (click)="store.switchMode('register')">Regístrate</button>
+      } @else {
+        ¿Ya tienes cuenta?
+        <button type="button" (click)="store.switchMode('login')">Inicia sesión</button>
+      }
+    </p>
+  </div>
+}

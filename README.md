@@ -26,6 +26,35 @@ For a complete list of available schematics (such as `components`, `directives`,
 ng generate --help
 ```
 
+## API (backend)
+
+La web habla con el API de RedSport (repo `RedSportPe/redsport-api`, NestJS + MySQL). La dirección está en:
+
+- `src/environments/environment.development.ts` → `ng serve` (local): `http://localhost:8080/api`
+- `src/environments/environment.ts` → `ng build` (producción): `https://api.redsportperu.store/api`
+
+`googleClientId` activa el botón "Continuar con Google" (vacío = no se muestra). Es un dato público; ninguna contraseña ni secreto va en estos archivos.
+
+Para probar en local, levanta el API en el puerto 8080 con `CORS_ALLOWED_ORIGINS=http://localhost:4200` y luego `ng serve`.
+
+Qué ya viene del API:
+
+- **Cuenta:** iniciar sesión, registrarse, Google y los datos de entrega de Mi cuenta.
+- **Tienda:** productos, detalle, promociones vigentes, nombres de colores y favoritos guardados en la cuenta.
+- **Compra:** carrito guardado en la cuenta, crear el pedido, QR de pago de la tienda con número de operación, pedidos no pagados y Mis pedidos.
+- **Administradora:** productos, fotos, stock, colores, tipos de prenda, descuentos y pedidos (confirmar o rechazar el pago informado por el cliente, avanzar el despacho, cancelar) ya usan el API.
+- **Caja:** la venta en tienda, el número de boleta y la lista de Ventas vienen del API. La caja solo vende prendas de su propia tienda.
+- **Pedidos online en la caja:** todavía no se reparten por tienda; los maneja la administradora en Pedidos.
+
+## Ramas y versiones (GitFlow)
+
+- `main`: producción, lo que se publica en Hostinger.
+- `develop`: ensayo; todo se prueba aquí.
+- `feature/...`: sale de `develop` y vuelve por Pull Request.
+- `release/x.y.z`: de `develop` a `main`, con etiqueta `vX.Y.Z` (SemVer).
+
+Cada versión queda anotada en [CHANGELOG.md](CHANGELOG.md). Versión actual en `main`: **1.0.0**.
+
 ## Building
 
 To build the project run:

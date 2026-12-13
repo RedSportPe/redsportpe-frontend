@@ -1,0 +1,162 @@
+import { Component, inject, computed, signal, OnInit } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { AdminOrdersStore } from '../../../application/admin-orders.store';
+import { AdminPaymentReview } from '../../../infrastructure/admin-orders.repository';
+import { Order, OrderStatus, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
+import { trackingLabel, isDelivered } from '../../../domain/order-tracking';
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING: 'Por pagar',
+  EXPIRED: 'QR vencido',
+  PAID: 'Pagado',
+  DELIVERED: 'Entregado',
+  CANCELLED: 'Cancelado',
+};
+
+const REVIEW_LABELS: Record<AdminPaymentReview['status'], string> = {
+  PENDING: 'El cliente aún no informa su pago',
+  REVIEW: 'El cliente informó su pago: revísalo en tu Yape/Plin',
+  REJECTED: 'Rechazaste la operación; el cliente puede informar otra',
+  PAID: 'Pago confirmado',
+};
+
+/** Every order of the business (web and counter): review QR payments,
+ *  move the dispatch forward and cancel what was not delivered. */
+@Component({
+  selector: 'app-admin-orders-page',
+  imports: [CurrencyPipe, DatePipe],
+  templateUrl: './admin-orders-page.html',
+  styleUrl: './admin-orders-page.scss',
+})
+export class AdminOrdersPage implements OnInit {
+  readonly store = inject(AdminOrdersStore);
+
+  readonly methodLabels = DELIVERY_METHOD_LABELS;
+  readonly reviewLabels = REVIEW_LABELS;
+  readonly trackingLabel = trackingLabel;
+  readonly isDelivered = isDelivered;
+
+  readonly orders = this.store.orders;
+  readonly paidCount = computed(() => this.orders().filter(o => !!o.paidAt).length);
+  readonly pendingCount = computed(
+    () => this.orders().filter(o => o.status === 'PENDING' || o.status === 'EXPIRED').length
+  );
+
+  readonly busyId = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+
+  /** The order whose payment is open in the review panel */
+  readonly reviewing = signal<Order | null>(null);
+  readonly review = signal<AdminPaymentReview | null>(null);
+  readonly reviewError = signal<string | null>(null);
+  readonly operationReference = signal('');
+  readonly amount = signal(0);
+  readonly rejectReason = signal('');
+  readonly reviewBusy = signal(false);
+
+  ngOnInit(): void {
+    this.store.load();
+  }
+
+  statusLabel(order: Order): string {
+    return order.status ? STATUS_LABELS[order.status] : 'Pagado';
+  }
+
+  itemsCount(order: Order): number {
+    return order.items.reduce((sum, item) => sum + item.quantity, 0);
+  }
+
+  canAdvance(order: Order): boolean {
+    return order.status === 'PAID' && !isDelivered(order);
+  }
+
+  canReview(order: Order): boolean {
+    return order.method !== 'tienda' && (order.status === 'PENDING' || order.status === 'PAID');
+  }
+
+  canCancel(order: Order): boolean {
+    return order.status === 'PENDING' || order.status === 'EXPIRED' || order.status === 'PAID';
+  }
+
+  advance(order: Order): void {
+    this.runOn(order, done => this.store.advance(order.id, done));
+  }
+
+  cancel(order: Order): void {
+    const warning = order.paidAt
+      ? `¿Cancelar el pedido ${order.code}? Ya está pagado: no vuelve el stock ni se descuentan los puntos.`
+      : `¿Cancelar el pedido ${order.code}? El stock vuelve a la tienda.`;
+    if (!confirm(warning)) return;
+    this.runOn(order, done => this.store.cancel(order.id, done));
+  }
+
+  openReview(order: Order): void {
+    this.reviewing.set(order);
+    this.review.set(null);
+    this.reviewError.set(null);
+    this.rejectReason.set('');
+    this.store.payment(order.id, (error, review) => {
+      if (error || !review) {
+        this.reviewError.set(error);
+        return;
+      }
+      this.review.set(review);
+      this.operationReference.set(review.operationReference ?? '');
+      this.amount.set(order.total);
+    });
+  }
+
+  closeReview(): void {
+    this.reviewing.set(null);
+    this.review.set(null);
+  }
+
+  readonly canConfirm = computed(
+    () =>
+      this.review()?.status === 'REVIEW' &&
+      this.operationReference().trim().length > 0 &&
+      this.amount() >= 0.01 &&
+      !this.reviewBusy()
+  );
+
+  confirmPayment(): void {
+    const order = this.reviewing();
+    if (!order || !this.canConfirm()) return;
+    this.reviewBusy.set(true);
+    this.reviewError.set(null);
+    const amount = Math.round(this.amount() * 100) / 100;
+    this.store.confirmPayment(order.id, this.operationReference().trim(), amount, error => {
+      this.reviewBusy.set(false);
+      if (error) {
+        this.reviewError.set(error);
+        return;
+      }
+      this.closeReview();
+    });
+  }
+
+  rejectPayment(): void {
+    const order = this.reviewing();
+    const reason = this.rejectReason().trim();
+    if (!order || !reason || this.reviewBusy()) return;
+    this.reviewBusy.set(true);
+    this.reviewError.set(null);
+    this.store.rejectPayment(order.id, reason, error => {
+      this.reviewBusy.set(false);
+      if (error) {
+        this.reviewError.set(error);
+        return;
+      }
+      this.openReview(order);
+    });
+  }
+
+  private runOn(order: Order, action: (done: (error: string | null) => void) => void): void {
+    this.busyId.set(order.id);
+    this.actionError.set(null);
+    action(error => {
+      this.busyId.set(null);
+      if (error) this.actionError.set(`${order.code}: ${error}`);
+    });
+  }
+}

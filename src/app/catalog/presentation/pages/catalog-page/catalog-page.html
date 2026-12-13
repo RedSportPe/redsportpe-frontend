@@ -1,15 +1,118 @@
 <section class="catalog">
-  <h1>Catálogo</h1>
+  <div class="catalog-header">
+    <h1>Catálogo</h1>
 
-  @if (store.loading()) {
-    <p>Cargando productos...</p>
-  } @else {
-    <div class="grid">
-      @for (product of store.products(); track product.id) {
-        <app-product-card [product]="product" />
-      } @empty {
-        <p>No hay productos disponibles.</p>
+    <label class="search-control">
+      <input
+        type="search"
+        placeholder="Buscar productos..."
+        [value]="store.searchQuery()"
+        (input)="onSearchInput($event)"
+      />
+    </label>
+  </div>
+
+  <div class="catalog-body">
+    <aside class="filters">
+      <label class="control">
+        <span>Ordenar por:</span>
+        <select (change)="onSortChange($event)">
+          @for (option of sortOptions; track option[0]) {
+            <option [value]="option[0]" [selected]="option[0] === store.sortOption()">
+              {{ option[1] }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Filtrar por:</span>
+        <select (change)="onCategoryChange($event)">
+          <option value="all" [selected]="store.categoryFilter() === 'all'">Todos</option>
+          @for (category of store.categories(); track category) {
+            <option [value]="category" [selected]="category === store.categoryFilter()">
+              {{ category }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Para:</span>
+        <select (change)="onGenderChange($event)">
+          @for (option of genderOptions; track option[0]) {
+            <option [value]="option[0]" [selected]="option[0] === store.genderFilter()">
+              {{ option[1] }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Color:</span>
+        <select (change)="onColorChange($event)">
+          <option value="all" [selected]="store.colorFilter() === 'all'">Todos</option>
+          @for (code of store.availableColors(); track code) {
+            <option [value]="code" [selected]="code === store.colorFilter()">
+              {{ colorLabel(code) }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Talla:</span>
+        <select (change)="onSizeChange($event)">
+          <option value="all" [selected]="store.sizeFilter() === 'all'">Todas</option>
+          @for (size of store.availableSizes(); track size) {
+            <option [value]="size" [selected]="size === store.sizeFilter()">
+              {{ sizeLabel(size) }}
+            </option>
+          }
+        </select>
+      </label>
+
+      @if (store.hasActiveFilters()) {
+        <button class="clear-filters" type="button" (click)="store.clearFilters()">
+          ✕ Limpiar filtros
+        </button>
+      }
+    </aside>
+
+    <div class="results">
+      @if (store.loading()) {
+        <div class="grid">
+          @for (item of skeletonItems; track $index) {
+            <div class="skeleton-card">
+              <div class="skeleton-img"></div>
+              <div class="skeleton-body">
+                <div class="skeleton-line short"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line medium"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        @if (store.hasActiveFilters()) {
+          <p class="results-count">
+            {{ store.resultsCount() }} {{ store.resultsCount() === 1 ? 'producto encontrado' : 'productos encontrados' }}
+          </p>
+        }
+
+        <div class="grid">
+          @for (product of store.products(); track product.id) {
+            <app-product-card [product]="product" />
+          } @empty {
+            <div class="no-results">
+              <p>No hay productos que coincidan con los filtros.</p>
+              <button class="clear-filters" type="button" (click)="store.clearFilters()">
+                ✕ Limpiar filtros
+              </button>
+            </div>
+          }
+        </div>
       }
     </div>
-  }
+  </div>
 </section>

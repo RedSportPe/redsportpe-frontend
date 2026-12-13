@@ -1,0 +1,125 @@
+<section class="admin-inventory" [class.rs-shake]="blocked()">
+  <header class="page-header">
+    <div>
+      <h1>Inventario</h1>
+      <p class="subtitle">
+        {{ rows().length }} SKU(s)
+        @if (outOfStockCount() > 0) { · <span class="alert">{{ outOfStockCount() }} agotado(s)</span> }
+        @if (lowStockCount() > 0) { · <span class="warn">{{ lowStockCount() }} con stock bajo</span> }
+      </p>
+    </div>
+    <input
+      type="search"
+      class="search"
+      placeholder="Buscar por SKU o producto..."
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+  </header>
+
+  <div class="store-tabs">
+    @for (code of availableStores(); track code) {
+      <button
+        type="button"
+        [class.active]="selectedStore() === code"
+        (click)="selectStore(code)"
+      >
+        Tienda {{ code.replace('T', '') }}
+      </button>
+    }
+  </div>
+
+  <!-- Draft mode: edits live here until the admin confirms -->
+  @if (error(); as err) {
+    <p class="inventory-error" role="alert">⚠️ {{ err }}</p>
+  } @else if (saved() && pendingCount() === 0) {
+    <p class="inventory-saved">✓ Stock guardado.</p>
+  }
+
+  @if (pendingCount() > 0) {
+    <div class="save-bar">
+      <span>✏️ {{ pendingCount() }} cambio(s) sin guardar</span>
+      <div class="save-actions">
+        <button type="button" class="apply" [class.rs-pulse]="blocked()" [disabled]="saving()" (click)="applyChanges()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        <button type="button" class="discard" [class.rs-pulse]="blocked()" (click)="discardChanges()">Descartar</button>
+      </div>
+    </div>
+  }
+
+  @if (store.loading()) {
+    <p class="state-msg">Cargando inventario...</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Producto</th>
+          <th>Talla</th>
+          <th>Color</th>
+          <th>Stock en tienda</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.sku) {
+            <tr [class.unpublished]="!row.published" [class.edited]="row.modified">
+              <td class="sku">{{ row.sku }}</td>
+              <td class="name">
+                {{ row.productName }}
+                @if (!row.published) { <span class="hidden-tag">oculto</span> }
+              </td>
+              <td>{{ sizeLabel(row.size) }}</td>
+              <td>{{ colorLabel(row.color) }}</td>
+              <td class="stock-cell">
+                <input
+                  type="number"
+                  min="0"
+                  class="stock-input"
+                  [class.out]="!row.modified && row.stock === 0"
+                  [class.low]="!row.modified && row.stock > 0 && row.stock <= 5"
+                  [class.dirty]="row.modified"
+                  [value]="row.stock"
+                  (input)="onStockInput(row, $event)"
+                />
+
+                @if (adjustingSku() === row.sku) {
+                  <span class="adjust-field" [class.minus]="adjustSign() === -1">
+                    <span class="adjust-sign">{{ adjustSign() === 1 ? '+' : '−' }}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      class="adjust-input"
+                      [placeholder]="adjustSign() === 1 ? 'cantidad que llegó' : 'cantidad a restar'"
+                      autofocus
+                      [value]="adjustValue()"
+                      (input)="onAdjustInput($event)"
+                      (keyup.enter)="applyAdjust(row)"
+                      (keyup.escape)="cancelAdjust()"
+                    />
+                    <button type="button" class="adjust-confirm" (click)="applyAdjust(row)" aria-label="Confirmar ajuste">
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 12.5 9.5 18 20 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  </span>
+                } @else {
+                  <button type="button" class="adjust-btn" (click)="startAdjust(row, -1)" aria-label="Restar stock">−</button>
+                  <button type="button" class="adjust-btn" (click)="startAdjust(row, 1)" aria-label="Sumar stock">+</button>
+                }
+
+                @if (row.reserved > 0) {
+                  <span class="was">{{ row.reserved }} apartada(s) por pedidos sin pagar</span>
+                }
+                @if (row.modified) {
+                  <span class="was">antes: {{ row.originalStock }}</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty">Ningún SKU coincide con la búsqueda.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

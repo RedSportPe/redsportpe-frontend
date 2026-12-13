@@ -1,0 +1,203 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  DeliveryMethod,
+  Order,
+  OrderStatus,
+  PaymentInstructions,
+  PaymentMethod,
+  PaymentReview,
+  PaymentReviewStatus,
+  ShippingDetails,
+} from '../domain/order.model';
+import { CartItem } from '../domain/cart-item.model';
+import { mediaUrl } from '../../catalog/infrastructure/product.mapper';
+
+const API_URL = environment.apiUrl;
+
+/** The API's OrderResource (same JSON the Java backend sent) */
+export interface OrderResource {
+  id: string;
+  code: string;
+  userId: string;
+  status: OrderStatus;
+  method: DeliveryMethod;
+  total: number;
+  subtotal: number | null;
+  discountReason: string | null;
+  shipping: {
+    fullName: string;
+    phone: string | null;
+    address: string | null;
+    district: string | null;
+    agency: string | null;
+  };
+  createdAt: string;
+  qrExpiresAt: string | null;
+  paidAt: string | null;
+  deliveryDate: string | null;
+  trackingStep: number;
+  paymentMethod: PaymentMethod | null;
+  cashReceived: number | null;
+  qrAmount: number | null;
+  sellerName: string | null;
+  storeCode: string | null;
+  boletaNumber: string | null;
+  customerDoc: string | null;
+  items: {
+    productId: string;
+    sku: string;
+    productName: string;
+    imageUrl: string | null;
+    quantity: number;
+    unitPrice: number;
+    catalogPrice: number;
+  }[];
+  version: number;
+}
+
+export interface CheckoutRequest {
+  method: DeliveryMethod;
+  shipping: ShippingDetails;
+  items: { sku: string; quantity: number }[];
+}
+
+const opt = <T>(value: T | null | undefined): T | undefined => value ?? undefined;
+
+/** SKU = BRAND-PRODUCT-GENDER-SIZE-COLOR-STORE: size and color travel inside it */
+function skuPart(sku: string, index: number): string {
+  return sku.split('-')[index] ?? '';
+}
+
+export function toOrder(r: OrderResource): Order {
+  const items: CartItem[] = (r.items ?? []).map(i => ({
+    sku: i.sku,
+    productId: i.productId,
+    name: i.productName,
+    imageUrl: mediaUrl(i.imageUrl),
+    size: skuPart(i.sku, 3),
+    color: skuPart(i.sku, 4),
+    catalogPrice: i.catalogPrice,
+    unitPrice: i.unitPrice,
+    quantity: i.quantity,
+    maxStock: i.quantity,
+  }));
+  return {
+    id: r.id,
+    status: r.status,
+    code: r.code,
+    userId: r.userId,
+    items,
+    total: r.total,
+    method: r.method,
+    shipping: {
+      fullName: r.shipping?.fullName ?? '',
+      phone: r.shipping?.phone ?? '',
+      address: opt(r.shipping?.address),
+      district: opt(r.shipping?.district),
+      agency: opt(r.shipping?.agency),
+    },
+    createdAt: r.createdAt,
+    qrExpiresAt: r.qrExpiresAt ?? r.createdAt,
+    paidAt: opt(r.paidAt),
+    deliveryDate: opt(r.deliveryDate),
+    trackingStep: r.trackingStep,
+    paymentMethod: opt(r.paymentMethod),
+    cashReceived: opt(r.cashReceived),
+    qrAmount: opt(r.qrAmount),
+    sellerName: opt(r.sellerName),
+    storeCode: opt(r.storeCode),
+    boletaNumber: opt(r.boletaNumber),
+    customerDoc: opt(r.customerDoc),
+    subtotal: opt(r.subtotal),
+    discountReason: opt(r.discountReason),
+  };
+}
+
+/** The customer's web orders and their QR payment (role customer) */
+@Injectable({ providedIn: 'root' })
+export class OrdersRepository {
+  private http = inject(HttpClient);
+
+  /** GET /api/orders — every order of the signed-in customer, newest first */
+  myOrders(): Observable<Order[]> {
+    return this.http
+      .get<OrderResource[]>(`${API_URL}/orders`)
+      .pipe(map(list => list.map(toOrder)));
+  }
+
+  /** GET /api/orders/:id */
+  get(id: string): Observable<Order> {
+    return this.http.get<OrderResource>(`${API_URL}/orders/${id}`).pipe(map(toOrder));
+  }
+
+  /** POST /api/orders — the API prices every line and holds the stock for 8 hours.
+   *  The Idempotency-Key makes a double click create one order, not two. */
+  checkout(request: CheckoutRequest, idempotencyKey: string): Observable<Order> {
+    const s = request.shipping;
+    return this.http
+      .post<OrderResource>(
+        `${API_URL}/orders`,
+        {
+          method: request.method,
+          fullName: s.fullName,
+          phone: s.phone,
+          address: s.address ?? null,
+          district: s.district ?? null,
+          agency: s.agency ?? null,
+          items: request.items,
+        },
+        { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) }
+      )
+      .pipe(map(toOrder));
+  }
+
+  /** POST /api/orders/:id/renew-qr — expired order: today's prices, stock held again, 8 more hours */
+  renewQr(id: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/orders/${id}/renew-qr`, null)
+      .pipe(map(toOrder));
+  }
+
+  /** DELETE /api/orders/:id — cancels an unpaid order and gives the stock back */
+  cancel(id: string): Observable<Order> {
+    return this.http.delete<OrderResource>(`${API_URL}/orders/${id}`).pipe(map(toOrder));
+  }
+
+  /** GET /api/orders/:id/payment-instructions — the store's Yape/Plin QR (503 if not configured) */
+  paymentInstructions(id: string): Observable<PaymentInstructions> {
+    return this.http
+      .get<PaymentInstructions>(`${API_URL}/orders/${id}/payment-instructions`)
+      .pipe(
+        map(p => ({
+          amount: p.amount,
+          recipient: p.recipient,
+          qrImageUrl: mediaUrl(p.qrImageUrl),
+          expiresAt: p.expiresAt,
+        }))
+      );
+  }
+
+  /** GET /api/orders/:id/payment — where the review of the payment stands */
+  payment(id: string): Observable<PaymentReview> {
+    return this.http.get<PaymentReview & { status: PaymentReviewStatus }>(
+      `${API_URL}/orders/${id}/payment`
+    ).pipe(
+      map(p => ({
+        status: p.status,
+        operationReference: p.operationReference ?? null,
+        submittedAt: p.submittedAt ?? null,
+        reviewNote: p.reviewNote ?? null,
+      }))
+    );
+  }
+
+  /** POST /api/orders/:id/payment-submission — the customer reports the operation number */
+  submitPayment(id: string, operationReference: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/orders/${id}/payment-submission`, { operationReference })
+      .pipe(map(toOrder));
+  }
+}

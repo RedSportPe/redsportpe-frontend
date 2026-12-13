@@ -1,0 +1,338 @@
+<section class="pos">
+  @if (completedSale(); as sale) {
+    <!-- Sale registered: hand the bag (and the change) to the customer -->
+    <div class="pos-success">
+      <div class="check">✓</div>
+      <h1>¡Venta registrada!</h1>
+      <p class="sale-code">
+        Boleta <strong>{{ sale.boletaNumber }}</strong> · Venta {{ sale.code }} · {{ sale.shipping.fullName }}
+      </p>
+
+      <div class="detail-card">
+        @if (sale.subtotal && sale.subtotal !== sale.total) {
+          <div class="row"><span>Subtotal</span><span>{{ sale.subtotal | currency:'PEN':'S/ ' }}</span></div>
+          <div class="row discount"><span>Descuento</span><span>−{{ sale.subtotal - sale.total | currency:'PEN':'S/ ' }}</span></div>
+          <div class="row"><span>Motivo</span><span>{{ sale.discountReason }}</span></div>
+        }
+        <div class="row">
+          <span>Total</span>
+          <span>{{ sale.total | currency:'PEN':'S/ ' }}</span>
+        </div>
+        <div class="row">
+          <span>Medio de pago</span>
+          <span>
+            {{ sale.paymentMethod === 'efectivo' ? 'Efectivo' : sale.paymentMethod === 'mixto' ? 'Mixto' : 'QR Yape/Plin' }}
+          </span>
+        </div>
+        @if (sale.paymentMethod === 'efectivo') {
+          <div class="row">
+            <span>Recibido</span>
+            <span>{{ sale.cashReceived | currency:'PEN':'S/ ' }}</span>
+          </div>
+          <div class="row vuelto">
+            <span>Vuelto</span>
+            <span>{{ (sale.cashReceived ?? 0) - sale.total | currency:'PEN':'S/ ' }}</span>
+          </div>
+        }
+        @if (sale.paymentMethod === 'mixto') {
+          <div class="row">
+            <span>Efectivo</span>
+            <span>{{ sale.cashReceived | currency:'PEN':'S/ ' }}</span>
+          </div>
+          <div class="row">
+            <span>QR/Yape</span>
+            <span>{{ sale.qrAmount | currency:'PEN':'S/ ' }}</span>
+          </div>
+        }
+      </div>
+
+      <p class="amount-words">Son: {{ montoEnLetras(sale.total) }}</p>
+
+      <div class="pos-success-actions">
+        <button type="button" class="red-btn" (click)="newSale()">Nueva venta</button>
+        <button type="button" class="ghost-btn" (click)="printReceiptAgain()">🖨️ Reimprimir boleta</button>
+      </div>
+    </div>
+
+    <!-- Print-only: hidden on screen, shown by the @media print rule in styles.scss -->
+    <div id="receipt-print" class="receipt">
+      <!-- Legal header (SUNAT registry data) + the selling tienda's address -->
+      <p class="r-center r-bold r-big">{{ company.nombreComercial }}</p>
+      <p class="r-center r-small">{{ company.razonSocial }}</p>
+      @if (storeAddress()) {
+        <p class="r-center r-small">{{ storeAddress() }}</p>
+      }
+      @if (agentUbigeo()) {
+        <p class="r-center r-small">{{ agentUbigeo() }}</p>
+      }
+      <p class="r-center">RUC: {{ company.ruc }}</p>
+      <p class="r-line"></p>
+      <p class="r-center r-bold">BOLETA DE VENTA</p>
+      <p class="r-center">{{ sale.boletaNumber }}</p>
+      <p class="r-line"></p>
+      <p>{{ agent()?.name ?? 'Tienda' }} ({{ sale.storeCode }}) · Caja: 1</p>
+      <p>Fecha: {{ sale.paidAt | date:'dd/MM/yyyy' }} · Hora: {{ sale.paidAt | date:'HH:mm' }}</p>
+      <p>Ticket: {{ sale.code }}</p>
+      <p>Vendedor: {{ sale.sellerName }}</p>
+      <p class="r-line"></p>
+      <p class="r-bold">Cliente</p>
+      <p>Nombre: {{ sale.shipping.fullName }}</p>
+      <p>Número de Documento: {{ sale.customerDoc }}</p>
+      <p class="r-line"></p>
+      @for (item of sale.items; track item.sku) {
+        <p class="r-item">{{ item.name }} — {{ colorLabel(item.color) }}, talla {{ item.size }}</p>
+        <p class="r-item-qty">
+          {{ item.quantity }} x {{ item.unitPrice | currency:'PEN':'S/ ' }}
+          = {{ item.quantity * item.unitPrice | currency:'PEN':'S/ ' }}
+        </p>
+      }
+      <p class="r-line"></p>
+      @if (sale.subtotal && sale.subtotal !== sale.total) {
+        <p class="r-row"><span>SUBTOTAL</span><span>{{ sale.subtotal | currency:'PEN':'S/ ' }}</span></p>
+        <p class="r-row"><span>TOTAL DCTO. ({{ sale.discountReason }})</span><span>-{{ sale.subtotal - sale.total | currency:'PEN':'S/ ' }}</span></p>
+      }
+      <p class="r-row r-total"><span>TOTAL A PAGAR</span><span>{{ sale.total | currency:'PEN':'S/ ' }}</span></p>
+      <p class="r-line"></p>
+      <p>Son: {{ montoEnLetras(sale.total) }}</p>
+      <p class="r-line"></p>
+      @if (sale.paymentMethod === 'efectivo') {
+        <p class="r-row"><span>Efectivo</span><span>{{ sale.cashReceived | currency:'PEN':'S/ ' }}</span></p>
+        <p class="r-row"><span>Cambio</span><span>-{{ (sale.cashReceived ?? 0) - sale.total | currency:'PEN':'S/ ' }}</span></p>
+      } @else if (sale.paymentMethod === 'mixto') {
+        <p class="r-row"><span>Efectivo</span><span>{{ sale.cashReceived | currency:'PEN':'S/ ' }}</span></p>
+        <p class="r-row"><span>QR Yape/Plin</span><span>{{ sale.qrAmount | currency:'PEN':'S/ ' }}</span></p>
+      } @else {
+        <p class="r-row"><span>QR Yape/Plin</span><span>{{ sale.total | currency:'PEN':'S/ ' }}</span></p>
+      }
+      <p class="r-line"></p>
+      <p class="r-center r-bold">GRACIAS POR COMPRAR EN {{ company.nombreComercial }}</p>
+      <p class="r-center r-small">Entérate de la política de cambios y devoluciones en redsport.pe/cambios</p>
+      @if (boletaBarcode(); as barcode) {
+        <div class="r-barcode">
+          <svg [attr.viewBox]="'0 0 ' + barcode.totalWidth + ' 40'" preserveAspectRatio="none" aria-label="Código de barras de la boleta">
+            @for (bar of barcode.bars; track $index) {
+              <rect [attr.x]="bar.x" y="0" [attr.width]="bar.width" height="40" />
+            }
+          </svg>
+          <p class="r-center r-small">{{ sale.boletaNumber }}</p>
+        </div>
+      }
+      <p class="r-line"></p>
+      <p class="r-center r-small">Copia de cliente</p>
+      <p class="r-small">
+        LEYENDA: ESTA ES UNA REPRESENTACIÓN IMPRESA DE LA BOLETA DE VENTA.
+      </p>
+    </div>
+  } @else {
+    <h1>Caja</h1>
+
+    <div class="pos-body">
+      <!-- Left: scanner + ticket -->
+      <div class="ticket-column">
+        <div class="scan-row">
+          <input
+            #scanBox
+            type="text"
+            class="scan-input"
+            placeholder="Escanea o escribe el SKU (ej. RS-CAPP-U-M-ROJ-T1) y presiona Enter"
+            autofocus
+            [value]="skuCode()"
+            (input)="onScanInput($event)"
+            (keyup.enter)="addBySku()"
+          />
+          <button type="button" class="scan-btn" (click)="addBySku()">Agregar</button>
+        </div>
+
+        <p class="scan-hint">
+          🔫 Con el escáner el producto se registra solo. Escribiendo a mano, presiona Enter o "Agregar".
+        </p>
+
+        @if (scanError(); as error) {
+          <p class="scan-error">⚠️ {{ error }}</p>
+        }
+
+        @if (ticket().length === 0) {
+          <p class="empty-ticket">El ticket está vacío — escanea el primer producto.</p>
+        } @else {
+          <div class="ticket-lines">
+            @for (line of ticket(); track line.sku) {
+              <article class="line">
+                <img [src]="line.imageUrl" [alt]="line.name" />
+                <div class="line-info">
+                  <p class="line-name">{{ line.name }}</p>
+                  <p class="line-variant">Talla {{ line.size }} · {{ colorLabel(line.color) }} · {{ line.sku }}</p>
+                </div>
+
+                <label class="qty">
+                  <button type="button" (click)="changeQuantity(line.sku, -1)">−</button>
+                  <input
+                    type="number"
+                    class="qty-input"
+                    min="1"
+                    [max]="line.maxStock"
+                    [value]="line.quantity"
+                    (change)="setQuantity(line.sku, $event)"
+                    (keyup.enter)="setQuantity(line.sku, $event)"
+                  />
+                  <button type="button" (click)="changeQuantity(line.sku, 1)">+</button>
+                </label>
+
+                <div class="unit-price">
+                  @if (editingSku() === line.sku) {
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.10"
+                      class="price-edit-input"
+                      [value]="editPriceValue()"
+                      (input)="onEditPriceInput($event)"
+                      (keyup.enter)="applyEditPrice(line.sku)"
+                      (blur)="applyEditPrice(line.sku)"
+                      autofocus
+                    />
+                  } @else {
+                    <button type="button" class="price-edit-btn" (click)="startEditPrice(line)" title="Editar precio unitario">
+                      @if (line.unitPrice !== line.catalogPrice) {
+                        <span class="price-original">{{ line.catalogPrice | currency:'PEN':'S/ ' }}</span>
+                      }
+                      <span>{{ line.unitPrice | currency:'PEN':'S/ ' }}</span>
+                      <svg class="edit-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M16.474 5.408a2.5 2.5 0 0 1 3.536 3.536L7.5 21.454 3 22l.546-4.5L16.474 5.408Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  }
+                </div>
+
+                <p class="line-total">{{ line.unitPrice * line.quantity | currency:'PEN':'S/ ' }}</p>
+
+                <button type="button" class="remove" (click)="removeLine(line.sku)" aria-label="Quitar del ticket">✕</button>
+              </article>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Right: the register (totals + payment) -->
+      <aside class="register" [class.rs-shake]="posBlocked()">
+        <h2>Cobro</h2>
+
+        <div class="total-row">
+          <span>{{ itemsCount() }} producto(s)</span>
+          <span class="grand-total">{{ subtotal() | currency:'PEN':'S/ ' }}</span>
+        </div>
+
+        <label class="field">
+          <span>Ajustar total de venta (opcional)</span>
+          <input
+            type="number"
+            min="0"
+            step="0.10"
+            [placeholder]="total() | currency:'PEN':'S/ '"
+            [value]="totalAdjustmentInput()"
+            (input)="onTotalAdjustmentInput($event)"
+          />
+        </label>
+
+        @if (hasDiscount()) {
+          <div class="discount-summary">
+            <div class="row"><span>Subtotal</span><span>{{ subtotal() | currency:'PEN':'S/ ' }}</span></div>
+            <div class="row discount"><span>Descuento</span><span>−{{ discountAmount() | currency:'PEN':'S/ ' }}</span></div>
+            <div class="row total"><span>Total final</span><span>{{ finalTotal() | currency:'PEN':'S/ ' }}</span></div>
+          </div>
+
+          <label class="field">
+            <span>Motivo del descuento</span>
+            <select
+              class="discount-reason-select"
+              [value]="discountReason()"
+              (change)="onDiscountReasonInput($event)"
+            >
+              <option value="" disabled>Selecciona un motivo</option>
+              <option value="Mayorista">Mayorista</option>
+              <option value="Rebaja">Rebaja</option>
+              <option value="Frecuente">Frecuente</option>
+            </select>
+          </label>
+          @if (reasonMissing()) {
+            <p class="pos-warn">Escribe el motivo del descuento antes de confirmar.</p>
+          }
+        }
+
+        <label class="field">
+          <span>Cliente (opcional, para el ticket)</span>
+          <input type="text" placeholder="Clientes Varios" [value]="customerName()" (input)="onInput('customerName', $event)" />
+        </label>
+
+        <label class="field">
+          <span>DNI del cliente (opcional)</span>
+          <input type="text" placeholder="00000001" maxlength="12" [value]="customerDoc()" (input)="onInput('customerDoc', $event)" />
+        </label>
+
+        <div class="pay-toggle">
+          <button
+            type="button"
+            [class.selected]="posPayment() === 'efectivo'"
+            (click)="selectPayment('efectivo')"
+          >
+            💵 Efectivo
+          </button>
+          <button
+            type="button"
+            [class.selected]="posPayment() === 'qr'"
+            (click)="selectPayment('qr')"
+          >
+            📱 QR
+          </button>
+          <button
+            type="button"
+            [class.selected]="posPayment() === 'mixto'"
+            (click)="selectPayment('mixto')"
+          >
+            💵📱 Mixto
+          </button>
+        </div>
+
+        @if (posPayment() === 'efectivo') {
+          <label class="field">
+            <span>Paga con (S/)</span>
+            <input type="number" min="0" step="0.10" placeholder="0.00" [value]="cashReceived()" (input)="onInput('cashReceived', $event)" />
+          </label>
+          @if (cashReceived().trim() !== '') {
+            @if (cashValid()) {
+              <p class="change-line ok">Vuelto: <strong>{{ change() | currency:'PEN':'S/ ' }}</strong></p>
+            } @else {
+              <p class="change-line short">Faltan {{ -change() | currency:'PEN':'S/ ' }} para cubrir el total.</p>
+            }
+          }
+        } @else if (posPayment() === 'mixto') {
+          <label class="field">
+            <span>Monto en efectivo (S/)</span>
+            <input type="number" min="0" step="0.10" placeholder="0.00" [value]="mixedCashInput()" (input)="onMixedCashInput($event)" />
+          </label>
+          @if (mixedCashInput().trim() !== '') {
+            <p class="change-line ok">Resto por QR/Yape: <strong>{{ mixedQrAmount() | currency:'PEN':'S/ ' }}</strong></p>
+          }
+        } @else {
+          <p class="qr-note">📱 El cliente escanea el QR del mostrador; verificas el Yape/Plin y confirmas al instante.</p>
+        }
+
+        @if (posBlocked()) {
+          <p class="pos-warn">Ingresa con cuánto paga el cliente antes de confirmar.</p>
+        }
+        @if (saleError(); as error) {
+          <p class="pos-warn">{{ error }}</p>
+        }
+
+        <button
+          type="button"
+          class="confirm-btn"
+          [class.rs-pulse]="posBlocked()"
+          [disabled]="ticket().length === 0 || selling()"
+          (click)="confirmSale()"
+        >
+          {{ selling() ? 'Registrando…' : 'Confirmar venta' }}
+        </button>
+      </aside>
+    </div>
+  }
+</section>

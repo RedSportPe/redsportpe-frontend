@@ -1,0 +1,110 @@
+<section class="my-orders">
+  <h1>Mis pedidos</h1>
+
+  @if (!authStore.isAuthenticated()) {
+    <div class="state-msg">
+      <p>Inicia sesión para ver tus pedidos y su seguimiento.</p>
+      <button type="button" class="red-btn" (click)="authStore.openModal('login')">Iniciar sesión</button>
+    </div>
+  } @else if (ordersStore.paidOrders().length === 0) {
+    <div class="state-msg">
+      @if (ordersStore.loading()) {
+        <p>Cargando tus pedidos…</p>
+      } @else if (ordersStore.error()) {
+        <p>{{ ordersStore.error() }}</p>
+      } @else if (ordersStore.unpaidOrders().length > 0) {
+        <p>Tus pedidos aparecen aquí cuando la tienda confirma el pago. Los que faltan pagar o están en revisión siguen en tu carrito.</p>
+      } @else {
+        <p>Aún no tienes pedidos pagados. ¡Tu primera compra te espera!</p>
+      }
+      <a routerLink="/catalogo" class="red-btn">Ir al catálogo</a>
+    </div>
+  } @else {
+    <div class="orders-list">
+      @for (order of ordersStore.paidOrders(); track order.id) {
+        <article class="order-card">
+          <header class="order-header">
+            <div>
+              <h2>Pedido {{ order.code }}</h2>
+              <p class="meta">
+                {{ order.paidAt | date:'dd/MM/yyyy HH:mm' }} ·
+                {{ methodLabels[order.method] }} ·
+                {{ itemsCount(order) }} producto(s)
+              </p>
+            </div>
+            <p class="total">{{ order.total | currency:'PEN':'S/ ' }}</p>
+          </header>
+
+          <p class="delivery">
+            @if (order.method === 'motorizado') {
+              🛵 Entrega estimada: <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'por confirmar' }}</strong>
+              — {{ order.shipping.address }}, {{ order.shipping.district }}
+            } @else if (order.method === 'shalom') {
+              📦 Se deja en Shalom el <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'día por confirmar' }}</strong>
+              — recojo en {{ order.shipping.agency }}
+            } @else {
+              🏬 Venta en tienda — entregado el <strong>{{ order.deliveryDate | date:'dd/MM/yyyy' }}</strong>
+            }
+          </p>
+
+          <!-- The 4-dot timeline, filling left to right -->
+          <div class="tracker">
+            @for (step of steps(order); track $index) {
+              <div class="step" [class.done]="$index <= order.trackingStep">
+                <span class="dot"></span>
+                <span class="label">{{ step }}</span>
+              </div>
+            }
+          </div>
+
+          <footer class="order-footer">
+            <button type="button" class="detail-btn" (click)="toggleDetail(order.id)">
+              {{ isExpanded(order.id) ? 'Ocultar detalle ▲' : 'Ver detalle ▼' }}
+            </button>
+
+            @if (isDelivered(order)) {
+              <p class="delivered">
+                ✓ {{ order.method === 'shalom' ? 'En destino — listo para recoger' : 'Entregado' }}
+              </p>
+            } @else {
+              <button type="button" class="consult-btn" (click)="ordersStore.refreshTracking(order.id)">
+                {{ buttonLabel(order) }}
+              </button>
+            }
+          </footer>
+
+          @if (isExpanded(order.id)) {
+            <div class="order-detail">
+              <h3>Productos</h3>
+              @for (item of order.items; track item.sku) {
+                <div class="detail-item">
+                  <img [src]="item.imageUrl" [alt]="item.name" />
+                  <div class="detail-item-info">
+                    <p class="item-name">{{ item.name }}</p>
+                    <p class="item-variant">Talla {{ item.size }} · {{ colorLabel(item.color) }} · {{ item.sku }}</p>
+                  </div>
+                  <p class="item-qty">{{ item.quantity }} × {{ item.unitPrice | currency:'PEN':'S/ ' }}</p>
+                  <p class="item-subtotal">{{ item.quantity * item.unitPrice | currency:'PEN':'S/ ' }}</p>
+                </div>
+              }
+
+              <div class="detail-summary">
+                <div class="detail-row">
+                  <span>Total pagado</span>
+                  <span class="detail-total">{{ order.total | currency:'PEN':'S/ ' }}</span>
+                </div>
+                <div class="detail-row">
+                  <span>Medio de pago</span>
+                  <span>
+                    {{ order.paymentMethod === 'efectivo' ? 'Efectivo' : order.paymentMethod === 'mixto' ? 'Efectivo y QR' : 'QR Yape/Plin' }}
+                    — {{ order.paidAt | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

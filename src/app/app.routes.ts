@@ -1,6 +1,106 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './identity/application/admin.guard';
+import { operatorGuard } from './identity/application/operator.guard';
+import { unsavedChangesGuard } from './layout/unsaved-changes.guard';
 
 export const routes: Routes = [
+  {
+    // Staff panel: left sidebar. Business rule: admins only.
+    // MUST be declared before the store: the store mounts at '' (prefix match)
+    // and its '**' fallback would otherwise swallow every /admin URL.
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./layout/admin-layout/admin-layout').then(m => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'productos' },
+      {
+        path: 'productos',
+        loadChildren: () => import('./catalog/catalog.routes').then(m => m.CATALOG_ADMIN_ROUTES),
+      },
+      {
+        path: 'inventario',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./catalog/presentation/admin/admin-inventory-page/admin-inventory-page').then(m => m.AdminInventoryPage),
+      },
+      {
+        path: 'pedidos',
+        loadComponent: () =>
+          import('./orders/presentation/admin/admin-orders-page/admin-orders-page').then(m => m.AdminOrdersPage),
+      },
+      {
+        path: 'descuentos',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./promotions/presentation/admin/admin-promos-page/admin-promos-page').then(m => m.AdminPromosPage),
+      },
+      {
+        path: 'agentes',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./identity/presentation/admin/admin-agents-page/admin-agents-page').then(m => m.AdminAgentsPage),
+      },
+      {
+        path: 'agentes/:storeCode',
+        loadComponent: () =>
+          import('./identity/presentation/admin/admin-agent-dashboard-page/admin-agent-dashboard-page').then(m => m.AdminAgentDashboardPage),
+      },
+      {
+        // 404 inside the panel: unknown /admin URLs keep the sidebar
+        path: '**',
+        loadComponent: () =>
+          import('./layout/not-found-page/not-found-page').then(m => m.NotFoundPage),
+      },
+    ],
+  },
+  {
+    // In-store POS panel: operator only. Declared before the store ('' prefix
+    // match) for the same route-order reason as /admin.
+    path: 'operador',
+    canActivate: [operatorGuard],
+    loadComponent: () =>
+      import('./layout/operator-layout/operator-layout').then(m => m.OperatorLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'caja' },
+      {
+        path: 'caja',
+        loadComponent: () =>
+          import('./orders/presentation/operator/pos-page/pos-page').then(m => m.PosPage),
+      },
+      {
+        path: 'consultar',
+        loadComponent: () =>
+          import('./orders/presentation/operator/price-check-page/price-check-page').then(m => m.PriceCheckPage),
+      },
+      {
+        path: 'ventas',
+        loadComponent: () =>
+          import('./orders/presentation/operator/operator-sales-page/operator-sales-page').then(m => m.OperatorSalesPage),
+      },
+      {
+        path: 'stickers',
+        loadComponent: () =>
+          import('./orders/presentation/operator/label-print-page/label-print-page').then(m => m.LabelPrintPage),
+      },
+      {
+        path: 'online',
+        loadComponent: () =>
+          import('./orders/presentation/operator/online-orders-page/online-orders-page').then(m => m.OnlineOrdersPage),
+      },
+      {
+        path: 'mis-pedidos',
+        loadComponent: () =>
+          import('./orders/presentation/operator/my-orders-operator-page/my-orders-operator-page').then(m => m.MyOrdersOperatorPage),
+      },
+      {
+        // 404 inside the panel: MUST stay last — it's a catch-all
+        path: '**',
+        loadComponent: () =>
+          import('./layout/not-found-page/not-found-page').then(m => m.NotFoundPage),
+      },
+    ],
+  },
   {
     // Public store: top navbar
     path: '',
@@ -11,13 +111,28 @@ export const routes: Routes = [
         path: '',
         loadChildren: () => import('./catalog/catalog.routes').then(m => m.CATALOG_ROUTES),
       },
+      {
+        path: 'promos',
+        loadChildren: () => import('./promotions/promotions.routes').then(m => m.PROMOTIONS_ROUTES),
+      },
+      {
+        path: 'carrito',
+        loadChildren: () => import('./orders/orders.routes').then(m => m.ORDERS_ROUTES),
+      },
+      {
+        path: 'pedidos',
+        loadChildren: () => import('./orders/orders.routes').then(m => m.MY_ORDERS_ROUTES),
+      },
+      {
+        path: 'cuenta',
+        loadChildren: () => import('./identity/identity.routes').then(m => m.IDENTITY_ROUTES),
+      },
+      {
+        // 404 inside the store: unknown URLs keep the navbar
+        path: '**',
+        loadComponent: () =>
+          import('./layout/not-found-page/not-found-page').then(m => m.NotFoundPage),
+      },
     ],
-  },
-  {
-    // Staff panel: left sidebar
-    path: 'admin',
-    loadComponent: () =>
-      import('./layout/admin-layout/admin-layout').then(m => m.AdminLayout),
-    children: [],
   },
 ];
