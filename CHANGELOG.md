@@ -3,6 +3,17 @@
 Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) (`feat`, `fix`, `docs`, `chore`…), y de ellos sale cada versión: un `feat` sube la MENOR, un `fix` la PARCHE y un cambio que rompe algo que ya funcionaba sube la MAYOR.
 
+## [Unreleased]
+
+### Added
+- Rediseño de la tienda: barra de envíos, encabezado con íconos y menú para celular, portada con bloque principal, accesos por categoría, beneficios y pie completo con razón social y RUC.
+- Botón de apariencia clara u oscura; el nuevo color crece como un círculo desde el botón y la elección se recuerda.
+- Las tarjetas de producto muestran el precio de promoción con el precio normal tachado.
+- La portada muestra bloques "Muy pronto" mientras no hay productos publicados.
+
+### Fixed
+- Recargar una página como /catalogo ya no muestra el error 404 de Hostinger.
+
 ## [1.0.0] - 2026-12-13
 
 Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo lo que antes vivía en archivos de prueba o en el navegador ahora se guarda en el API.
