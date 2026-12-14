@@ -107,8 +107,8 @@
 
 .badge-soldout  { background: #3f3f3f; color: #e5e5e5; }
 .badge-promo    { background: var(--rs-red); color: #fff; }
-.badge-lowstock { background: #0a0a0a; color: #fff; }
-.badge-new      { background: #fafafa; color: #0a0a0a; }
+.badge-lowstock { background: #000000; color: #fff; }
+.badge-new      { background: #ffffff; color: #000000; }
 
 .fav-btn {
   position: absolute;

@@ -307,8 +307,8 @@
   overflow: hidden;
   border-radius: 18px;
   // Always dark, in both appearances: a strong brand block
-  background: linear-gradient(120deg, #0a0a0a 0%, #1c0a0a 55%, var(--rs-red-dark) 130%);
-  color: #fafafa;
+  background: linear-gradient(120deg, #000000 0%, #1a0000 55%, var(--rs-red-dark) 130%);
+  color: #ffffff;
 
   .club-content {
     position: relative;
@@ -316,7 +316,7 @@
     padding: 3rem;
     max-width: 620px;
 
-    .eyebrow { color: #f05252; }
+    .eyebrow { color: #ff0000; }
 
     p {
       color: #d4d4d4;
@@ -339,7 +339,7 @@
   .btn-whatsapp {
     display: inline-flex;
     background: #25d366;
-    color: #0a0a0a;
+    color: #000000;
     font-weight: 700;
     padding: 0.85rem 2rem;
     border-radius: 999px;
