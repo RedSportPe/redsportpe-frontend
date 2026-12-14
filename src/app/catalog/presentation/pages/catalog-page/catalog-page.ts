@@ -1,8 +1,11 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { PromotionsStore } from '../../../../promotions/application/promotions.store';
 import { CatalogStore } from '../../../application/catalog.store';
 import { ProductCard } from '../../components/product-card/product-card';
 import { SortOption, SORT_LABELS } from '../../../domain/product-sorting';
-import { GenderFilter, GENDER_LABELS, colorLabel, sizeLabel } from '../../../domain/product-filtering';
+import { GenderFilter, GENDER_LABELS, colorLabel, sizeLabel, genderFromQuery } from '../../../domain/product-filtering';
 
 @Component({
   selector: 'app-catalog-page',
@@ -21,6 +24,9 @@ export class CatalogPage implements OnInit {
   }
 
   readonly store = inject(CatalogStore);
+  private promotionsStore = inject(PromotionsStore);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
   readonly sortOptions = Object.entries(SORT_LABELS) as [SortOption, string][];
   readonly genderOptions = Object.entries(GENDER_LABELS) as [GenderFilter, string][];
@@ -32,6 +38,16 @@ export class CatalogPage implements OnInit {
 
   ngOnInit(): void {
     this.store.loadCatalog();
+    // Product cards show the promo price, so active promos are read too
+    this.promotionsStore.loadPromos();
+
+    // Home category tiles open /catalogo?para=H|M|NO|NA
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const gender = genderFromQuery(params.get('para'));
+        if (gender) this.store.changeGender(gender);
+      });
   }
 
   onSortChange(event: Event): void {

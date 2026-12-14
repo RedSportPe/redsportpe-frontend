@@ -1,0 +1,12 @@
+# Hostinger (LiteSpeed/Apache): this is an Angular single-page app.
+# Any address that is not a real file or folder (e.g. /catalogo, /producto/123)
+# is answered with index.html, so reloading a page or opening a shared link
+# shows the store instead of Hostinger's 404 page.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>

@@ -1,45 +1,143 @@
 <div class="home">
 
-  <!-- 1. Tendencias -->
+  <!-- 1. Hero -->
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Nueva temporada</span>
+      <h1>Viste<br />tu <span class="accent">esfuerzo</span></h1>
+      <p>Ropa deportiva hecha para quienes entrenan en serio y no se rinden.</p>
+      <div class="hero-actions">
+        <a routerLink="/catalogo" class="btn btn-primary">Ver catálogo</a>
+        <a routerLink="/promos" class="btn btn-ghost">Ver promos</a>
+      </div>
+    </div>
+
+    <!-- Image blocks: placeholders until the store's own photos arrive -->
+    <div class="hero-visual" aria-hidden="true">
+      <div class="block block-main"><span>RS</span></div>
+      <div class="block block-side"></div>
+      <div class="block block-red"></div>
+      <div class="stripe"></div>
+    </div>
+  </section>
+
+  <!-- 2. Comprar por categoría -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Encuentra lo tuyo</span>
+        <h2>Compra por categoría</h2>
+      </div>
+    </div>
+    <div class="category-grid">
+      @for (tile of categories; track tile.gender) {
+        <a class="category-tile" routerLink="/catalogo" [queryParams]="{ para: tile.gender }">
+          <div class="tile-media" aria-hidden="true"></div>
+          <div class="tile-label">
+            <h3>{{ tile.label }}</h3>
+            <span>{{ tile.caption }}</span>
+          </div>
+          <span class="tile-arrow" aria-hidden="true">→</span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- 3. Tendencias -->
   @if (!store.loading() && store.featuredProducts().length >= 2) {
     <app-trends-carousel [products]="store.featuredProducts()" />
   }
 
-  <!-- 2. Novedades -->
-  @if (!store.loading() && store.newestProducts().length > 0) {
+  <!-- 4. Novedades (or "muy pronto" while the catalog is empty) -->
+  @if (!store.loading()) {
     <section class="section">
-      <span class="eyebrow">Selección reciente</span>
-      <h2>Novedades</h2>
-      <div class="news-grid">
-        @for (product of store.newestProducts(); track product.id) {
-          <app-product-card [product]="product" />
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Selección reciente</span>
+          <h2>Novedades</h2>
+        </div>
+        @if (store.newestProducts().length > 0) {
+          <a routerLink="/catalogo" class="see-all">Ver todo →</a>
         }
       </div>
+
+      @if (store.newestProducts().length > 0) {
+        <div class="news-grid">
+          @for (product of store.newestProducts(); track product.id) {
+            <app-product-card [product]="product" />
+          }
+        </div>
+      } @else {
+        <div class="coming-soon">
+          <div class="news-grid" aria-hidden="true">
+            @for (slot of comingSoonSlots; track $index) {
+              <div class="ghost-card">
+                <div class="ghost-media"></div>
+                <div class="ghost-line short"></div>
+                <div class="ghost-line"></div>
+              </div>
+            }
+          </div>
+          <div class="coming-soon-note">
+            <h3>Muy pronto</h3>
+            <p>Estamos preparando la nueva colección. Crea tu cuenta y entérate primero.</p>
+          </div>
+        </div>
+      }
     </section>
   }
 
-  <!-- 3. Club RedSport en WhatsApp -->
-  <section class="section club-banner">
-    <div class="club-content">
-      <span class="eyebrow">Acceso anticipado</span>
-      <h2>Club RedSport en WhatsApp</h2>
-      <p>
-        Únete a nuestra comunidad oficial. Sé el primero en enterarte de los
-        nuevos drops, promos exclusivas y contenido de entrenamiento.
-      </p>
-      <a [href]="whatsappCommunityUrl" target="_blank" rel="noopener" class="btn-whatsapp">
-        Unirse a la Comunidad
-      </a>
+  <!-- 5. Beneficios -->
+  <section class="section">
+    <ul class="perks">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></svg>
+        <div><strong>Envío por motorizado</strong><span>Paga antes de las 3 p. m. y llega al día siguiente</span></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8-5 8 5v10H4z" /><path d="M9 19v-6h6v6" /></svg>
+        <div><strong>Recojo en Shalom</strong><span>Recoge tu pedido en la agencia que elijas</span></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2h-2z" /></svg>
+        <div><strong>Yape y Plin</strong><span>Paga con código QR en segundos</span></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.6 6.7 19.4l1.1-6L3.4 9.3l6-.8z" /></svg>
+        <div><strong>Puntos RedSport</strong><span>Cada sol de tus compras suma</span></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 6. Club RedSport en WhatsApp -->
+  <section class="section">
+    <div class="club-banner">
+      <div class="club-content">
+        <span class="eyebrow">Acceso anticipado</span>
+        <h2>Club RedSport en WhatsApp</h2>
+        <p>
+          Únete a nuestra comunidad oficial. Sé el primero en enterarte de los
+          nuevos drops, promos exclusivas y contenido de entrenamiento.
+        </p>
+        @if (whatsappCommunityUrl) {
+          <a [href]="whatsappCommunityUrl" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            Unirse a la comunidad
+          </a>
+        } @else {
+          <span class="btn btn-whatsapp disabled">Muy pronto</span>
+        }
+      </div>
+      <div class="club-mark" aria-hidden="true">CLUB</div>
     </div>
   </section>
 
-  <!-- 4. Membresía RedSport -->
+  <!-- 7. Membresía RedSport -->
   <section class="section membership">
     <span class="eyebrow">Membresía</span>
     <h2>Club RedSport</h2>
     <p class="membership-intro">
-      Tu esfuerzo también suma fuera del entrenamiento. Muy pronto, cada compra
-      te acercará a beneficios exclusivos.
+      Tu esfuerzo también suma fuera del entrenamiento. Cada compra te acerca a
+      beneficios exclusivos.
     </p>
 
     <div class="steps">
@@ -59,13 +157,6 @@
         <p>Descuentos, acceso anticipado a drops y productos exclusivos.</p>
       </article>
     </div>
-  </section>
-
-  <!-- 5. Hero de cierre -->
-  <section class="hero">
-    <h1>Viste tu esfuerzo</h1>
-    <p>Ropa deportiva hecha para quienes no se rinden.</p>
-    <a routerLink="/catalogo" class="cta">Ver catálogo</a>
   </section>
 
 </div>

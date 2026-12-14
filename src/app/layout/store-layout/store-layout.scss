@@ -1,11 +1,40 @@
+// The store shell owns its background so the light appearance (tokens scoped
+// to .rs-store in styles.scss) covers the whole page, not only the cards.
+.rs-store {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--rs-black);
+  color: var(--rs-text);
+}
+
+// ===== Announcement bar =====
+.announcement {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.45rem 1rem;
+  background: var(--rs-red);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  .dot { opacity: 0.7; }
+}
+
+// ===== Header =====
 .navbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 2rem;
-  padding: 0.9rem 2rem;
-  background: var(--rs-surface);
-  border-bottom: 2px solid var(--rs-red);
+  padding: 0.8rem 2rem;
+  background: color-mix(in srgb, var(--rs-surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rs-border);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -13,20 +42,29 @@
 
 .logo {
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--rs-red);
+  letter-spacing: 0.02em;
+  color: var(--rs-text);
+  white-space: nowrap;
+
+  .logo-red { color: var(--rs-red); }
 }
 
 .nav-links {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.75rem;
+  margin: 0 auto;
 
   a {
+    font-family: var(--font-display);
+    font-size: 1rem;
     font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--rs-text-muted);
-    padding: 0.4rem 0;
+    padding: 0.35rem 0;
     border-bottom: 2px solid transparent;
     transition: color 0.2s, border-color 0.2s;
 
@@ -35,122 +73,201 @@
   }
 
   // Promos stands out: always red, like a permanent "sale" sign
-  .promos-link {
-    color: var(--rs-red);
-    font-weight: 700;
+  .promos-link,
+  .promos-link:hover,
+  .promos-link.active { color: var(--rs-red-text); }
 
-    &:hover, &.active { color: var(--rs-red); }
-  }
+  // Favoritos / Mis pedidos only appear inside the mobile menu
+  .menu-only { display: none; }
 }
 
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.5rem;
+}
 
-  button {
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--rs-text);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover { background: var(--rs-surface-2); }
+  &:focus-visible { outline: 2px solid var(--rs-red); outline-offset: 2px; }
+  &.active { border-color: var(--rs-red); color: var(--rs-red-text); }
+}
+
+.theme-btn:hover svg { transform: rotate(20deg); }
+.theme-btn svg { transition: transform 0.3s; }
+
+.cart-btn .badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rs-red);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.menu-btn,
+.account-icon { display: none; }
+
+.auth-desktop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.5rem;
+
+  button,
+  .account-btn {
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
     background: transparent;
     border: 1px solid var(--rs-border);
     color: var(--rs-text);
-    padding: 0.5rem 1rem;
-    border-radius: 6px;
     transition: border-color 0.2s, background 0.2s;
 
     &:hover { border-color: var(--rs-red); }
   }
 
-  .badge {
+  .account-btn.active { border-color: var(--rs-red); color: var(--rs-red-text); }
+
+  .register-btn {
     background: var(--rs-red);
-    border-radius: 999px;
-    padding: 0.05rem 0.45rem;
-    font-size: 0.75rem;
-    font-weight: 600;
+    border-color: var(--rs-red);
+    color: #fff;
+
+    &:hover { background: var(--rs-red-dark); border-color: var(--rs-red-dark); }
   }
 }
 
 main {
-  min-height: calc(100vh - 140px);
+  flex: 1;
 }
 
+// ===== Footer =====
 .footer {
-  padding: 1.5rem 2rem;
-  text-align: center;
-  color: var(--rs-text-muted);
+  margin-top: 4rem;
   background: var(--rs-surface);
-  border-top: 1px solid var(--rs-border);
-  margin-top: 3rem;
+  border-top: 3px solid var(--rs-red);
+  color: var(--rs-text-muted);
 }
+
+.footer-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 3rem 2rem 2rem;
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 2rem;
+
+  h3 {
+    font-size: 0.95rem;
+    color: var(--rs-text);
+    margin-bottom: 0.9rem;
+  }
+
+  ul { list-style: none; display: grid; gap: 0.55rem; font-size: 0.92rem; }
+
+  a { transition: color 0.2s; }
+  a:hover { color: var(--rs-red-text); }
+}
+
+.footer-brand {
+  p { margin-top: 0.75rem; max-width: 280px; line-height: 1.6; font-size: 0.92rem; }
+}
+
+.footer-bottom {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.1rem 2rem 1.5rem;
+  border-top: 1px solid var(--rs-border);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+// ===== Tablet / mobile =====
+@media (max-width: 900px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-brand { grid-column: 1 / -1; }
+}
+
 @media (max-width: 768px) {
   .navbar {
-    padding: 0.7rem 1rem;
-    gap: 0.8rem;
-  }
-
-  .logo { font-size: 1.25rem; }
-
-  .nav-links { gap: 1rem; }
-
-  .nav-actions {
     gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+  }
 
-    button {
-      padding: 0.4rem 0.6rem;
-      font-size: 0.85rem;
+  .logo { font-size: 1.35rem; margin-right: auto; }
+
+  .menu-btn,
+  .account-icon { display: inline-flex; }
+
+  .auth-desktop,
+  .hide-sm { display: none; }
+
+  .nav-actions { gap: 0.15rem; }
+
+  // Hamburger panel: drops under the sticky header
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    flex-direction: column;
+    gap: 0;
+    background: var(--rs-surface);
+    border-bottom: 1px solid var(--rs-border);
+    box-shadow: var(--rs-shadow);
+
+    &.open { display: flex; }
+
+    a {
+      padding: 1rem 1.25rem;
+      font-size: 1.1rem;
+      border-bottom: 1px solid var(--rs-border);
+
+      &.active { border-color: var(--rs-border); box-shadow: inset 3px 0 0 var(--rs-red); }
     }
-  }
-}
-// Auth actions: ghost "Iniciar sesión" + brand-red "Registrarse"
-.login-btn {
-  white-space: nowrap;
-}
 
-.nav-actions .register-btn {
-  background: var(--rs-red);
-  border-color: var(--rs-red);
-  color: #fff;
-  font-weight: 600;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--rs-red-dark);
-    border-color: var(--rs-red-dark);
+    .menu-only { display: block; }
   }
 }
 
-// Logged in: "Mi cuenta" is a link styled like the other action buttons
-.account-btn {
-  display: inline-block;
-  border: 1px solid var(--rs-border);
-  color: var(--rs-text);
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  white-space: nowrap;
-  transition: border-color 0.2s, background 0.2s;
-
-  &:hover { border-color: var(--rs-red); }
-
-  &.active {
-    border-color: var(--rs-red);
-    background: var(--rs-red-dark);
-  }
-}
-
-.cart-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: transparent;
-  border: 1px solid var(--rs-border);
-  color: var(--rs-text);
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-
-  &:hover { border-color: var(--rs-red); }
-
-  &.active {
-    border-color: var(--rs-red);
-    background: var(--rs-red-dark);
-  }
+@media (max-width: 520px) {
+  .footer-grid { grid-template-columns: 1fr; padding: 2.5rem 1.25rem 1.5rem; }
+  .footer-bottom { padding: 1rem 1.25rem 1.5rem; }
 }

@@ -1,14 +1,39 @@
 // ===== RedSport Design Tokens =====
+// Palette: rojo, negro, gris y blanco. Dark is the default look.
+// The customer store (.rs-store, store-layout) also has a LIGHT appearance,
+// switched by ThemeService (html[data-theme]); admin and caja stay dark.
 :root {
   --rs-red: #b91c1c;
   --rs-red-dark: #7f1d1d;
-  --rs-black: #0a0a0a;
-  --rs-surface: #171717;
+  --rs-red-text: #f05252;        // red for TEXT on dark backgrounds (readable)
+  --rs-black: #0a0a0a;           // page background
+  --rs-surface: #171717;         // cards, header, panels
+  --rs-surface-2: #1f1f1f;       // raised blocks inside surfaces
+  --rs-media: #262626;           // product photo placeholder block
   --rs-border: #2a2a2a;
   --rs-text: #fafafa;
   --rs-text-muted: #a3a3a3;
+  --rs-selected-bg: #7f1d1d;     // background of a selected chip (talla, método)
+  --rs-overlay: rgba(10, 10, 10, 0.75);
+  --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --font-display: 'Oswald', sans-serif;
   --font-body: 'Inter', sans-serif;
+  color-scheme: dark;
+}
+
+html[data-theme='light'] .rs-store {
+  --rs-red-text: #b91c1c;
+  --rs-black: #ffffff;
+  --rs-surface: #f4f4f5;
+  --rs-surface-2: #e9e9ec;
+  --rs-media: #e4e4e7;
+  --rs-border: #d9d9de;
+  --rs-text: #0a0a0a;
+  --rs-text-muted: #52525b;
+  --rs-selected-bg: #fee2e2;
+  --rs-overlay: rgba(255, 255, 255, 0.85);
+  --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  color-scheme: light;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -28,6 +53,37 @@ h1, h2, h3 {
 a { color: inherit; text-decoration: none; }
 button { font-family: var(--font-body); cursor: pointer; }
 img { display: block; max-width: 100%; }
+
+// ===== Appearance switch: the new theme grows as a circle from the button =====
+// ThemeService sets --rs-theme-x / --rs-theme-y / --rs-theme-r and runs a
+// View Transition; browsers without it (or reduced motion) switch instantly.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: rs-theme-reveal 0.6s ease-in-out;
+}
+
+@keyframes rs-theme-reveal {
+  from { clip-path: circle(0 at var(--rs-theme-x, 50%) var(--rs-theme-y, 0)); }
+  to { clip-path: circle(var(--rs-theme-r, 150vmax) at var(--rs-theme-x, 50%) var(--rs-theme-y, 0)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) { animation: none; }
+}
+
+.rs-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
 // ===== Blocked-navigation feedback (admin unsaved changes) =====
 // .rs-shake: the container trembles right-to-left; .rs-pulse: buttons throb.
