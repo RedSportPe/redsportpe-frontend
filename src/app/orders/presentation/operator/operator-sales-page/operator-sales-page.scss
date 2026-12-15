@@ -77,6 +77,44 @@
   &:hover { border-color: var(--rs-red); color: var(--rs-text); }
 }
 
+// ===== Cierre de caja =====
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 1.6rem;
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.2rem;
+}
+
+.closing-title {
+  width: 100%;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rs-text-muted);
+}
+
+.closing-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--rs-text-muted);
+
+  strong { font-size: 1.05rem; color: var(--rs-text); }
+
+  &.muted strong { color: var(--rs-text-muted); }
+}
+
+.closing-note {
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--rs-text-muted);
+}
+
 .table-wrap {
   overflow-x: auto;
   background: var(--rs-surface);
