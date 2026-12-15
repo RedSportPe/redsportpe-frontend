@@ -91,6 +91,17 @@ export class CounterSalesStore {
     });
   }
 
+  /** Voids a sale of today (the API checks the day, the tienda and the reason) */
+  voidSale(id: string, reason: string, done: Done<Order>): void {
+    this.repository.void(id, reason.trim()).subscribe({
+      next: order => {
+        this._sales.set(this._sales().map(o => (o.id === order.id ? order : o)));
+        done(null, order);
+      },
+      error: err => done(messageFrom(err, 'No se pudo anular la venta.')),
+    });
+  }
+
   /** The address printed on a sale's boleta */
   storeAddress(orderId: string, done: Done<string | null>): void {
     this.repository.receipt(orderId).subscribe({

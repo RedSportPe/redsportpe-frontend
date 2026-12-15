@@ -42,7 +42,7 @@ export class AdminOrdersPage implements OnInit {
   readonly isDelivered = isDelivered;
 
   readonly orders = this.store.orders;
-  readonly paidCount = computed(() => this.orders().filter(o => !!o.paidAt).length);
+  readonly paidCount = computed(() => this.orders().filter(o => !!o.paidAt && !o.voidedAt).length);
   readonly pendingCount = computed(
     () => this.orders().filter(o => o.status === 'PENDING' || o.status === 'EXPIRED').length
   );
@@ -93,6 +93,7 @@ export class AdminOrdersPage implements OnInit {
   }
 
   statusLabel(order: Order): string {
+    if (order.voidedAt) return 'Anulada en caja';
     return order.status ? STATUS_LABELS[order.status] : 'Pagado';
   }
 

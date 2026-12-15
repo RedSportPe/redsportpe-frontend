@@ -46,6 +46,9 @@ export interface OrderResource {
   storeCode: string | null;
   boletaNumber: string | null;
   customerDoc: string | null;
+  /** Counter sales voided the same day (absent on older APIs) */
+  voidedAt?: string | null;
+  voidReason?: string | null;
   items: {
     productId: string;
     sku: string;
@@ -113,6 +116,8 @@ export function toOrder(r: OrderResource): Order {
     customerDoc: opt(r.customerDoc),
     subtotal: opt(r.subtotal),
     discountReason: opt(r.discountReason),
+    voidedAt: opt(r.voidedAt),
+    voidReason: opt(r.voidReason),
   };
 }
 
