@@ -5,6 +5,10 @@ import { AdminPaymentReview } from '../../../infrastructure/admin-orders.reposit
 import { Order, OrderStatus, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { trackingLabel, isDelivered } from '../../../domain/order-tracking';
 import { storesOfOrder } from '../../../domain/store-share';
+import {
+  EMPTY_ORDER_FILTER, OrderChannelFilter, OrderFilter, OrderStatusFilter,
+  STATUS_FILTER_LABELS, filterOrders, isFilterActive,
+} from '../../../domain/order-filter';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Por pagar',
@@ -48,6 +52,28 @@ export class AdminOrdersPage implements OnInit {
   storesLabel(order: Order): string {
     if (order.method === 'tienda') return order.storeCode ?? '—';
     return storesOfOrder(order).join(', ') || '—';
+  }
+
+  // ===== Filters (run in the browser over the loaded list) =====
+  readonly statusFilters = Object.keys(STATUS_FILTER_LABELS) as OrderStatusFilter[];
+  readonly statusFilterLabels = STATUS_FILTER_LABELS;
+  readonly filter = signal<OrderFilter>(EMPTY_ORDER_FILTER);
+  readonly visibleOrders = computed(() => filterOrders(this.orders(), this.filter()));
+  readonly filtering = computed(() => isFilterActive(this.filter()));
+
+  setStatus(status: OrderStatusFilter): void {
+    this.filter.update(f => ({ ...f, status }));
+  }
+
+  onFilter(field: 'from' | 'to' | 'query' | 'channel', event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    this.filter.update(f =>
+      field === 'channel' ? { ...f, channel: value as OrderChannelFilter } : { ...f, [field]: value }
+    );
+  }
+
+  clearFilters(): void {
+    this.filter.set(EMPTY_ORDER_FILTER);
   }
 
   readonly busyId = signal<string | null>(null);
