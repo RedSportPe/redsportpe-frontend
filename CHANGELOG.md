@@ -5,6 +5,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+Nuevo diseño de la tienda, más deportivo, con los colores de la marca y botón de apariencia clara u oscura.
+
 ### Añadido
 - Rediseño de la tienda: barra de envíos, encabezado con íconos y menú para celular, portada con bloque principal, accesos por categoría, beneficios y pie completo con razón social y RUC.
 - Botón de apariencia clara u oscura; el nuevo color crece como un círculo desde el botón y la elección se recuerda.
