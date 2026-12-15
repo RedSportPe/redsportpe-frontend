@@ -88,7 +88,7 @@
 
   &.selected {
     border-color: var(--rs-red);
-    background: var(--rs-red-dark);
+    background: var(--rs-selected-bg);
   }
 
   .method-icon { font-size: 1.4rem; }

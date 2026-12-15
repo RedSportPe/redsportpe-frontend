@@ -82,3 +82,11 @@ export function filterBySize(products: Product[], size: string | 'all'): Product
   if (size === 'all') return products;
   return products.filter(p => p.variants.some(v => v.size === size));
 }
+
+/** Reads the "para" query param (/catalogo?para=M) sent by the home category tiles.
+ *  Unknown or missing values give null, so the current filter is left alone. */
+export function genderFromQuery(value: string | null | undefined): GenderFilter | null {
+  if (!value) return null;
+  const code = value.toUpperCase();
+  return code in GENDER_LABELS && code !== 'ALL' ? (code as GenderFilter) : null;
+}

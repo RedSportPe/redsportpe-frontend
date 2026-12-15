@@ -3,6 +3,27 @@
 Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) (`feat`, `fix`, `docs`, `chore`…), y de ellos sale cada versión: un `feat` sube la MENOR, un `fix` la PARCHE y un cambio que rompe algo que ya funcionaba sube la MAYOR.
 
+## [Unreleased]
+
+## [1.1.0] - 2026-12-15
+
+Nuevo diseño de la tienda, más deportivo, con los colores de la marca y botón de apariencia clara u oscura.
+
+### Añadido
+- Rediseño de la tienda: barra de envíos, encabezado con íconos y menú para celular, portada con bloque principal, accesos por categoría, beneficios y pie completo con razón social y RUC.
+- Botón de apariencia clara u oscura; el nuevo color crece como un círculo desde el botón y la elección se recuerda.
+- Las tarjetas de producto muestran el precio de promoción con el precio normal tachado.
+- La portada muestra bloques "Muy pronto" mientras no hay productos publicados.
+- Las secciones de la portada aparecen con una animación suave al bajar, y el encabezado toma sombra al hacer scroll.
+
+### Cambiado
+- El botón de apariencia va al final del encabezado, a la derecha de Iniciar sesión y Registrarse: muestra una luna en modo oscuro y un sol en modo claro.
+- Colores de la marca: rojo #FF0000, negro #000000, blanco #FFFFFF y gris #999999. En modo claro, el texto rojo y el gris usan un tono más oscuro para leerse bien.
+- Estilo más deportivo en la tienda: títulos grandes en letra Anton inclinada, portada con franja roja diagonal y líneas de velocidad, banda roja con frases que se mueve, botones y etiquetas cortados en diagonal, categorías con barrido rojo al pasar el mouse y tarjetas de producto con barra roja.
+
+### Corregido
+- Recargar una página como /catalogo ya no muestra el error 404 de Hostinger.
+
 ## [1.0.0] - 2026-12-13
 
 Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo lo que antes vivía en archivos de prueba o en el navegador ahora se guarda en el API.
@@ -23,4 +44,5 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0

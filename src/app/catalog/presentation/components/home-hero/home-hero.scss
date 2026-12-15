@@ -1,0 +1,234 @@
+// Home hero (big italic type, red slash, image blocks) and the moving red band.
+:host { display: block; overflow-x: clip; }
+
+// ===== 1. Hero =====
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--rs-border);
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  // Big diagonal red slash behind the image blocks
+  .hero-slash {
+    position: absolute;
+    top: -20%;
+    right: 18%;
+    width: 140px;
+    height: 150%;
+    background: var(--rs-red);
+    transform: skewX(-18deg);
+    opacity: 0.95;
+  }
+
+  // Speed lines
+  .hero-lines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -72deg,
+      transparent 0 38px,
+      color-mix(in srgb, var(--rs-text) 4%, transparent) 38px 40px
+    );
+  }
+
+  .hero-watermark {
+    position: absolute;
+    left: -1rem;
+    bottom: -3.5rem;
+    font-family: var(--font-impact);
+    font-style: italic;
+    font-size: clamp(9rem, 22vw, 20rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--rs-text) 9%, transparent);
+  }
+}
+
+.hero-inner {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 4.5rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 3rem;
+}
+
+.hero-copy {
+  h1 {
+    font-family: var(--font-impact);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(3.4rem, 8.5vw, 7rem);
+    line-height: 0.9;
+    letter-spacing: 0.005em;
+    margin: 1rem 0 1.4rem;
+
+    .line { display: block; animation: rs-slide-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .line:nth-child(2) { animation-delay: 0.08s; }
+    .line:nth-child(3) { animation-delay: 0.16s; }
+  }
+
+  .accent { color: var(--rs-red-text); }
+
+  .outline {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--rs-text);
+  }
+
+  p {
+    color: var(--rs-text-muted);
+    font-size: 1.1rem;
+    line-height: 1.6;
+    max-width: 460px;
+  }
+}
+
+@keyframes rs-slide-in {
+  from { opacity: 0; transform: translateX(-40px) skewX(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 2.2rem;
+}
+
+// Slanted panels standing in for campaign photos
+.hero-visual {
+  position: relative;
+  height: 480px;
+
+  .panel {
+    position: absolute;
+    background: var(--rs-media);
+    clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+    box-shadow: var(--rs-shadow);
+  }
+
+  .panel-main {
+    inset: 6% 20% 0 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 1.5rem;
+
+    span {
+      font-family: var(--font-impact);
+      font-style: italic;
+      font-size: 10rem;
+      line-height: 0.8;
+      color: transparent;
+      -webkit-text-stroke: 2px color-mix(in srgb, var(--rs-text) 25%, transparent);
+    }
+  }
+
+  .panel-top {
+    top: 0;
+    right: 0;
+    width: 42%;
+    height: 46%;
+    background: var(--rs-surface-2);
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 1.2rem 1.8rem;
+
+    .tag {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--rs-text-muted);
+    }
+  }
+
+  .panel-red {
+    bottom: 6%;
+    right: 2%;
+    width: 38%;
+    height: 34%;
+    background: var(--rs-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    span {
+      font-family: var(--font-impact);
+      font-style: italic;
+      font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+      line-height: 0.95;
+      text-transform: uppercase;
+      color: #fff;
+      text-align: center;
+    }
+  }
+}
+
+// ===== 2. Ticker =====
+.ticker {
+  overflow: hidden;
+  background: var(--rs-red);
+  color: #fff;
+  transform: rotate(-1.5deg);
+  margin: -0.6rem -1rem 0;
+  padding: 0.75rem 0;
+  box-shadow: var(--rs-shadow);
+  position: relative;
+  z-index: 1;
+}
+
+.ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  width: max-content;
+  animation: rs-ticker 32s linear infinite;
+
+  span {
+    font-family: var(--font-impact);
+    font-style: italic;
+    font-size: 1.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .spark { font-size: 0.9rem; opacity: 0.85; }
+}
+
+@keyframes rs-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+// ===== Tablet / mobile =====
+@media (max-width: 960px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 2rem; padding-top: 3rem; }
+  .hero-visual { height: 320px; }
+  .hero-bg .hero-slash { right: 8%; width: 90px; }
+}
+
+@media (max-width: 768px) {
+  .hero-inner { padding: 2.4rem 1rem 2.8rem; }
+  .hero-visual .panel-main span { font-size: 6.5rem; }
+  .ticker-track span { font-size: 1.1rem; }
+}
+
+@media (max-width: 520px) {
+  .hero-actions .rs-btn { flex: 1; padding-inline: 1.2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .hero-copy h1 .line { animation: none; }
+}

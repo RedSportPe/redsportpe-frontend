@@ -1,0 +1,42 @@
+<!-- 1. Hero: big italic type, diagonal red slash and image blocks -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="hero-slash"></span>
+    <span class="hero-lines"></span>
+    <span class="hero-watermark">RED</span>
+  </div>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <span class="rs-kicker"><span class="kicker-bar"></span>Nueva temporada</span>
+      <h1>
+        <span class="line">Viste</span>
+        <span class="line">tu <span class="accent">esfuerzo</span></span>
+        <span class="line outline">sin límites</span>
+      </h1>
+      <p>Ropa deportiva para quienes entrenan en serio. Corre, levanta, juega: nosotros te vestimos.</p>
+      <div class="hero-actions">
+        <a routerLink="/catalogo" class="rs-btn rs-btn-primary">Comprar ahora <span aria-hidden="true">→</span></a>
+        <a routerLink="/promos" class="rs-btn rs-btn-ghost">Ver promos</a>
+      </div>
+    </div>
+
+    <!-- Image blocks: placeholders until the store's own photos arrive -->
+    <div class="hero-visual" aria-hidden="true">
+      <div class="panel panel-main"><span>RS</span></div>
+      <div class="panel panel-top"><span class="tag">Drop 01</span></div>
+      <div class="panel panel-red"><span>Entrena<br />duro</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Moving band -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    @for (copy of [1, 2]; track copy) {
+      @for (word of tickerWords; track word) {
+        <span>{{ word }}</span><span class="spark">✦</span>
+      }
+    }
+  </div>
+</div>
