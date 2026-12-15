@@ -39,10 +39,10 @@ Para probar en local, levanta el API en el puerto 8080 con `CORS_ALLOWED_ORIGINS
 
 Qué ya viene del API:
 
-- **Cuenta:** iniciar sesión, registrarse, Google y los datos de entrega de Mi cuenta.
+- **Cuenta:** iniciar sesión, registrarse, Google, los datos de entrega de Mi cuenta, cambiar el nombre y la contraseña. La administradora y la caja entran directo a su panel.
 - **Tienda:** productos, detalle, promociones vigentes, nombres de colores y favoritos guardados en la cuenta.
 - **Compra:** carrito guardado en la cuenta, crear el pedido, QR de pago de la tienda con número de operación, pedidos no pagados y Mis pedidos.
-- **Administradora:** productos, fotos, stock, colores, tipos de prenda, descuentos y pedidos (confirmar o rechazar el pago informado por el cliente, avanzar el despacho, cancelar) ya usan el API.
+- **Administradora:** productos, fotos, stock, colores, tipos de prenda, descuentos, tiendas con el correo de su caja, el equipo de administradoras y pedidos (confirmar o rechazar el pago informado por el cliente, avanzar el despacho, cancelar) ya usan el API.
 - **Caja:** la venta en tienda, el número de boleta y la lista de Ventas vienen del API. La caja solo vende prendas de su propia tienda.
 - **Pedidos online en la caja:** todavía no se reparten por tienda; los maneja la administradora en Pedidos.
 

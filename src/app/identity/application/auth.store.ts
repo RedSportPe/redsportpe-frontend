@@ -1,8 +1,9 @@
 import { Injectable, inject, signal, computed, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthRepository } from '../infrastructure/auth.repository';
-import { User } from '../domain/user.model';
+import { User, panelHomeFor } from '../domain/user.model';
 import {
   isValidEmail,
   isValidPassword,
@@ -15,6 +16,7 @@ export type AuthMode = 'login' | 'register';
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private repository = inject(AuthRepository);
+  private router = inject(Router);
 
   // Private state — the session lives in sessionStorage (survives a reload,
   // ends when the tab closes); the API is the real authority.
@@ -101,6 +103,52 @@ export class AuthStore {
   logout(): void {
     this.repository.clearSession();
     this._currentUser.set(null);
+    // Leaving from a panel: its guard only runs on entry, so go back to the store
+    const url = this.router.url;
+    if (url.startsWith('/admin') || url.startsWith('/operador')) {
+      void this.router.navigateByUrl('/');
+    }
+  }
+
+  /** Command: change your own name (customers and admins; a cashier's name is
+   *  the store manager's and the admin changes it in Agentes Comerciales) */
+  rename(name: string, onDone?: (error: string | null) => void): void {
+    if (!name.trim()) {
+      onDone?.('Ingresa tu nombre.');
+      return;
+    }
+    this.repository.rename(name).subscribe({
+      next: saved => {
+        const user = this._currentUser();
+        if (user) {
+          const updated = { ...user, name: saved };
+          this.repository.saveUser(updated);
+          this._currentUser.set(updated);
+        }
+        onDone?.(null);
+      },
+      error: (err: Error) => onDone?.(err.message),
+    });
+  }
+
+  /** Command: change your own password (email accounts only) */
+  changePassword(
+    currentPassword: string,
+    newPassword: string,
+    onDone?: (error: string | null) => void
+  ): void {
+    if (!isValidPassword(newPassword)) {
+      onDone?.(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    if (newPassword === currentPassword) {
+      onDone?.('La nueva contraseña debe ser distinta de la actual.');
+      return;
+    }
+    this.repository.changePassword(currentPassword, newPassword).subscribe({
+      next: () => onDone?.(null),
+      error: (err: Error) => onDone?.(err.message),
+    });
   }
 
   /** Command (called by Orders when a payment confirms): the API credits the
@@ -145,6 +193,9 @@ export class AuthStore {
         this._currentUser.set(user);
         this._loading.set(false);
         this._modalOpen.set(false);
+        // Staff go straight to their panel; customers stay where they were
+        const home = panelHomeFor(user.role);
+        if (home) void this.router.navigateByUrl(home);
       },
       error: (err: Error) => {
         this._error.set(err.message);

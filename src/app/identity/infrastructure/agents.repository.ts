@@ -19,6 +19,7 @@ interface StoreResponse {
   department: string;
   phone: string;
   active: boolean;
+  operatorEmail?: string | null;
 }
 
 /** Talks to /api/stores. Maps backend StoreResource ↔ frontend CommercialAgent. */
@@ -50,6 +51,24 @@ export class AgentsRepository {
       .pipe(map(this.toAgent));
   }
 
+  /** PUT /api/stores/{id} → change the store details printed on the boleta */
+  update(
+    storeId: string,
+    data: {
+      name: string;
+      address: string;
+      managerName: string;
+      district: string;
+      province: string;
+      department: string;
+      phone: string;
+    }
+  ): Observable<CommercialAgent> {
+    return this.http
+      .put<StoreResponse>(`${API_URL}/stores/${storeId}`, data)
+      .pipe(map(this.toAgent));
+  }
+
   /** PATCH /api/stores/{id}/operator → change the cashier credential */
   updateOperator(
     storeId: string,
@@ -77,7 +96,7 @@ export class AgentsRepository {
       department: r.department ?? '',
       phone: r.phone || undefined,
       boletaSerie: r.boletaSeries,
-      operatorEmail: undefined, // backend doesn't expose operator email in StoreResource yet
+      operatorEmail: r.operatorEmail ?? undefined,
     };
   }
 }

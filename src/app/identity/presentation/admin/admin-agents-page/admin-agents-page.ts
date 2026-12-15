@@ -1,7 +1,10 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, switchMap } from 'rxjs';
 import { AgentsStore } from '../../../application/agents.store';
 import { CommercialAgent } from '../../../domain/commercial-agent.model';
+import { messageFrom } from '../../../infrastructure/auth.repository';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 
 /** "Agentes Comerciales": the admin's registry of physical stores, now backed
@@ -70,6 +73,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   /** Creating a tienda REQUIRES its cashier login (email + password) */
   readonly canSave = computed(() => {
     const base = this.managerName().trim() !== '' && this.address().trim() !== '';
+    if (this.editingId() !== null && this.name().trim() === '') return false;
     if (this.editingId() === null) {
       return base && this.operatorEmail().trim() !== '' && this.operatorPassword() !== '';
     }
@@ -129,22 +133,38 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         operatorPassword: this.operatorPassword(),
       }).subscribe({
         next: () => { this.saving.set(false); this.clearForm(); },
-        error: (err) => {
+        error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.accountError.set(err?.error?.message || 'No se pudo crear la tienda.');
+          this.accountError.set(messageFrom(err, 'No se pudo crear la tienda.'));
         },
       });
     } else {
-      // Editing: update the operator credential of this store
-      this.store.updateOperator(id, {
-        name: this.managerName().trim(),
-        email: this.operatorEmail().trim().toLowerCase() || undefined,
+      // Editing: first the store details, then the cashier login only if it changed
+      const agent = this.store.byId(id);
+      const email = this.operatorEmail().trim().toLowerCase();
+      const managerName = this.managerName().trim();
+      const loginChanges = {
+        name: managerName !== agent?.managerName ? managerName : undefined,
+        email: email && email !== (agent?.operatorEmail ?? '') ? email : undefined,
         password: this.operatorPassword() || undefined,
-      }).subscribe({
+      };
+      const loginChanged = Object.values(loginChanges).some(value => value !== undefined);
+
+      this.store.updateStore(id, {
+        name: this.name().trim(),
+        address: this.address().trim(),
+        managerName,
+        district: this.district().trim(),
+        province: this.province().trim(),
+        department: this.department().trim(),
+        phone: this.phone().trim(),
+      }).pipe(
+        switchMap(updated => (loginChanged ? this.store.updateOperator(id, loginChanges) : of(updated)))
+      ).subscribe({
         next: () => { this.saving.set(false); this.clearForm(); },
-        error: (err) => {
+        error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.accountError.set(err?.error?.message || 'No se pudo actualizar la operadora.');
+          this.accountError.set(messageFrom(err, 'No se pudieron guardar los cambios de la tienda.'));
         },
       });
     }
