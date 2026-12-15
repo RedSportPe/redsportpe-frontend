@@ -47,13 +47,14 @@ export class AgentsStore {
     phone: string;
     operatorEmail: string;
     operatorPassword: string;
+    maxDiscountPercent: number | null;
   }): Observable<CommercialAgent> {
     return this.repo.create(data).pipe(
       tap(agent => this._agents.update(list => [...list, agent]))
     );
   }
 
-  /** Change the store details (name, address, phone, ubigeo, manager) */
+  /** Change the store details (name, address, phone, ubigeo, manager, regateo cap) */
   updateStore(
     storeId: string,
     data: {
@@ -64,6 +65,7 @@ export class AgentsStore {
       province: string;
       department: string;
       phone: string;
+      maxDiscountPercent: number | null;
     }
   ): Observable<CommercialAgent> {
     return this.repo.update(storeId, data).pipe(tap(updated => this.replace(updated)));

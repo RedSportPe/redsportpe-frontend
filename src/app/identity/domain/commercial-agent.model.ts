@@ -12,6 +12,8 @@ export interface CommercialAgent {
   phone?: string;
   boletaSerie: string;  // 'B001' — boleta series for this store's sales
   operatorEmail?: string;
+  /** Most the caja may discount by regateo, in % (null = no cap) */
+  maxDiscountPercent?: number | null;
 }
 
 /** "Cercado de Lima - Lima - Lima" for the boleta ('' when nothing configured) */
