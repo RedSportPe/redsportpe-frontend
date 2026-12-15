@@ -2,6 +2,10 @@
 
 .page-header {
   margin-bottom: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
 
   h1 { font-size: 1.8rem; }
   .subtitle { color: var(--rs-text-muted); }
@@ -18,7 +22,7 @@
 
 .order-row {
   display: grid;
-  grid-template-columns: 1fr 1.4fr auto auto;
+  grid-template-columns: 1fr 1.4fr auto;
   align-items: center;
   gap: 1.2rem;
   background: var(--rs-surface);
@@ -65,18 +69,22 @@
 
 .order-total { font-weight: 700; white-space: nowrap; }
 
-.accept-btn {
-  padding: 0.6rem 1.2rem;
-  background: var(--rs-red);
-  color: #fff;
-  border: none;
+.refresh-btn {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: var(--rs-text);
+  border: 1px solid var(--rs-border);
   border-radius: 6px;
-  font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 
-  &:hover { background: var(--rs-red-dark); }
+  &:disabled { opacity: 0.5; }
 }
+
+.error-msg { color: var(--rs-red); }
+.code { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; }
+.sku { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--rs-text-muted); }
+.other-stores { font-size: 0.75rem; color: var(--rs-text-muted); margin-top: 0.3rem; }
 
 @media (max-width: 900px) {
   .order-row { grid-template-columns: 1fr; }

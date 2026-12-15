@@ -4,6 +4,7 @@ import { AdminOrdersStore } from '../../../application/admin-orders.store';
 import { AdminPaymentReview } from '../../../infrastructure/admin-orders.repository';
 import { Order, OrderStatus, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { trackingLabel, isDelivered } from '../../../domain/order-tracking';
+import { storesOfOrder } from '../../../domain/store-share';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Por pagar',
@@ -41,6 +42,13 @@ export class AdminOrdersPage implements OnInit {
   readonly pendingCount = computed(
     () => this.orders().filter(o => o.status === 'PENDING' || o.status === 'EXPIRED').length
   );
+
+  /** Who prepares it: the selling tienda for POS sales; for web orders, the
+   *  tiendas in its SKUs (each one sees its own lines in Pedidos Online). */
+  storesLabel(order: Order): string {
+    if (order.method === 'tienda') return order.storeCode ?? '—';
+    return storesOfOrder(order).join(', ') || '—';
+  }
 
   readonly busyId = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);

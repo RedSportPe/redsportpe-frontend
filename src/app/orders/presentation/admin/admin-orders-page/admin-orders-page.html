@@ -84,6 +84,7 @@
             <th>Fecha</th>
             <th>Cliente</th>
             <th>Método</th>
+            <th>Tienda</th>
             <th>Items</th>
             <th>Total</th>
             <th>Estado</th>
@@ -98,6 +99,7 @@
               <td>{{ order.createdAt | date:'dd/MM HH:mm' }}</td>
               <td>{{ order.shipping.fullName }}</td>
               <td>{{ methodLabels[order.method] }}</td>
+              <td class="code">{{ storesLabel(order) }}</td>
               <td>{{ itemsCount(order) }}</td>
               <td>{{ order.total | currency:'PEN':'S/ ' }}</td>
               <td>
