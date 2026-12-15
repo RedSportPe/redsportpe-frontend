@@ -11,6 +11,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - Las tarjetas de producto muestran el precio de promoción con el precio normal tachado.
 - La portada muestra bloques "Muy pronto" mientras no hay productos publicados.
 
+### Cambiado
+- Colores de la marca: rojo #FF0000, negro #000000, blanco #FFFFFF y gris #999999. En modo claro, el texto rojo y el gris usan un tono más oscuro para leerse bien.
+
 ### Corregido
 - Recargar una página como /catalogo ya no muestra el error 404 de Hostinger.
 

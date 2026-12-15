@@ -3,34 +3,38 @@
 // The customer store (.rs-store, store-layout) also has a LIGHT appearance,
 // switched by ThemeService (html[data-theme]); admin and caja stay dark.
 :root {
-  --rs-red: #b91c1c;
-  --rs-red-dark: #7f1d1d;
-  --rs-red-text: #f05252;        // red for TEXT on dark backgrounds (readable)
-  --rs-black: #0a0a0a;           // page background
-  --rs-surface: #171717;         // cards, header, panels
-  --rs-surface-2: #1f1f1f;       // raised blocks inside surfaces
+  // Brand palette (Programador, 2026-12-14): #FF0000, #000000, #FFFFFF, #999999.
+  // Other values are only darker or lighter steps of those four.
+  --rs-red: #ff0000;             // buttons, badges, accents (fills)
+  --rs-red-dark: #cc0000;        // hover of red buttons
+  --rs-red-text: #ff0000;        // red TEXT on dark backgrounds (5.3:1 on black)
+  --rs-black: #000000;           // page background
+  --rs-surface: #111111;         // cards, header, panels
+  --rs-surface-2: #1a1a1a;       // raised blocks inside surfaces
   --rs-media: #262626;           // product photo placeholder block
-  --rs-border: #2a2a2a;
-  --rs-text: #fafafa;
-  --rs-text-muted: #a3a3a3;
-  --rs-selected-bg: #7f1d1d;     // background of a selected chip (talla, método)
-  --rs-overlay: rgba(10, 10, 10, 0.75);
-  --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --rs-border: #333333;
+  --rs-text: #ffffff;
+  --rs-text-muted: #999999;
+  --rs-selected-bg: #cc0000;     // background of a selected chip (talla, método)
+  --rs-overlay: rgba(0, 0, 0, 0.75);
+  --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   --font-display: 'Oswald', sans-serif;
   --font-body: 'Inter', sans-serif;
   color-scheme: dark;
 }
 
 html[data-theme='light'] .rs-store {
-  --rs-red-text: #b91c1c;
+  // #FF0000 and #999999 read poorly as small text on white (4.0:1 and 2.8:1),
+  // so text uses darker steps; red fills and the grey in lines stay the brand ones.
+  --rs-red-text: #cc0000;
   --rs-black: #ffffff;
-  --rs-surface: #f4f4f5;
-  --rs-surface-2: #e9e9ec;
-  --rs-media: #e4e4e7;
-  --rs-border: #d9d9de;
-  --rs-text: #0a0a0a;
-  --rs-text-muted: #52525b;
-  --rs-selected-bg: #fee2e2;
+  --rs-surface: #f5f5f5;
+  --rs-surface-2: #ebebeb;
+  --rs-media: #e0e0e0;
+  --rs-border: #d6d6d6;
+  --rs-text: #000000;
+  --rs-text-muted: #666666;
+  --rs-selected-bg: #ffe5e5;
   --rs-overlay: rgba(255, 255, 255, 0.85);
   --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
   color-scheme: light;
