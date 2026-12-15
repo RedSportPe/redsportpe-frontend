@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CartStore } from '../../orders/application/cart.store';
 import { CartDrawer } from '../../orders/presentation/components/cart-drawer/cart-drawer';
@@ -21,6 +21,14 @@ export class StoreLayout {
 
   readonly company = COMPANY;
   readonly year = new Date().getFullYear();
+
+  /** True once the page is scrolled: the header gets a shadow */
+  readonly scrolled = signal(false);
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.scrolled.set(window.scrollY > 8);
+  }
 
   /** Mobile menu (hamburger) */
   readonly menuOpen = signal(false);

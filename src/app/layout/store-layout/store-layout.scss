@@ -38,6 +38,14 @@
   position: sticky;
   top: 0;
   z-index: 100;
+  transition: box-shadow 0.25s, padding 0.25s;
+
+  // After scrolling a little the header lifts off the page
+  &.scrolled {
+    box-shadow: var(--rs-shadow);
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
 }
 
 .logo {
@@ -115,8 +123,30 @@
   &.active { border-color: var(--rs-red); color: var(--rs-red-text); }
 }
 
-.theme-btn:hover svg { transform: rotate(20deg); }
-.theme-btn svg { transition: transform 0.3s; }
+// Appearance button: last item of the header, outlined so it reads as a switch
+.theme-btn {
+  border-color: var(--rs-border);
+  margin-left: 0.25rem;
+
+  &:hover { border-color: var(--rs-red); background: transparent; }
+
+  .theme-icon {
+    animation: rs-theme-icon-in 0.45s ease-out;
+    transition: transform 0.3s;
+  }
+
+  .moon { fill: currentColor; stroke: none; }
+  &:hover .theme-icon { transform: rotate(-20deg); }
+}
+
+@keyframes rs-theme-icon-in {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-btn .theme-icon { animation: none; }
+}
 
 .cart-btn .badge {
   position: absolute;

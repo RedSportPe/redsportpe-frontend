@@ -28,15 +28,22 @@ describe('StoreLayout', () => {
   it('the appearance button switches the store to light and back', async () => {
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('.theme-btn');
     expect(button.getAttribute('aria-label')).toBe('Cambiar a apariencia clara');
+    expect(button.querySelector('.moon')).not.toBeNull();
 
     button.click();
     fixture.detectChanges();
     expect(document.documentElement.dataset['theme']).toBe('light');
     expect(button.getAttribute('aria-label')).toBe('Cambiar a apariencia oscura');
+    expect(button.querySelector('.sun')).not.toBeNull();
 
     button.click();
     fixture.detectChanges();
     expect(document.documentElement.dataset['theme']).toBe('dark');
+  });
+
+  it('the appearance button is the last item of the header, right of the sign-in buttons', () => {
+    const actions: HTMLElement = fixture.nativeElement.querySelector('.nav-actions');
+    expect(actions.lastElementChild?.classList).toContain('theme-btn');
   });
 
   it('the hamburger opens and closes the mobile menu', () => {
