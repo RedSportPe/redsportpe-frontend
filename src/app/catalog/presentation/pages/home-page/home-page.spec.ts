@@ -37,7 +37,7 @@ describe('HomePage', () => {
 
   it('does not link to an empty WhatsApp invite while none is set up', () => {
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('a.btn-whatsapp')).toBeNull();
-    expect(el.querySelector('.btn-whatsapp.disabled')?.textContent).toContain('Muy pronto');
+    expect(el.querySelector('a.rs-btn-whatsapp')).toBeNull();
+    expect(el.querySelector('.rs-btn-whatsapp.disabled')?.textContent).toContain('Muy pronto');
   });
 });

@@ -18,6 +18,7 @@
   --rs-selected-bg: #cc0000;     // background of a selected chip (talla, método)
   --rs-overlay: rgba(0, 0, 0, 0.75);
   --rs-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --font-impact: 'Anton', 'Oswald', sans-serif; // heavy athletic titles (shown italic)
   --font-display: 'Oswald', sans-serif;
   --font-body: 'Inter', sans-serif;
   color-scheme: dark;
@@ -152,4 +153,112 @@ img { display: block; max-width: 100%; }
     transform: none;
     transition: none;
   }
+}
+
+// ===== Sporty building blocks (home and any store page) =====
+// Section title: "01 / COMPRA POR CATEGORÍA" in italic impact type
+.rs-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid var(--rs-border);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 90px;
+    height: 2px;
+    background: var(--rs-red);
+  }
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    font-family: var(--font-impact);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  .num {
+    font-size: 0.5em;
+    color: var(--rs-red-text);
+    letter-spacing: 0.08em;
+  }
+
+  .see-all {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--rs-text);
+    white-space: nowrap;
+
+    span { display: inline-block; transition: transform 0.2s; color: var(--rs-red-text); }
+    &:hover span { transform: translateX(4px); }
+  }
+}
+
+.rs-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--rs-red-text);
+
+  .kicker-bar {
+    width: 28px;
+    height: 3px;
+    background: var(--rs-red);
+    transform: skewX(-30deg);
+  }
+}
+
+// Buttons with slanted ends, like a jersey number plate
+.rs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem 2.2rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  transition: transform 0.15s, background 0.2s, color 0.2s, box-shadow 0.2s;
+
+  span { transition: transform 0.2s; }
+
+  &:hover {
+    transform: translateY(-2px);
+    span { transform: translateX(4px); }
+  }
+}
+
+.rs-btn-primary {
+  background: var(--rs-red);
+  color: #fff;
+
+  &:hover { background: var(--rs-red-dark); }
+}
+
+.rs-btn-ghost {
+  background: var(--rs-text);
+  color: var(--rs-black);
+
+  &:hover { background: var(--rs-text-muted); }
 }
