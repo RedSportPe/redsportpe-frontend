@@ -34,6 +34,14 @@ export interface CounterReceipt {
   order: Order;
 }
 
+/** The operator's own tienda, as GET /operator/store gives it */
+export interface OperatorStore {
+  code: string;
+  name: string;
+  /** Regateo cap in % (null = no cap) */
+  maxDiscountPercent: number | null;
+}
+
 interface ReceiptResource {
   receipt: Omit<CounterReceipt, 'order'> & { orderId: string };
   order: OrderResource;
@@ -65,6 +73,13 @@ export class CounterSalesRepository {
     return this.http
       .post<OrderResource>(`${API_URL}/operator/sales/${id}/void`, { reason })
       .pipe(map(toOrder));
+  }
+
+  /** GET /api/operator/store — the tienda of this caja and its regateo cap */
+  myStore(): Observable<OperatorStore> {
+    return this.http.get<OperatorStore>(`${API_URL}/operator/store`).pipe(
+      map(s => ({ code: s.code, name: s.name, maxDiscountPercent: s.maxDiscountPercent ?? null }))
+    );
   }
 
   /** GET /api/operator/sales/:id/receipt */
