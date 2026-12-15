@@ -44,4 +44,5 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0
