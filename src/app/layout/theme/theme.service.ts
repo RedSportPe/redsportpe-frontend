@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { THEME_STORAGE_KEY, Theme, oppositeTheme, parseTheme, revealRadius } from './theme';
 
 type ViewTransitionDocument = Document & {
@@ -15,6 +15,7 @@ type ViewTransitionDocument = Document & {
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly doc = inject(DOCUMENT) as ViewTransitionDocument;
+  private readonly appRef = inject(ApplicationRef);
   private readonly _theme = signal<Theme>(parseTheme(this.readStored()));
 
   readonly theme = this._theme.asReadonly();
@@ -42,7 +43,15 @@ export class ThemeService {
       '--rs-theme-r',
       `${revealRadius(origin.x, origin.y, win.innerWidth, win.innerHeight)}px`,
     );
-    this.doc.startViewTransition.call(this.doc, () => this.apply(next));
+    this.doc.startViewTransition.call(this.doc, () => {
+      this.apply(next);
+      // Render now so the new icon (sun / moon) is already inside the growing circle
+      try {
+        this.appRef.tick();
+      } catch {
+        // A render already in progress will pick the change up
+      }
+    });
   }
 
   private apply(theme: Theme): void {

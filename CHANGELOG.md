@@ -10,8 +10,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - Botón de apariencia clara u oscura; el nuevo color crece como un círculo desde el botón y la elección se recuerda.
 - Las tarjetas de producto muestran el precio de promoción con el precio normal tachado.
 - La portada muestra bloques "Muy pronto" mientras no hay productos publicados.
+- Las secciones de la portada aparecen con una animación suave al bajar, y el encabezado toma sombra al hacer scroll.
 
 ### Cambiado
+- El botón de apariencia va al final del encabezado, a la derecha de Iniciar sesión y Registrarse: muestra una luna en modo oscuro y un sol en modo claro.
 - Colores de la marca: rojo #FF0000, negro #000000, blanco #FFFFFF y gris #999999. En modo claro, el texto rojo y el gris usan un tono más oscuro para leerse bien.
 
 ### Corregido

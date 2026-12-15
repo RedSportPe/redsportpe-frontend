@@ -5,6 +5,7 @@ import { PromotionsStore } from '../../../../promotions/application/promotions.s
 import { TrendsCarousel } from '../../components/trends-carousel/trends-carousel';
 import { ProductCard } from '../../components/product-card/product-card';
 import { STORE_LINKS } from '../../../../core/store-links';
+import { RevealDirective } from '../../../../layout/reveal/reveal.directive';
 
 /** Shortcut tiles under the hero: each opens the catalog filtered by "Para". */
 interface CategoryTile {
@@ -15,7 +16,7 @@ interface CategoryTile {
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, TrendsCarousel, ProductCard],
+  imports: [RouterLink, TrendsCarousel, ProductCard, RevealDirective],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
