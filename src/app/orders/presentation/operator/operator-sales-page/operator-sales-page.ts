@@ -4,6 +4,7 @@ import { CounterSalesStore } from '../../../application/counter-sales.store';
 import { Order } from '../../../domain/order.model';
 import { canVoid, isVoided } from '../../../domain/counter-sale-void';
 import { localDay } from '../../../domain/order-filter';
+import { cashClosing } from '../../../domain/cash-closing';
 
 @Component({
   selector: 'app-operator-sales-page',
@@ -63,10 +64,15 @@ export class OperatorSalesPage implements OnInit {
       this.codeQuery().trim() !== ''
   );
 
-  /** Total collected for the CURRENT filter (voided sales don't count) */
-  readonly totalCollected = computed(() =>
-    Math.round(this.sales().filter(sale => !isVoided(sale)).reduce((sum, sale) => sum + sale.total, 0) * 100) / 100
-  );
+  /** Cierre de caja for the CURRENT filter: cash in the drawer, QR, voided apart */
+  readonly closing = computed(() => cashClosing(this.sales()));
+
+  /** Today's closing in one click: Desde = Hasta = today */
+  showToday(): void {
+    const today = localDay(new Date().toISOString());
+    this.dateFrom.set(today);
+    this.dateTo.set(today);
+  }
 
   // Anular: one sale at a time, with its reason typed inline
   readonly voidingId = signal<string | null>(null);

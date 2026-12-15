@@ -2,7 +2,7 @@
   <h1>Ventas</h1>
   <p class="subtitle">
     {{ sales().length }} de {{ allCount() }} venta(s) ·
-    Total cobrado (filtro actual): <strong>{{ totalCollected() | currency:'PEN':'S/ ' }}</strong>
+    Total cobrado (filtro actual): <strong>{{ closing().total | currency:'PEN':'S/ ' }}</strong>
   </p>
   @if (store.loading()) {
     <p class="subtitle">Cargando ventas…</p>
@@ -35,10 +35,38 @@
         (input)="onFilter('codeQuery', $event)"
       />
     </label>
+    <button type="button" class="clear-filters" (click)="showToday()">Hoy</button>
     @if (hasActiveFilters()) {
       <button type="button" class="clear-filters" (click)="clearFilters()">✕ Limpiar</button>
     }
   </div>
+
+  <!-- Cierre de caja: what the drawer and the QR should hold for the filtered days -->
+  @if (allCount() > 0) {
+    <div class="closing">
+      <span class="closing-title">Cierre de caja</span>
+      <div class="closing-item">
+        <span>💵 Efectivo en caja</span>
+        <strong>{{ closing().cash | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item">
+        <span>📱 QR Yape/Plin</span>
+        <strong>{{ closing().qr | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item">
+        <span>Total ({{ closing().count }} venta(s))</span>
+        <strong>{{ closing().total | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item muted">
+        <span>Anuladas</span>
+        <strong>{{ closing().voidedCount }} · {{ closing().voidedAmount | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <span class="closing-note">
+        Efectivo {{ closing().byMethod.efectivo }} · QR {{ closing().byMethod.qr }} · Mixto {{ closing().byMethod.mixto }}.
+        El mixto suma su parte en efectivo y su parte en QR.
+      </span>
+    </div>
+  }
 
   @if (allCount() === 0) {
     <p class="state-msg">Aún no registras ventas en esta sesión. Ve a la Caja para empezar.</p>
