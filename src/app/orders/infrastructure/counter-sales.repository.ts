@@ -60,6 +60,13 @@ export class CounterSalesRepository {
       .pipe(map(list => list.map(toOrder)));
   }
 
+  /** POST /api/operator/sales/:id/void — same-day only, with a reason; stock goes back */
+  void(id: string, reason: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/operator/sales/${id}/void`, { reason })
+      .pipe(map(toOrder));
+  }
+
   /** GET /api/operator/sales/:id/receipt */
   receipt(id: string): Observable<CounterReceipt> {
     return this.http

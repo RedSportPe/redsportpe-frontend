@@ -80,4 +80,8 @@ export interface Order {
   subtotal?: number;
   /** Required whenever subtotal !== total — why the price was negotiated down */
   discountReason?: string;
+  /** POS: when the operator voided the sale (same day only); status turns CANCELLED */
+  voidedAt?: string;
+  /** POS: why the sale was voided */
+  voidReason?: string;
 }

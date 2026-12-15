@@ -149,12 +149,13 @@
                 <span class="pay"
                   [class.paid]="order.status === 'PAID' || order.status === 'DELIVERED'"
                   [class.pending]="order.status === 'PENDING'"
-                  [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'">
+                  [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'"
+                  [attr.title]="order.voidReason ? 'Motivo: ' + order.voidReason : null">
                   {{ statusLabel(order) }}
                 </span>
               </td>
               <td>
-                @if (order.paidAt) {
+                @if (order.paidAt && !order.voidedAt) {
                   <span class="tracking" [class.done]="isDelivered(order)">{{ trackingLabel(order) }}</span>
                 } @else {
                   <span class="tracking muted">—</span>

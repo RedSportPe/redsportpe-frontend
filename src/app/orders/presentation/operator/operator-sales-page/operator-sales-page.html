@@ -55,11 +55,12 @@
             <th>Items</th>
             <th>Total</th>
             <th>Medio de pago</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (sale of sales(); track sale.id) {
-            <tr>
+            <tr [class.voided]="isVoided(sale)">
               <td class="code">
                 {{ sale.boletaNumber ?? sale.code }}
                 @if (sale.boletaNumber) {
@@ -83,7 +84,42 @@
                   📱 QR Yape/Plin
                 }
               </td>
+              <td class="actions">
+                @if (isVoided(sale)) {
+                  <span class="voided-badge">ANULADA</span>
+                } @else if (canVoid(sale) && voidingId() !== sale.id) {
+                  <button type="button" class="void-btn" (click)="startVoid(sale)">Anular</button>
+                }
+              </td>
             </tr>
+            @if (isVoided(sale) && sale.voidReason) {
+              <tr class="void-row voided">
+                <td colspan="7">Motivo: {{ sale.voidReason }}</td>
+              </tr>
+            }
+            @if (voidingId() === sale.id) {
+              <tr class="void-row">
+                <td colspan="7">
+                  <div class="void-form">
+                    <span>Anular {{ sale.boletaNumber ?? sale.code }}: el stock vuelve a la tienda.</span>
+                    <input
+                      type="text"
+                      maxlength="300"
+                      placeholder="Motivo (obligatorio)"
+                      [value]="voidReason()"
+                      (input)="onVoidReason($event)"
+                    />
+                    <button type="button" class="void-confirm" [disabled]="voidBusy()" (click)="confirmVoid(sale)">
+                      Confirmar anulación
+                    </button>
+                    <button type="button" class="void-cancel" (click)="cancelVoid()">Cancelar</button>
+                    @if (voidError(); as err) {
+                      <span class="void-error">{{ err }}</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
