@@ -49,11 +49,12 @@
 }
 
 .logo {
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  font-weight: 700;
+  font-family: var(--font-impact);
+  font-style: italic;
+  font-size: 1.85rem;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   color: var(--rs-text);
   white-space: nowrap;
 
@@ -73,11 +74,27 @@
     text-transform: uppercase;
     color: var(--rs-text-muted);
     padding: 0.35rem 0;
-    border-bottom: 2px solid transparent;
-    transition: color 0.2s, border-color 0.2s;
+    position: relative;
+    transition: color 0.2s;
+
+    // Red slanted underline that grows from the left
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      background: var(--rs-red);
+      transform: scaleX(0) skewX(-30deg);
+      transform-origin: left;
+      transition: transform 0.25s ease-out;
+    }
 
     &:hover { color: var(--rs-text); }
-    &.active { color: var(--rs-text); border-color: var(--rs-red); }
+    &:hover::after,
+    &.active::after { transform: scaleX(1) skewX(-30deg); }
+    &.active { color: var(--rs-text); }
   }
 
   // Promos stands out: always red, like a permanent "sale" sign
@@ -194,6 +211,9 @@
     background: var(--rs-red);
     border-color: var(--rs-red);
     color: #fff;
+    border-radius: 0;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    padding-inline: 1.3rem;
 
     &:hover { background: var(--rs-red-dark); border-color: var(--rs-red-dark); }
   }

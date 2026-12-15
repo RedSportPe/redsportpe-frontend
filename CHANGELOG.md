@@ -15,6 +15,7 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 ### Cambiado
 - El botón de apariencia va al final del encabezado, a la derecha de Iniciar sesión y Registrarse: muestra una luna en modo oscuro y un sol en modo claro.
 - Colores de la marca: rojo #FF0000, negro #000000, blanco #FFFFFF y gris #999999. En modo claro, el texto rojo y el gris usan un tono más oscuro para leerse bien.
+- Estilo más deportivo en la tienda: títulos grandes en letra Anton inclinada, portada con franja roja diagonal y líneas de velocidad, banda roja con frases que se mueve, botones y etiquetas cortados en diagonal, categorías con barrido rojo al pasar el mouse y tarjetas de producto con barra roja.
 
 ### Corregido
 - Recargar una página como /catalogo ya no muestra el error 404 de Hostinger.

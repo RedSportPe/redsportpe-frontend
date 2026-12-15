@@ -1,38 +1,18 @@
 <div class="home">
 
-  <!-- 1. Hero -->
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">Nueva temporada</span>
-      <h1>Viste<br />tu <span class="accent">esfuerzo</span></h1>
-      <p>Ropa deportiva hecha para quienes entrenan en serio y no se rinden.</p>
-      <div class="hero-actions">
-        <a routerLink="/catalogo" class="btn btn-primary">Ver catálogo</a>
-        <a routerLink="/promos" class="btn btn-ghost">Ver promos</a>
-      </div>
-    </div>
+  <!-- 1-2. Hero and moving band -->
+  <app-home-hero />
 
-    <!-- Image blocks: placeholders until the store's own photos arrive -->
-    <div class="hero-visual" aria-hidden="true">
-      <div class="block block-main"><span>RS</span></div>
-      <div class="block block-side"></div>
-      <div class="block block-red"></div>
-      <div class="stripe"></div>
-    </div>
-  </section>
-
-  <!-- 2. Comprar por categoría -->
+  <!-- 3. Compra por categoría -->
   <section rsReveal class="section">
-    <div class="section-head">
-      <div>
-        <span class="eyebrow">Encuentra lo tuyo</span>
-        <h2>Compra por categoría</h2>
-      </div>
+    <div class="rs-section-head">
+      <h2><span class="num">01</span>Compra por categoría</h2>
+      <a routerLink="/catalogo" class="see-all">Ver todo <span aria-hidden="true">→</span></a>
     </div>
     <div class="category-grid">
       @for (tile of categories; track tile.gender) {
         <a class="category-tile" routerLink="/catalogo" [queryParams]="{ para: tile.gender }">
-          <div class="tile-media" aria-hidden="true"></div>
+          <span class="tile-word" aria-hidden="true">{{ tile.label }}</span>
           <div class="tile-label">
             <h3>{{ tile.label }}</h3>
             <span>{{ tile.caption }}</span>
@@ -43,21 +23,18 @@
     </div>
   </section>
 
-  <!-- 3. Tendencias -->
+  <!-- 4. Tendencias -->
   @if (!store.loading() && store.featuredProducts().length >= 2) {
     <app-trends-carousel [products]="store.featuredProducts()" />
   }
 
-  <!-- 4. Novedades (or "muy pronto" while the catalog is empty) -->
+  <!-- 5. Novedades (or "muy pronto" while the catalog is empty) -->
   @if (!store.loading()) {
     <section rsReveal class="section">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Selección reciente</span>
-          <h2>Novedades</h2>
-        </div>
+      <div class="rs-section-head">
+        <h2><span class="num">02</span>Novedades</h2>
         @if (store.newestProducts().length > 0) {
-          <a routerLink="/catalogo" class="see-all">Ver todo →</a>
+          <a routerLink="/catalogo" class="see-all">Ver todo <span aria-hidden="true">→</span></a>
         }
       </div>
 
@@ -79,6 +56,7 @@
             }
           </div>
           <div class="coming-soon-note">
+            <span class="rs-kicker"><span class="kicker-bar"></span>En camino</span>
             <h3>Muy pronto</h3>
             <p>Estamos preparando la nueva colección. Crea tu cuenta y entérate primero.</p>
           </div>
@@ -87,7 +65,7 @@
     </section>
   }
 
-  <!-- 5. Beneficios -->
+  <!-- 6. Beneficios -->
   <section rsReveal class="section">
     <ul class="perks">
       <li>
@@ -109,32 +87,33 @@
     </ul>
   </section>
 
-  <!-- 6. Club RedSport en WhatsApp -->
+  <!-- 7. Club RedSport en WhatsApp -->
   <section rsReveal class="section">
     <div class="club-banner">
       <div class="club-content">
-        <span class="eyebrow">Acceso anticipado</span>
+        <span class="rs-kicker"><span class="kicker-bar"></span>Acceso anticipado</span>
         <h2>Club RedSport en WhatsApp</h2>
         <p>
           Únete a nuestra comunidad oficial. Sé el primero en enterarte de los
           nuevos drops, promos exclusivas y contenido de entrenamiento.
         </p>
         @if (whatsappCommunityUrl) {
-          <a [href]="whatsappCommunityUrl" target="_blank" rel="noopener" class="btn btn-whatsapp">
+          <a [href]="whatsappCommunityUrl" target="_blank" rel="noopener" class="rs-btn rs-btn-whatsapp">
             Unirse a la comunidad
           </a>
         } @else {
-          <span class="btn btn-whatsapp disabled">Muy pronto</span>
+          <span class="rs-btn rs-btn-whatsapp disabled">Muy pronto</span>
         }
       </div>
       <div class="club-mark" aria-hidden="true">CLUB</div>
     </div>
   </section>
 
-  <!-- 7. Membresía RedSport -->
+  <!-- 8. Membresía RedSport -->
   <section rsReveal class="section membership">
-    <span class="eyebrow">Membresía</span>
-    <h2>Club RedSport</h2>
+    <div class="rs-section-head">
+      <h2><span class="num">03</span>Membresía Club RedSport</h2>
+    </div>
     <p class="membership-intro">
       Tu esfuerzo también suma fuera del entrenamiento. Cada compra te acerca a
       beneficios exclusivos.
