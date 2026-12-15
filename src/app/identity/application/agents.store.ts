@@ -53,18 +53,32 @@ export class AgentsStore {
     );
   }
 
+  /** Change the store details (name, address, phone, ubigeo, manager) */
+  updateStore(
+    storeId: string,
+    data: {
+      name: string;
+      address: string;
+      managerName: string;
+      district: string;
+      province: string;
+      department: string;
+      phone: string;
+    }
+  ): Observable<CommercialAgent> {
+    return this.repo.update(storeId, data).pipe(tap(updated => this.replace(updated)));
+  }
+
   /** Change the cashier credential of a store */
   updateOperator(
     storeId: string,
     changes: { name?: string; email?: string; password?: string }
   ): Observable<CommercialAgent> {
-    return this.repo.updateOperator(storeId, changes).pipe(
-      tap(updated =>
-        this._agents.update(list =>
-          list.map(a => (a.id === updated.id ? updated : a))
-        )
-      )
-    );
+    return this.repo.updateOperator(storeId, changes).pipe(tap(updated => this.replace(updated)));
+  }
+
+  private replace(updated: CommercialAgent): void {
+    this._agents.update(list => list.map(a => (a.id === updated.id ? updated : a)));
   }
 
   /** Soft-delete a store (removes it from the active list) */

@@ -73,10 +73,26 @@
   }
 
   .back-store {
+    display: block;
+    margin-bottom: 0.4rem;
     font-size: 0.85rem;
     color: var(--rs-text-muted);
 
     &:hover { color: var(--rs-red); }
+  }
+
+  .logout-btn {
+    margin-top: 0.6rem;
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--rs-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--rs-text);
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:hover { border-color: var(--rs-red); color: var(--rs-red); }
   }
 }
 

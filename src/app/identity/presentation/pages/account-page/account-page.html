@@ -17,7 +17,28 @@
       <article class="card profile">
         <div class="avatar">{{ initial() }}</div>
         <div class="profile-info">
-          <h2>{{ user.name }}</h2>
+          @if (editingName()) {
+            <div class="edit-form">
+              <label class="field">
+                <span>Tu nombre</span>
+                <input type="text" maxlength="120" [value]="newName()" (input)="onNameInput($event)" />
+              </label>
+              @if (nameError(); as error) {
+                <p class="save-error">{{ error }}</p>
+              }
+              <div class="edit-actions">
+                <button type="button" class="save-btn" [disabled]="nameSaving()" (click)="saveName()">
+                  {{ nameSaving() ? 'Guardando...' : 'Guardar' }}
+                </button>
+                <button type="button" class="cancel-btn" (click)="editingName.set(false)">Cancelar</button>
+              </div>
+            </div>
+          } @else {
+            <h2>{{ user.name }}</h2>
+            @if (user.role !== 'operator') {
+              <button type="button" class="edit-link" (click)="startEditingName()">Cambiar nombre</button>
+            }
+          }
           <p class="email">{{ user.email }}</p>
           <p class="meta">
             <span class="provider" [class.google]="user.provider === 'google'">
@@ -29,10 +50,54 @@
             <a routerLink="/admin" class="admin-link">⚙ Panel de administración →</a>
           }
           @if (user.role === 'operator') {
-            <a routerLink="/operador" class="admin-link">🛒 Caja de tienda →</a>
+            <a routerLink="/operador" class="admin-link">🛒 Caja de tienda{{ user.storeCode ? ' ' + user.storeCode : '' }} →</a>
+            <p class="soon">Tu nombre y tu correo los cambia la administradora desde Agentes Comerciales.</p>
           }
         </div>
       </article>
+
+      @if (user.provider === 'email') {
+        <article class="card password">
+          <h2>Contraseña</h2>
+          @if (changingPassword()) {
+            <div class="edit-form">
+              <label class="field">
+                <span>Contraseña actual</span>
+                <input type="password" autocomplete="current-password" [value]="currentPassword()" (input)="onPasswordInput('currentPassword', $event)" />
+              </label>
+              <label class="field">
+                <span>Nueva contraseña (mínimo 8 caracteres)</span>
+                <input type="password" autocomplete="new-password" [value]="newPassword()" (input)="onPasswordInput('newPassword', $event)" />
+              </label>
+              <label class="field">
+                <span>Repite la nueva contraseña</span>
+                <input type="password" autocomplete="new-password" [value]="confirmPassword()" (input)="onPasswordInput('confirmPassword', $event)" />
+              </label>
+              @if (passwordsDiffer()) {
+                <p class="save-error">Las contraseñas nuevas no coinciden.</p>
+              }
+              @if (passwordError(); as error) {
+                <p class="save-error">{{ error }}</p>
+              }
+              <div class="edit-actions">
+                <button type="button" class="save-btn" [disabled]="!canChangePassword()" (click)="savePassword()">
+                  {{ passwordSaving() ? 'Guardando...' : 'Cambiar contraseña' }}
+                </button>
+                <button type="button" class="cancel-btn" (click)="cancelPassword()">Cancelar</button>
+              </div>
+            </div>
+          } @else {
+            @if (passwordChanged()) {
+              <p class="soon">Listo, tu contraseña se cambió. Úsala la próxima vez que entres.</p>
+            } @else {
+              <p class="soon">Cámbiala cuando quieras; te pediremos la actual.</p>
+            }
+            <button type="button" class="edit-link" (click)="startChangingPassword()">Cambiar contraseña</button>
+          }
+        </article>
+      }
+
+      @if (!staff()) {
 
       <article class="card points">
         <h2>Puntos RedSport</h2>
@@ -106,6 +171,7 @@
         <p class="soon">Revisa tus pedidos, su estado y el seguimiento de cada entrega.</p>
         <a routerLink="/pedidos" class="orders-link">Ver mis pedidos →</a>
       </article>
+      }
     </div>
 
     <button type="button" class="logout" (click)="store.logout()">Cerrar sesión</button>

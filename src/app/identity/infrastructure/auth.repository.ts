@@ -159,6 +159,29 @@ export class AuthRepository {
     );
   }
 
+  /** PUT /users/me: change your own name (the API refuses it for a store cashier) */
+  rename(name: string): Observable<string> {
+    return this.http
+      .put<AccountResponse>(`${API_URL}/users/me`, { name: name.trim() })
+      .pipe(
+        map(account => account.name),
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos guardar tu nombre.')))
+        )
+      );
+  }
+
+  /** PUT /users/me/password: needs the current password (204) */
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http
+      .put<void>(`${API_URL}/users/me/password`, { currentPassword, newPassword })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos cambiar tu contraseña.')))
+        )
+      );
+  }
+
   /** PUT /users/me/delivery-info */
   saveDeliveryInfo(deliveryInfo: DeliveryInfo): Observable<DeliveryInfo> {
     return this.http

@@ -5,6 +5,21 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Añadido
+- Al iniciar sesión, la administradora entra directo a su panel y la caja de cada tienda directo a su caja.
+- Pantalla Equipo en el panel (/admin/equipo): lista de administradoras y alta de otra cuenta de administradora, por ejemplo con un correo @redsportperu.store.
+- En Mi cuenta se puede cambiar el nombre (clientes y administradoras) y la contraseña (cuentas con correo).
+- Los paneles de administradora y de caja tienen Mi cuenta y contraseña y Cerrar sesión al pie.
+- Agentes Comerciales muestra el correo de acceso de cada caja.
+
+### Cambiado
+- Para la administradora y la caja, Mi cuenta ya no muestra puntos, datos de entrega, favoritos ni historial de compras; muestra el acceso a su panel.
+- Al editar una tienda en Agentes Comerciales se guardan también el nombre, la dirección, el teléfono y el ubigeo; el correo y la contraseña de la caja solo se tocan si cambian.
+- El ejemplo de correo de la caja es tienda1@redsportperu.store.
+
+### Corregido
+- Los errores al crear o editar una tienda muestran el mensaje real del API.
+
 ## [1.1.0] - 2026-12-15
 
 Nuevo diseño de la tienda, más deportivo, con los colores de la marca y botón de apariencia clara u oscura.

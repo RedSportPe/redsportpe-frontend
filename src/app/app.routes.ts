@@ -42,6 +42,11 @@ export const routes: Routes = [
           import('./identity/presentation/admin/admin-agents-page/admin-agents-page').then(m => m.AdminAgentsPage),
       },
       {
+        path: 'equipo',
+        loadComponent: () =>
+          import('./identity/presentation/admin/admin-team-page/admin-team-page').then(m => m.AdminTeamPage),
+      },
+      {
         path: 'agentes/:storeCode',
         loadComponent: () =>
           import('./identity/presentation/admin/admin-agent-dashboard-page/admin-agent-dashboard-page').then(m => m.AdminAgentDashboardPage),

@@ -1,0 +1,86 @@
+<section class="admin-agents">
+  <header class="page-header">
+    <div>
+      <h1>Equipo</h1>
+      <p class="subtitle">
+        Cuentas de administración. Las cuentas de caja se crean con cada tienda en
+        <a routerLink="/admin/agentes">Agentes Comerciales</a>.
+      </p>
+    </div>
+  </header>
+
+  <article class="create-card">
+    <h2>Nueva administradora</h2>
+    <p class="subtitle">
+      El correo es su usuario para entrar. Si quieres que también reciba mensajes,
+      crea el buzón con el mismo correo en hPanel → Correos.
+    </p>
+
+    <div class="create-grid">
+      <label class="field">
+        <span>Nombre</span>
+        <input type="text" placeholder="Nombre y apellido" [value]="name()" (input)="onInput('name', $event)" />
+      </label>
+
+      <label class="field">
+        <span>Correo</span>
+        <input type="email" [placeholder]="'admin@' + domain" [value]="email()" (input)="onInput('email', $event)" />
+      </label>
+
+      <label class="field">
+        <span>Contraseña (mínimo {{ minLength }} caracteres)</span>
+        <input type="password" placeholder="••••••••" [value]="password()" (input)="onInput('password', $event)" />
+      </label>
+    </div>
+
+    @if (outsideDomain()) {
+      <p class="form-warn">Este correo no es &#64;{{ domain }}. Igual funciona para entrar.</p>
+    }
+    @if (formError(); as error) {
+      <p class="account-error">⚠️ {{ error }}</p>
+    }
+    @if (created(); as email) {
+      <p class="form-warn">Cuenta creada. Ya puede entrar con {{ email }} y abrirá este panel.</p>
+    }
+
+    <div class="create-actions">
+      <button type="button" class="create-btn" [disabled]="!canSave()" (click)="save()">
+        {{ saving() ? 'Creando…' : 'Crear cuenta' }}
+      </button>
+      <button type="button" class="clear-btn" (click)="clearForm()">Limpiar</button>
+    </div>
+  </article>
+
+  @if (store.loading()) {
+    <p class="loading-msg">Cargando equipo…</p>
+  }
+  @if (store.error(); as error) {
+    <p class="account-error">⚠️ {{ error }}</p>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Desde</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (member of store.admins(); track member.id) {
+          <tr>
+            <td class="name">
+              {{ member.name }}
+              @if (member.id === auth.currentUser()?.id) {
+                <span class="ubigeo">Tú</span>
+              }
+            </td>
+            <td class="email">{{ member.email }}</td>
+            <td>{{ member.createdAt | date:'dd/MM/yyyy' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
