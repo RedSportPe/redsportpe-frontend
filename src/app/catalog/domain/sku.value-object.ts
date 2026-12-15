@@ -58,3 +58,11 @@ export function buildSku(
 export function sizesForGender(gender: string): string[] {
   return KID_GENDERS.includes(gender) ? KID_SIZES : ADULT_SIZES;
 }
+
+/** The tienda that holds a SKU's stock: its last part (RS-CJCN-H-L-ROJ-T3 → 'T3').
+ *  Business rule: stock lives per tienda, so a web order line is prepared by the
+ *  tienda in its SKU. Null when the SKU has no store suffix. */
+export function storeCodeOfSku(sku: string): string | null {
+  const last = sku.split('-').pop() ?? '';
+  return /^T\d+$/.test(last) ? last : null;
+}
