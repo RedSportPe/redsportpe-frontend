@@ -5,6 +5,11 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-16
+
+### Corregido
+- El encabezado ya no obliga a deslizar la página de lado en celular en horizontal ni en tablet: desde 1024 px de ancho usa el menú de hamburguesa y el ícono de cuenta, y en celulares de 320 px los íconos son un poco más chicos.
+
 ## [1.1.1] - 2026-12-16
 
 La tienda deja de vender por la web hasta que el pago con QR esté listo.
@@ -51,6 +56,7 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.1.2]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.2
 [1.1.1]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.1
 [1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0
