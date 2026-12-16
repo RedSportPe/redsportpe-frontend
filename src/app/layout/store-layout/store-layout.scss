@@ -6,6 +6,9 @@
   flex-direction: column;
   background: var(--rs-black);
   color: var(--rs-text);
+  // Safety net: nothing inside the store may widen the page and force a
+  // sideways scroll on a phone. clip (not hidden) keeps the sticky header working.
+  overflow-x: clip;
 }
 
 // ===== Announcement bar =====
@@ -273,7 +276,10 @@ main {
   .footer-brand { grid-column: 1 / -1; }
 }
 
-@media (max-width: 768px) {
+// Header: the full desktop bar (links + Iniciar sesión + Registrarse) needs
+// about 1000px; below that it switches to the hamburger + icons so the header
+// never pushes the page sideways (tablets and phones in landscape included).
+@media (max-width: 1024px) {
   .navbar {
     gap: 0.5rem;
     padding: 0.6rem 0.75rem;
@@ -284,8 +290,7 @@ main {
   .menu-btn,
   .account-icon { display: inline-flex; }
 
-  .auth-desktop,
-  .hide-sm { display: none; }
+  .auth-desktop { display: none; }
 
   .nav-actions { gap: 0.15rem; }
 
@@ -315,6 +320,16 @@ main {
 
     .menu-only { display: block; }
   }
+}
+
+@media (max-width: 768px) {
+  .hide-sm { display: none; }
+}
+
+// Narrowest phones (320px): tighter header so every icon fits
+@media (max-width: 360px) {
+  .logo { font-size: 1.15rem; }
+  .icon-btn { width: 36px; height: 36px; }
 }
 
 @media (max-width: 520px) {
