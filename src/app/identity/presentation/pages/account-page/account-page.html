@@ -18,25 +18,37 @@
         <div class="avatar">{{ initial() }}</div>
         <div class="profile-info">
           @if (editingName()) {
-            <div class="edit-form">
+            <form class="name-form" (submit)="saveName($event)" (keydown.escape)="cancelName()" novalidate>
               <label class="field">
                 <span>Tu nombre</span>
-                <input type="text" maxlength="120" [value]="newName()" (input)="onNameInput($event)" />
+                <input
+                  #nameInput
+                  type="text"
+                  autocomplete="name"
+                  [attr.maxlength]="maxNameLength"
+                  [value]="newName()"
+                  (input)="onNameInput($event)"
+                />
               </label>
               @if (nameError(); as error) {
-                <p class="save-error">{{ error }}</p>
+                <p class="save-error" role="alert">{{ error }}</p>
               }
               <div class="edit-actions">
-                <button type="button" class="save-btn" [disabled]="nameSaving()" (click)="saveName()">
+                <button type="submit" class="save-btn" [disabled]="!canSaveName()">
                   {{ nameSaving() ? 'Guardando...' : 'Guardar' }}
                 </button>
-                <button type="button" class="cancel-btn" (click)="editingName.set(false)">Cancelar</button>
+                <button type="button" class="cancel-btn" (click)="cancelName()">Cancelar</button>
               </div>
-            </div>
+            </form>
           } @else {
-            <h2>{{ user.name }}</h2>
-            @if (user.role !== 'operator') {
-              <button type="button" class="edit-link" (click)="startEditingName()">Cambiar nombre</button>
+            <div class="name-row">
+              <h2>{{ user.name }}</h2>
+              @if (user.role !== 'operator') {
+                <button type="button" class="edit-link" (click)="startEditingName()">Cambiar nombre</button>
+              }
+            </div>
+            @if (nameSaved()) {
+              <p class="done" role="status">✓ Nombre actualizado</p>
             }
           }
           <p class="email">{{ user.email }}</p>
@@ -57,44 +69,7 @@
       </article>
 
       @if (user.provider === 'email') {
-        <article class="card password">
-          <h2>Contraseña</h2>
-          @if (changingPassword()) {
-            <div class="edit-form">
-              <label class="field">
-                <span>Contraseña actual</span>
-                <input type="password" autocomplete="current-password" [value]="currentPassword()" (input)="onPasswordInput('currentPassword', $event)" />
-              </label>
-              <label class="field">
-                <span>Nueva contraseña (mínimo 8 caracteres)</span>
-                <input type="password" autocomplete="new-password" [value]="newPassword()" (input)="onPasswordInput('newPassword', $event)" />
-              </label>
-              <label class="field">
-                <span>Repite la nueva contraseña</span>
-                <input type="password" autocomplete="new-password" [value]="confirmPassword()" (input)="onPasswordInput('confirmPassword', $event)" />
-              </label>
-              @if (passwordsDiffer()) {
-                <p class="save-error">Las contraseñas nuevas no coinciden.</p>
-              }
-              @if (passwordError(); as error) {
-                <p class="save-error">{{ error }}</p>
-              }
-              <div class="edit-actions">
-                <button type="button" class="save-btn" [disabled]="!canChangePassword()" (click)="savePassword()">
-                  {{ passwordSaving() ? 'Guardando...' : 'Cambiar contraseña' }}
-                </button>
-                <button type="button" class="cancel-btn" (click)="cancelPassword()">Cancelar</button>
-              </div>
-            </div>
-          } @else {
-            @if (passwordChanged()) {
-              <p class="soon">Listo, tu contraseña se cambió. Úsala la próxima vez que entres.</p>
-            } @else {
-              <p class="soon">Cámbiala cuando quieras; te pediremos la actual.</p>
-            }
-            <button type="button" class="edit-link" (click)="startChangingPassword()">Cambiar contraseña</button>
-          }
-        </article>
+        <app-change-password-card />
 
         <app-two-factor-card />
       }

@@ -1,14 +1,16 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, ElementRef, inject, computed, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../application/auth.store';
 import { CatalogStore } from '../../../../catalog/application/catalog.store';
 import { isStaff } from '../../../domain/user.model';
 import { TwoFactorCard } from '../../components/two-factor-card/two-factor-card';
+import { ChangePasswordCard } from '../../components/change-password-card/change-password-card';
+import { MAX_NAME_LENGTH, canSaveName } from '../../../domain/account-changes';
 
 @Component({
   selector: 'app-account-page',
-  imports: [DatePipe, RouterLink, TwoFactorCard],
+  imports: [DatePipe, RouterLink, TwoFactorCard, ChangePasswordCard],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })
@@ -27,84 +29,50 @@ export class AccountPage {
   });
 
   // ── Name (customers and admins; a cashier's name is changed by the admin) ──
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  readonly maxNameLength = MAX_NAME_LENGTH;
   readonly editingName = signal(false);
   readonly newName = signal('');
   readonly nameSaving = signal(false);
   readonly nameError = signal<string | null>(null);
+  readonly nameSaved = signal(false);
+
+  readonly canSaveName = computed(
+    () => canSaveName(this.store.currentUser()?.name ?? '', this.newName()) && !this.nameSaving()
+  );
 
   startEditingName(): void {
     this.newName.set(this.store.currentUser()?.name ?? '');
     this.nameError.set(null);
+    this.nameSaved.set(false);
     this.editingName.set(true);
+    // Ready to type: focus the box with the current name selected
+    setTimeout(() => this.nameInput()?.nativeElement.select());
   }
 
   onNameInput(event: Event): void {
     this.newName.set((event.target as HTMLInputElement).value);
+    this.nameError.set(null);
   }
 
-  saveName(): void {
-    if (this.nameSaving()) return;
+  saveName(event?: Event): void {
+    event?.preventDefault();
+    if (!this.canSaveName()) return;
     this.nameSaving.set(true);
     this.nameError.set(null);
-    this.store.rename(this.newName(), error => {
+    this.store.rename(this.newName().trim(), error => {
       this.nameSaving.set(false);
       this.nameError.set(error);
-      if (!error) this.editingName.set(false);
-    });
-  }
-
-  // ── Password (email accounts only) ──
-  readonly changingPassword = signal(false);
-  readonly currentPassword = signal('');
-  readonly newPassword = signal('');
-  readonly confirmPassword = signal('');
-  readonly passwordSaving = signal(false);
-  readonly passwordError = signal<string | null>(null);
-  readonly passwordChanged = signal(false);
-
-  readonly canChangePassword = computed(
-    () =>
-      this.currentPassword() !== '' &&
-      this.newPassword() !== '' &&
-      this.newPassword() === this.confirmPassword() &&
-      !this.passwordSaving()
-  );
-
-  readonly passwordsDiffer = computed(
-    () => this.confirmPassword() !== '' && this.newPassword() !== this.confirmPassword()
-  );
-
-  startChangingPassword(): void {
-    this.currentPassword.set('');
-    this.newPassword.set('');
-    this.confirmPassword.set('');
-    this.passwordError.set(null);
-    this.passwordChanged.set(false);
-    this.changingPassword.set(true);
-  }
-
-  onPasswordInput(field: 'currentPassword' | 'newPassword' | 'confirmPassword', event: Event): void {
-    this[field].set((event.target as HTMLInputElement).value);
-    this.passwordError.set(null);
-  }
-
-  savePassword(): void {
-    if (!this.canChangePassword()) return;
-    this.passwordSaving.set(true);
-    this.passwordError.set(null);
-    this.store.changePassword(this.currentPassword(), this.newPassword(), error => {
-      this.passwordSaving.set(false);
-      this.passwordError.set(error);
       if (!error) {
-        this.changingPassword.set(false);
-        this.passwordChanged.set(true);
+        this.editingName.set(false);
+        this.nameSaved.set(true);
       }
     });
   }
 
-  cancelPassword(): void {
-    this.changingPassword.set(false);
-    this.passwordError.set(null);
+  cancelName(): void {
+    this.editingName.set(false);
+    this.nameError.set(null);
   }
 
   // Inline edit state for the delivery-info card
