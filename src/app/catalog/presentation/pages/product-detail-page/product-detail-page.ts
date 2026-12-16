@@ -4,6 +4,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CatalogStore } from '../../../application/catalog.store';
 import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
 import { CartStore } from '../../../../orders/application/cart.store';
+import { OnlineSalesNoticeStore } from '../../../../orders/application/online-sales-notice.store';
+import { ONLINE_SALES_OPEN } from '../../../../orders/domain/online-sales';
 import { PromotionsStore } from '../../../../promotions/application/promotions.store';
 import { AuthStore } from '../../../../identity/application/auth.store';
 import {
@@ -20,6 +22,7 @@ import {
 export class ProductDetailPage implements OnInit {
   private route = inject(ActivatedRoute);
   private cartStore = inject(CartStore);
+  private salesNotice = inject(OnlineSalesNoticeStore);
   private promotionsStore = inject(PromotionsStore);
   private authStore = inject(AuthStore);
   readonly store = inject(CatalogStore);
@@ -159,6 +162,11 @@ export class ProductDetailPage implements OnInit {
     const product = this.store.selectedProduct();
     const variant = this.selectedVariant();
     if (!product || !variant) return;
+    if (!ONLINE_SALES_OPEN) {
+      // Online sales still closed: show "Aún en construcción" instead of the cart
+      this.salesNotice.open();
+      return;
+    }
 
     this.cartStore.addItem({
       sku: variant.sku,

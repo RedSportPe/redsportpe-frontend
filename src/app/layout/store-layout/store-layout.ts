@@ -6,10 +6,12 @@ import { AuthStore } from '../../identity/application/auth.store';
 import { AuthModal } from '../../identity/presentation/components/auth-modal/auth-modal';
 import { ThemeService } from '../theme/theme.service';
 import { COMPANY } from '../../core/company-info';
+import { ONLINE_SALES_OPEN } from '../../orders/domain/online-sales';
+import { UnderConstructionDialog } from '../../orders/presentation/components/under-construction-dialog/under-construction-dialog';
 
 @Component({
   selector: 'app-store-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CartDrawer, AuthModal],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CartDrawer, AuthModal, UnderConstructionDialog],
   templateUrl: './store-layout.html',
   styleUrl: './store-layout.scss',
 })
@@ -20,6 +22,8 @@ export class StoreLayout {
   private router = inject(Router);
 
   readonly company = COMPANY;
+  /** Cart and payment are hidden until online sales open */
+  readonly onlineSalesOpen = ONLINE_SALES_OPEN;
   readonly year = new Date().getFullYear();
 
   /** True once the page is scrolled: the header gets a shadow */
