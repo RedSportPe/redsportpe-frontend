@@ -20,6 +20,7 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - El ejemplo de correo de la caja es tienda1@redsportperu.store.
 
 ### Corregido
+- Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
 
 ## [1.1.0] - 2026-12-15
