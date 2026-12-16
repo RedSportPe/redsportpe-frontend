@@ -1,4 +1,5 @@
 import { CartItem } from './cart-item.model';
+import { PointsAwarded } from '../../loyalty/domain/loyalty.model';
 
 export type DeliveryMethod = 'motorizado' | 'shalom' | 'tienda';
 
@@ -96,4 +97,6 @@ export interface Order {
   /** Web: tienda que tomó el pedido para prepararlo (sin valor = aún nadie) */
   dispatchStore?: string;
   dispatchTakenAt?: string;
+  /** In-store sales: the Puntos RedSport it gave and to whom (null = none yet) */
+  pointsAwarded?: PointsAwarded | null;
 }

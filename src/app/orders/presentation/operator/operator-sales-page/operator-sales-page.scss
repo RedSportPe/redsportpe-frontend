@@ -173,6 +173,7 @@ table {
 
   .actions { text-align: right; }
   tr.voided td.actions { text-decoration: none; }
+  .actions button + button { margin-left: 0.4rem; }
 }
 
 .voided-badge {
@@ -187,6 +188,7 @@ table {
 }
 
 .void-btn,
+.points-btn,
 .void-cancel {
   background: transparent;
   border: 1px solid var(--rs-border);
@@ -231,4 +233,29 @@ table {
 
 .subtitle.error {
   color: #fca5a5;
+}
+
+.points-tag {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: #16a34a;
+
+  &.reversed { color: var(--rs-text-muted); }
+}
+
+.points-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 520px;
+  margin-left: auto;
+  text-align: left;
+}
+
+.points-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }

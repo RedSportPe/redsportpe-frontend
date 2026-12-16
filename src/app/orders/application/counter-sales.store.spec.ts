@@ -48,7 +48,12 @@ describe('toCounterSaleRequest', () => {
       total: null,
       discountReason: null,
       items: [{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }],
+      pointsCustomerId: null,
     });
+  });
+
+  it('sends the customer account that gets the Puntos RedSport', () => {
+    expect(toCounterSaleRequest(input({ pointsCustomerId: 'u-7' })).pointsCustomerId).toBe('u-7');
   });
 
   it('sends unitPrice only on negotiated lines and the total only when it was overridden', () => {
