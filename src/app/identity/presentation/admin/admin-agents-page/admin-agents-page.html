@@ -32,14 +32,6 @@
       </label>
 
       <label class="field">
-        <span>Descuento máx. en caja % (vacío = sin tope)</span>
-        <input type="text" inputmode="numeric" placeholder="Sin tope" [value]="maxDiscount()" (input)="onInput('maxDiscount', $event)" />
-        @if (maxDiscountInvalid()) {
-          <small class="field-error">Un número entero de 0 a 100.</small>
-        }
-      </label>
-
-      <label class="field">
         <span>Departamento</span>
         <input type="text" placeholder="Lima" [value]="department()" (input)="onInput('department', $event)" />
       </label>

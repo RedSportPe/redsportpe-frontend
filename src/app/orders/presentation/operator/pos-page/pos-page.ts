@@ -16,7 +16,6 @@ import { AuthStore } from '../../../../identity/application/auth.store';
 import { AgentsStore } from '../../../../identity/application/agents.store';
 import { ubigeoLine } from '../../../../identity/domain/commercial-agent.model';
 import { COMPANY, EXCHANGE_POLICY_LINE } from '../../../../core/company-info';
-import { exceedsDiscountCap, maxDiscountAllowed } from '../../../domain/discount-cap';
 
 /** The in-store register: the cashier scans SKUs, the ticket fills up, and the
  *  sale confirms on the spot — cash (amount received → change) or instant QR. */
@@ -109,13 +108,6 @@ export class PosPage implements OnInit {
   /** True once we tried to confirm without a reason for an active discount */
   readonly reasonMissing = signal(false);
 
-  /** The admin's regateo cap for this tienda, in % (null = no cap) */
-  readonly discountCap = computed(() => this.salesStore.operatorStore()?.maxDiscountPercent ?? null);
-  readonly maxDiscount = computed(() => maxDiscountAllowed(this.subtotal(), this.discountCap()));
-  readonly overDiscountCap = computed(() =>
-    this.hasDiscount() && exceedsDiscountCap(this.subtotal(), this.finalTotal(), this.discountCap())
-  );
-
   // Payment
   readonly customerName = signal('');
   /** Customer DNI for the boleta — empty prints the generic 00000001 */
@@ -157,7 +149,6 @@ export class PosPage implements OnInit {
   ngOnInit(): void {
     this.catalogStore.loadCatalog();
     this.promotionsStore.loadPromos();  // in-store sales honor active promos too
-    this.salesStore.loadStore();        // the tienda's regateo cap
   }
 
   onInput(field: 'customerName' | 'customerDoc' | 'cashReceived', event: Event): void {
@@ -328,14 +319,6 @@ export class PosPage implements OnInit {
     }
     // Business rule: mixed payment needs a valid cash portion (between 0 and the total)
     if (this.posPayment() === 'mixto' && !this.mixedValid()) {
-      if (!this.posBlocked()) {
-        this.posBlocked.set(true);
-        setTimeout(() => this.posBlocked.set(false), 1200);
-      }
-      return;
-    }
-    // Business rule: the regateo can't go past the tienda's cap (the API checks it too)
-    if (this.overDiscountCap()) {
       if (!this.posBlocked()) {
         this.posBlocked.set(true);
         setTimeout(() => this.posBlocked.set(false), 1200);

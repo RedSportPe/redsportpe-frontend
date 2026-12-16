@@ -6,7 +6,6 @@ import { AgentsStore } from '../../../application/agents.store';
 import { CommercialAgent } from '../../../domain/commercial-agent.model';
 import { messageFrom } from '../../../infrastructure/auth.repository';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
-import { parseDiscountCap } from '../../../../orders/domain/discount-cap';
 import { confirmDeleteStore } from '../../../../core/delete-confirmations';
 
 /** "Agentes Comerciales": the admin's registry of physical stores, now backed
@@ -34,13 +33,9 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   readonly phone = signal('');
   readonly operatorEmail = signal('');
   readonly operatorPassword = signal('');
-  /** Regateo cap in % as typed ('' = no cap) */
-  readonly maxDiscount = signal('');
   readonly accountError = signal<string | null>(null);
 
   readonly isEditing = computed(() => this.editingId() !== null);
-  readonly maxDiscountValue = computed(() => parseDiscountCap(this.maxDiscount()));
-  readonly maxDiscountInvalid = computed(() => this.maxDiscountValue() === 'invalid');
 
   ngOnInit(): void {
     this.store.load();   // fetch stores from the backend on open
@@ -58,8 +53,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         this.department().trim() !== '' ||
         this.phone().trim() !== '' ||
         this.operatorEmail().trim() !== '' ||
-        this.operatorPassword() !== '' ||
-        this.maxDiscount().trim() !== ''
+        this.operatorPassword() !== ''
       );
     }
     const agent = this.store.byId(id);
@@ -73,15 +67,13 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
       this.department().trim() !== agent.department ||
       this.phone().trim() !== (agent.phone ?? '') ||
       this.operatorEmail().trim().toLowerCase() !== (agent.operatorEmail ?? '') ||
-      this.operatorPassword() !== '' ||
-      this.maxDiscountValue() !== (agent.maxDiscountPercent ?? null)
+      this.operatorPassword() !== ''
     );
   });
 
   /** Creating a tienda REQUIRES its cashier login (email + password) */
   readonly canSave = computed(() => {
-    const base =
-      this.managerName().trim() !== '' && this.address().trim() !== '' && !this.maxDiscountInvalid();
+    const base = this.managerName().trim() !== '' && this.address().trim() !== '';
     if (this.editingId() !== null && this.name().trim() === '') return false;
     if (this.editingId() === null) {
       return base && this.operatorEmail().trim() !== '' && this.operatorPassword() !== '';
@@ -100,7 +92,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   }
 
   onInput(
-    field: 'name' | 'managerName' | 'address' | 'district' | 'province' | 'department' | 'phone' | 'operatorEmail' | 'operatorPassword' | 'maxDiscount',
+    field: 'name' | 'managerName' | 'address' | 'district' | 'province' | 'department' | 'phone' | 'operatorEmail' | 'operatorPassword',
     event: Event
   ): void {
     this[field].set((event.target as HTMLInputElement).value);
@@ -118,7 +110,6 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.phone.set(agent.phone ?? '');
     this.operatorEmail.set(agent.operatorEmail ?? '');
     this.operatorPassword.set('');
-    this.maxDiscount.set(agent.maxDiscountPercent == null ? '' : String(agent.maxDiscountPercent));
     this.accountError.set(null);
   }
 
@@ -128,8 +119,6 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.saving.set(true);
 
     const id = this.editingId();
-    const cap = this.maxDiscountValue();
-    const maxDiscountPercent = cap === 'invalid' ? null : cap;
 
     if (id === null) {
       // New store: one backend call creates store + operator + link
@@ -143,7 +132,6 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         phone: this.phone().trim(),
         operatorEmail: this.operatorEmail().trim().toLowerCase(),
         operatorPassword: this.operatorPassword(),
-        maxDiscountPercent,
       }).subscribe({
         next: () => { this.saving.set(false); this.clearForm(); },
         error: (err: HttpErrorResponse) => {
@@ -171,7 +159,6 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         province: this.province().trim(),
         department: this.department().trim(),
         phone: this.phone().trim(),
-        maxDiscountPercent,
       }).pipe(
         switchMap(updated => (loginChanged ? this.store.updateOperator(id, loginChanges) : of(updated)))
       ).subscribe({
@@ -206,7 +193,6 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.phone.set('');
     this.operatorEmail.set('');
     this.operatorPassword.set('');
-    this.maxDiscount.set('');
     this.accountError.set(null);
   }
 }

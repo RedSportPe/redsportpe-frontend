@@ -239,12 +239,6 @@
             <div class="row discount"><span>Descuento</span><span>−{{ discountAmount() | currency:'PEN':'S/ ' }}</span></div>
             <div class="row total"><span>Total final</span><span>{{ finalTotal() | currency:'PEN':'S/ ' }}</span></div>
           </div>
-          @if (overDiscountCap()) {
-            <p class="pos-warn">
-              El descuento supera el máximo de {{ discountCap() }} % de la tienda
-              (hasta {{ maxDiscount() | currency:'PEN':'S/ ' }}).
-            </p>
-          }
 
           <label class="field">
             <span>Motivo del descuento</span>
