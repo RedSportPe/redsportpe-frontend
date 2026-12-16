@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal, effect, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, effect, viewChild } from '@angular/core';
 import { AuthStore } from '../../../application/auth.store';
 import { GoogleSignInService } from '../../../infrastructure/google-sign-in.service';
 
@@ -20,6 +20,20 @@ export class AuthModal {
   readonly name = signal('');
   readonly email = signal('');
   readonly password = signal('');
+
+  readonly title = computed(() => {
+    const mode = this.store.mode();
+    if (mode === 'login') return 'Iniciar sesión';
+    if (mode === 'forgot') return 'Recuperar contraseña';
+    return 'Crear cuenta';
+  });
+
+  readonly submitLabel = computed(() => {
+    const mode = this.store.mode();
+    if (mode === 'login') return 'Iniciar sesión';
+    if (mode === 'forgot') return 'Enviarme el enlace';
+    return 'Registrarse';
+  });
 
   constructor() {
     // Fresh form every time the modal opens
@@ -49,6 +63,8 @@ export class AuthModal {
     event.preventDefault();
     if (this.store.mode() === 'login') {
       this.store.login(this.email(), this.password());
+    } else if (this.store.mode() === 'forgot') {
+      this.store.requestPasswordReset(this.email());
     } else {
       this.store.register(this.name(), this.email(), this.password());
     }

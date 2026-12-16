@@ -182,6 +182,28 @@ export class AuthRepository {
       );
   }
 
+  /** POST /auth/password/forgot (204 always: the API never says whether the email exists) */
+  forgotPassword(email: string): Observable<void> {
+    return this.http
+      .post<void>(`${API_URL}/auth/password/forgot`, { email: email.trim().toLowerCase() })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos enviar el correo.')))
+        )
+      );
+  }
+
+  /** POST /auth/password/reset (204): the token from the email link + the new password */
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.http
+      .post<void>(`${API_URL}/auth/password/reset`, { token, password })
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos cambiar tu contraseña.')))
+        )
+      );
+  }
+
   /** PUT /users/me/delivery-info */
   saveDeliveryInfo(deliveryInfo: DeliveryInfo): Observable<DeliveryInfo> {
     return this.http
