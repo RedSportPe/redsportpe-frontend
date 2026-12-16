@@ -8,10 +8,11 @@ import { TwoFactorCard } from '../../components/two-factor-card/two-factor-card'
 import { ChangePasswordCard } from '../../components/change-password-card/change-password-card';
 import { MAX_NAME_LENGTH, canSaveName } from '../../../domain/account-changes';
 import { DELIVERY_METHOD_LABEL, placeOf } from '../../../domain/delivery-info.model';
+import { PointsHistory } from '../../../../loyalty/presentation/components/points-history/points-history';
 
 @Component({
   selector: 'app-account-page',
-  imports: [DatePipe, RouterLink, TwoFactorCard, ChangePasswordCard],
+  imports: [DatePipe, RouterLink, TwoFactorCard, ChangePasswordCard, PointsHistory],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })

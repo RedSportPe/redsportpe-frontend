@@ -1,14 +1,17 @@
 import { Component, inject, computed, signal, OnInit } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { CounterSalesStore } from '../../../application/counter-sales.store';
 import { Order } from '../../../domain/order.model';
 import { canVoid, isVoided } from '../../../domain/counter-sale-void';
 import { localDay } from '../../../domain/order-filter';
 import { cashClosing } from '../../../domain/cash-closing';
+import { canGivePoints } from '../../../domain/counter-sale-points';
+import { PointsCustomerPicker } from '../../../../loyalty/presentation/components/points-customer-picker/points-customer-picker';
+import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
 
 @Component({
   selector: 'app-operator-sales-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, PointsCustomerPicker],
   templateUrl: './operator-sales-page.html',
   styleUrl: './operator-sales-page.scss',
 })
@@ -86,6 +89,7 @@ export class OperatorSalesPage implements OnInit {
   }
 
   startVoid(sale: Order): void {
+    this.pointsId.set(null);
     this.voidingId.set(sale.id);
     this.voidReason.set('');
     this.voidError.set(null);
@@ -114,6 +118,45 @@ export class OperatorSalesPage implements OnInit {
         return;
       }
       this.voidingId.set(null);
+    });
+  }
+
+  // Dar puntos: the cashier forgot to pick the customer at checkout (today only)
+  readonly pointsId = signal<string | null>(null);
+  readonly pointsCustomer = signal<CustomerCard | null>(null);
+  readonly pointsError = signal<string | null>(null);
+  readonly pointsBusy = signal(false);
+
+  canGivePoints(sale: Order): boolean {
+    return canGivePoints(sale, false);
+  }
+
+  startPoints(sale: Order): void {
+    this.voidingId.set(null);
+    this.pointsId.set(sale.id);
+    this.pointsCustomer.set(null);
+    this.pointsError.set(null);
+  }
+
+  cancelPoints(): void {
+    this.pointsId.set(null);
+    this.pointsError.set(null);
+  }
+
+  confirmPoints(sale: Order): void {
+    const customer = this.pointsCustomer();
+    if (!customer) {
+      this.pointsError.set('Busca y elige al cliente primero.');
+      return;
+    }
+    this.pointsBusy.set(true);
+    this.store.givePoints(sale.id, customer.id, error => {
+      this.pointsBusy.set(false);
+      if (error) {
+        this.pointsError.set(error);
+        return;
+      }
+      this.pointsId.set(null);
     });
   }
 

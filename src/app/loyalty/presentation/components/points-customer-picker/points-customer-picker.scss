@@ -1,0 +1,98 @@
+.points-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+}
+
+.pp-label { color: var(--rs-text-muted); }
+
+.pp-row {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: var(--rs-black);
+    color: var(--rs-text);
+    border: 1px solid var(--rs-border);
+    border-radius: 7px;
+    padding: 0.6rem 0.8rem;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+
+    &::placeholder { color: var(--rs-text-muted); }
+    &:hover, &:focus { border-color: var(--rs-red); outline: none; }
+  }
+}
+
+.pp-btn {
+  background: var(--rs-surface-2);
+  color: var(--rs-text);
+  border: 1px solid var(--rs-border);
+  border-radius: 7px;
+  padding: 0 0.9rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) { border-color: var(--rs-red); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.pp-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border: 1px solid var(--rs-red);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  background: var(--rs-black);
+
+  div { display: flex; flex-direction: column; gap: 0.1rem; }
+  strong { color: var(--rs-text); font-size: 0.92rem; }
+  small { color: var(--rs-text-muted); }
+}
+
+.pp-link {
+  background: none;
+  border: none;
+  color: var(--rs-text-muted);
+  text-decoration: underline;
+  font-size: 0.8rem;
+
+  &:hover { color: var(--rs-text); }
+}
+
+.pp-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  button {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    background: var(--rs-black);
+    border: 1px solid var(--rs-border);
+    border-radius: 7px;
+    padding: 0.5rem 0.75rem;
+    color: var(--rs-text);
+
+    &:hover { border-color: var(--rs-red); }
+    small { color: var(--rs-text-muted); }
+  }
+}
+
+.pp-hint { color: var(--rs-text-muted); }
+
+.pp-warn {
+  color: var(--rs-red-text);
+  font-weight: 700;
+}

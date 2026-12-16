@@ -6,6 +6,7 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 ## [Unreleased]
 
 ### Añadido
+- Puntos RedSport en la tienda física: en Cobro, la caja busca al cliente por su correo o el celular de sus Datos de entrega, ve su nombre a medias y la venta le da sus puntos (1 sol = 1 punto). Si se olvidó, la caja puede darlos el mismo día desde Ventas y la administradora cualquier día desde Pedidos. Si se anula la venta, los puntos se quitan. Mi cuenta muestra de dónde salió cada punto. Necesita el API con `db/010_puntos_redsport.sql`.
 - Al iniciar sesión, la administradora entra directo a su panel y la caja de cada tienda directo a su caja.
 - Pantalla Equipo en el panel (/admin/equipo): lista de administradoras y alta de otra cuenta de administradora, por ejemplo con un correo @redsportperu.store.
 - En Mi cuenta se puede cambiar el nombre (clientes y administradoras) y la contraseña (cuentas con correo).

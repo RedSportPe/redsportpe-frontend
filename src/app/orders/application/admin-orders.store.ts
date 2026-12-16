@@ -85,6 +85,17 @@ export class AdminOrdersStore {
     });
   }
 
+  /** Gives an in-store sale its Puntos RedSport */
+  givePoints(id: string, customerId: string, done: Done<Order>): void {
+    this.repository.givePoints(id, customerId).subscribe({
+      next: order => {
+        this.replace(order);
+        done(null, order);
+      },
+      error: err => done(messageFrom(err, 'No se pudieron dar los puntos.')),
+    });
+  }
+
   private replace(order: Order): void {
     this._orders.set(this._orders().map(o => (o.id === order.id ? order : o)));
   }
