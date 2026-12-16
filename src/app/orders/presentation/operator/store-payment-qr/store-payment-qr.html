@@ -1,0 +1,34 @@
+<div class="store-qr">
+  @if (qr()?.imageUrl; as qrUrl) {
+    <button type="button" class="store-qr-img" (click)="enlarged.set(true)" aria-label="Ver el QR en grande">
+      <img [src]="qrUrl" alt="QR de Yape/Plin de la tienda" />
+    </button>
+    <div class="store-qr-text">
+      @if (qr()?.recipient; as recipient) {
+        <p class="store-qr-recipient">A nombre de <strong>{{ recipient }}</strong></p>
+      }
+      <p class="qr-note">
+        📱 El cliente escanea y paga <strong>{{ amount() | currency:'PEN':'S/ ' }}</strong>.
+        Revisa que el Yape/Plin llegó y confirma la venta.
+      </p>
+      <button type="button" class="store-qr-zoom" (click)="enlarged.set(true)">Mostrar en grande</button>
+    </div>
+  } @else if (error(); as message) {
+    <p class="qr-note">⚠️ {{ message }} Usa el QR del mostrador.</p>
+  } @else {
+    <p class="qr-note">📱 Esta tienda aún no tiene QR subido (lo sube la administradora en Agentes Comerciales). Usa el QR del mostrador, revisa el Yape/Plin y confirma.</p>
+  }
+</div>
+
+@if (enlarged() && qr()?.imageUrl; as qrUrl) {
+  <div class="qr-overlay" role="dialog" aria-label="QR de pago" (click)="enlarged.set(false)">
+    <div class="qr-overlay-card" (click)="$event.stopPropagation()">
+      <img [src]="qrUrl" alt="QR de Yape/Plin de la tienda" />
+      @if (qr()?.recipient; as recipient) {
+        <p>A nombre de <strong>{{ recipient }}</strong></p>
+      }
+      <p class="qr-overlay-amount">{{ amount() | currency:'PEN':'S/ ' }}</p>
+      <button type="button" class="store-qr-zoom" (click)="enlarged.set(false)">Cerrar</button>
+    </div>
+  </div>
+}

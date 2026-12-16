@@ -57,6 +57,31 @@
       </label>
     </div>
 
+    <fieldset class="qr-box">
+      <legend>QR de Yape/Plin para cobrar en caja (opcional)</legend>
+      <p class="qr-help">Sube la foto o captura del QR de esta tienda. La caja lo muestra cuando el cliente paga con QR o mixto.</p>
+      <div class="qr-row">
+        @if (qrPreview()) {
+          <img class="qr-preview" [src]="qrPreview()" alt="QR de la tienda" />
+        } @else {
+          <div class="qr-preview empty">Sin QR</div>
+        }
+        <div class="qr-fields">
+          <label class="qr-upload">
+            <input type="file" accept="image/*" (change)="onQrFile($event)" [disabled]="qrUploading()" />
+            <span>{{ qrUploading() ? 'Subiendo…' : (qrPreview() ? 'Cambiar QR' : 'Subir QR') }}</span>
+          </label>
+          @if (qrPreview()) {
+            <button type="button" class="qr-remove" (click)="removeQr()">Quitar QR</button>
+          }
+          <label class="field">
+            <span>Titular del Yape/Plin (lo ve el cliente)</span>
+            <input type="text" placeholder="Nombre que aparece al pagar" [value]="paymentRecipient()" (input)="onInput('paymentRecipient', $event)" />
+          </label>
+        </div>
+      </div>
+    </fieldset>
+
     @if (accountError(); as error) {
       <p class="account-error">⚠️ {{ error }}</p>
     }
@@ -90,6 +115,7 @@
         <th>Teléfono</th>
         <th>Correo de la caja</th>
         <th>Serie boleta</th>
+        <th>QR caja</th>
         <th></th>
       </tr>
       </thead>
@@ -112,6 +138,7 @@
             <td>{{ agent.phone ?? '—' }}</td>
             <td class="email">{{ agent.operatorEmail ?? '—' }}</td>
             <td class="serie">{{ agent.boletaSerie }}</td>
+            <td>{{ agent.paymentQrImageUrl ? 'Listo' : '—' }}</td>
             <td class="actions">
               <button type="button" class="edit-btn" (click)="startEdit(agent)">Editar</button>
               <a [routerLink]="['/admin/agentes', agent.storeCode]" class="view-btn">Ver</a>

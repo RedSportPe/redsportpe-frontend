@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { CommercialAgent } from '../domain/commercial-agent.model';
+import { CommercialAgent, StoreDetailsInput } from '../domain/commercial-agent.model';
 import { environment } from '../../../environments/environment';
 
 const API_URL = environment.apiUrl;
@@ -20,6 +20,8 @@ interface StoreResponse {
   phone: string;
   active: boolean;
   operatorEmail?: string | null;
+  paymentQrImageUrl?: string | null;
+  paymentRecipient?: string | null;
 }
 
 /** Talks to /api/stores. Maps backend StoreResource ↔ frontend CommercialAgent. */
@@ -35,14 +37,7 @@ export class AgentsRepository {
   }
 
   /** POST /api/stores → creates store + operator + link in one shot */
-  create(data: {
-    name: string;
-    address: string;
-    managerName: string;
-    district: string;
-    province: string;
-    department: string;
-    phone: string;
+  create(data: StoreDetailsInput & {
     operatorEmail: string;
     operatorPassword: string;
   }): Observable<CommercialAgent> {
@@ -54,15 +49,7 @@ export class AgentsRepository {
   /** PUT /api/stores/{id} → change the store details printed on the boleta */
   update(
     storeId: string,
-    data: {
-      name: string;
-      address: string;
-      managerName: string;
-      district: string;
-      province: string;
-      department: string;
-      phone: string;
-    }
+    data: StoreDetailsInput
   ): Observable<CommercialAgent> {
     return this.http
       .put<StoreResponse>(`${API_URL}/stores/${storeId}`, data)
@@ -97,6 +84,8 @@ export class AgentsRepository {
       phone: r.phone || undefined,
       boletaSerie: r.boletaSeries,
       operatorEmail: r.operatorEmail ?? undefined,
+      paymentQrImageUrl: r.paymentQrImageUrl || undefined,
+      paymentRecipient: r.paymentRecipient || undefined,
     };
   }
 }

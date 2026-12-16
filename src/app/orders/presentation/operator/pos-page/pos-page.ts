@@ -3,6 +3,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CatalogStore } from '../../../../catalog/application/catalog.store';
 import { PromotionsStore } from '../../../../promotions/application/promotions.store';
 import { CounterSalesStore } from '../../../application/counter-sales.store';
+import { StorePaymentQr } from '../../../infrastructure/counter-sales.repository';
+import { StorePaymentQrPanel } from '../store-payment-qr/store-payment-qr';
 import { CartItem } from '../../../domain/cart-item.model';
 import { Order, PaymentMethod } from '../../../domain/order.model';
 import { promoPrice } from '../../../../promotions/domain/promotion-rules';
@@ -21,7 +23,7 @@ import { COMPANY, EXCHANGE_POLICY_LINE } from '../../../../core/company-info';
  *  sale confirms on the spot — cash (amount received → change) or instant QR. */
 @Component({
   selector: 'app-pos-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, StorePaymentQrPanel],
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.scss',
 })
@@ -146,9 +148,19 @@ export class PosPage implements OnInit {
 
   readonly amountInWords = computed(() => montoEnLetras(this.finalTotal()));
 
+  /** This tienda's Yape/Plin QR (uploaded by the admin in Agentes Comerciales),
+   *  shown when the customer pays with QR or mixto */
+  readonly paymentQr = signal<StorePaymentQr | null>(null);
+  readonly paymentQrError = signal<string | null>(null);
+  readonly showsQr = computed(() => this.posPayment() === 'qr' || this.posPayment() === 'mixto');
+
   ngOnInit(): void {
     this.catalogStore.loadCatalog();
     this.promotionsStore.loadPromos();  // in-store sales honor active promos too
+    this.salesStore.paymentQr((error, qr) => {
+      this.paymentQrError.set(error);
+      this.paymentQr.set(qr ?? null);
+    });
   }
 
   onInput(field: 'customerName' | 'customerDoc' | 'cashReceived', event: Event): void {

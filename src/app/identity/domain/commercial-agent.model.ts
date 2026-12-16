@@ -12,6 +12,24 @@ export interface CommercialAgent {
   phone?: string;
   boletaSerie: string;  // 'B001' — boleta series for this store's sales
   operatorEmail?: string;
+  /** Yape/Plin QR shown at the register: "/api/media/..." or an https address */
+  paymentQrImageUrl?: string;
+  /** Name the customer sees when paying the QR (titular) */
+  paymentRecipient?: string;
+}
+
+/** Store details the admin fills in (create and edit) */
+export interface StoreDetailsInput {
+  name: string;
+  address: string;
+  managerName: string;
+  district: string;
+  province: string;
+  department: string;
+  phone: string;
+  /** '' removes the QR; leave it out to keep it as it is */
+  paymentQrImageUrl?: string;
+  paymentRecipient?: string;
 }
 
 /** "Cercado de Lima - Lima - Lima" for the boleta ('' when nothing configured) */
