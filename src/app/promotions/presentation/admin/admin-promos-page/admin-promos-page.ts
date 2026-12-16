@@ -11,6 +11,7 @@ import {
   remainingPromoUnits,
 } from '../../../domain/promotion-rules';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
+import { confirmDeletePromotion } from '../../../../core/delete-confirmations';
 
 @Component({
   selector: 'app-admin-promos-page',
@@ -92,6 +93,7 @@ export class AdminPromosPage implements OnInit, UnsavedChangesAware {
   }
 
   remove(promo: Promotion): void {
+    if (!confirm(confirmDeletePromotion(this.productName(promo)))) return;
     this.error.set(null);
     this.store.deletePromotion(promo.id, error => {
       if (error) this.error.set(error);
