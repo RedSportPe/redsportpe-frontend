@@ -26,6 +26,7 @@ export interface OrderResource {
   method: DeliveryMethod;
   total: number;
   subtotal: number | null;
+  shippingCost?: number | null;
   discountReason: string | null;
   shipping: {
     fullName: string;
@@ -94,6 +95,7 @@ export function toOrder(r: OrderResource): Order {
     userId: r.userId,
     items,
     total: r.total,
+    shippingCost: opt(r.shippingCost),
     method: r.method,
     shipping: {
       fullName: r.shipping?.fullName ?? '',

@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CartStore } from '../../../application/cart.store';
@@ -7,6 +7,8 @@ import { AuthStore } from '../../../../identity/application/auth.store';
 import { DeliveryMethod, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { PAYMENT_CUTOFF_HOUR, isBeforeCutoff } from '../../../domain/delivery-rules';
 import { newIdempotencyKey } from '../../../domain/idempotency-key';
+import { FREE_SHIPPING, ShippingFees, shippingFeeFor, totalWithShipping } from '../../../domain/shipping-fees';
+import { ShippingFeesRepository } from '../../../infrastructure/shipping-fees.repository';
 
 @Component({
   selector: 'app-checkout-page',
@@ -14,16 +16,33 @@ import { newIdempotencyKey } from '../../../domain/idempotency-key';
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
 })
-export class CheckoutPage {
+export class CheckoutPage implements OnInit {
   readonly cartStore = inject(CartStore);
   readonly authStore = inject(AuthStore);
   private ordersStore = inject(OrdersStore);
   private router = inject(Router);
+  private shippingFees = inject(ShippingFeesRepository);
 
   readonly methodLabels = DELIVERY_METHOD_LABELS;
   readonly cutoffHour = PAYMENT_CUTOFF_HOUR;
 
   readonly method = signal<DeliveryMethod>('motorizado');
+
+  /** Shipping cost per method, as configured in the API (free until it loads) */
+  readonly fees = signal<ShippingFees>(FREE_SHIPPING);
+  readonly shippingFee = computed(() => shippingFeeFor(this.method(), this.fees()));
+  /** What the QR will charge: items + shipping (the API recomputes it) */
+  readonly totalToPay = computed(() =>
+    totalWithShipping(this.cartStore.totalAmount(), this.shippingFee()),
+  );
+
+  ngOnInit(): void {
+    this.shippingFees.fees().subscribe({
+      next: fees => this.fees.set({ ...FREE_SHIPPING, ...fees }),
+      // If it fails, the order still shows the real total on the payment screen.
+      error: () => this.fees.set(FREE_SHIPPING),
+    });
+  }
   // Prefilled from the profile — saved data from a previous checkout (or its edit in Mi cuenta)
   readonly fullName = signal(this.authStore.currentUser()?.name ?? '');
   readonly phone = signal(this.authStore.currentUser()?.deliveryInfo?.phone ?? '');

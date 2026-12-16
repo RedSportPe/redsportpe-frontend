@@ -24,7 +24,7 @@
         <h2>Pago del pedido {{ order.code }}</h2>
         <button type="button" class="close" (click)="closeReview()">Cerrar</button>
       </header>
-      <p>Total del pedido: <strong>{{ order.total | currency:'PEN':'S/ ' }}</strong> · {{ order.shipping.fullName }}</p>
+      <p>Total del pedido: <strong>{{ order.total | currency:'PEN':'S/ ' }}</strong>@if (order.shippingCost) { (incluye envío {{ order.shippingCost | currency:'PEN':'S/ ' }})} · {{ order.shipping.fullName }}</p>
 
       @if (review(); as r) {
         <p class="review-status">{{ reviewLabels[r.status] }}</p>
