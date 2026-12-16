@@ -51,6 +51,9 @@ export class AdminOrdersPage implements OnInit {
    *  tiendas in its SKUs (each one sees its own lines in Pedidos Online). */
   storesLabel(order: Order): string {
     if (order.method === 'tienda') return order.storeCode ?? '—';
+    // Pedido web: la tienda que lo tomó; si nadie lo tomó aún, se dice.
+    if (order.dispatchStore) return `${order.dispatchStore} (lo tomó)`;
+    if (order.status === 'PAID') return 'Por tomar';
     return storesOfOrder(order).join(', ') || '—';
   }
 

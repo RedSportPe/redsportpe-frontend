@@ -149,7 +149,11 @@
 }
 
 .delivery {
-  grid-column: 1 / -1;
+  .incomplete {
+    color: var(--rs-red-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
 
   .delivery-data {
     list-style: none;
@@ -161,13 +165,6 @@
     margin-bottom: 0.8rem;
   }
 
-  .edit-form {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-  }
-
-  .edit-actions { grid-column: 1 / -1; }
 }
 
 // Edit forms shared by the profile (name) and delivery cards
@@ -254,6 +251,31 @@
   font-weight: 600;
 }
 
+.history {
+  grid-column: 1 / -1;
+
+  .orders-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
+  .orders-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    border: 1px solid var(--rs-border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    color: var(--rs-text);
+    transition: border-color 0.2s;
+
+    small { color: var(--rs-text-muted); }
+    &:hover { border-color: var(--rs-red); }
+  }
+}
+
+.delivery,
 .favorites,
 .history {
   .soon { color: var(--rs-text-muted); font-size: 0.9rem; }
@@ -308,4 +330,5 @@
   .account { padding: 1.2rem; }
 
   .account-grid { grid-template-columns: 1fr; }
+  .history .orders-links { grid-template-columns: 1fr; }
 }

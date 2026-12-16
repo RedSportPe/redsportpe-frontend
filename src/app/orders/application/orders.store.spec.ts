@@ -68,10 +68,8 @@ describe('OrdersStore', () => {
     let error: string | null = 'pendiente';
     store.placeOrder(
       [{ sku: 'RS-CJCN-H-M-NEG-T3', productId: 'p-1', name: 'Casaca', imageUrl: '', size: 'M', color: 'NEG', catalogPrice: 89.9, unitPrice: 84.9, quantity: 1, maxStock: 3 }],
-      'motorizado',
-      { fullName: 'Rosa', phone: '987654321', address: 'Av. Sol 1', district: 'Lince' },
       'rs-clave-12345678',
-      e => (error = e)
+      (e: string | null) => (error = e)
     );
     http.expectOne(`${API}/orders`).flush(orderResource({ id: 'o-9', code: 'RS-9' }));
 
@@ -86,10 +84,8 @@ describe('OrdersStore', () => {
     let error: string | null = null;
     store.placeOrder(
       [{ sku: 'X-1', productId: 'p', name: 'X', imageUrl: '', size: 'M', color: 'NEG', catalogPrice: 1, unitPrice: 1, quantity: 1, maxStock: 1 }],
-      'shalom',
-      { fullName: 'Rosa', phone: '987654321', agency: 'Lima' },
       'rs-clave-12345678',
-      e => (error = e)
+      (e: string | null) => (error = e)
     );
     http
       .expectOne(`${API}/orders`)

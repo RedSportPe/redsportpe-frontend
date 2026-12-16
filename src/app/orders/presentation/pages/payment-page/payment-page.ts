@@ -81,6 +81,22 @@ export class PaymentPage {
     });
   }
 
+  /** Copiar el número Yape (si el cliente paga desde otro celular). */
+  readonly copied = signal(false);
+
+  copyPhone(phone: string): void {
+    const done = () => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    };
+    navigator.clipboard?.writeText(phone).then(done, () => {});
+  }
+
+  /** 987654321 → 987 654 321 */
+  formatPhone(phone: string): string {
+    return phone.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+  }
+
   /** "Ya me confirmaron?" — asks the store's review again */
   checkReview(): void {
     this.loadReview();

@@ -1,0 +1,155 @@
+<section class="delivery-page">
+  <a routerLink="/cuenta" class="back">← Mi cuenta</a>
+  <h1>Datos de entrega</h1>
+  <p class="intro">Los usamos en cada compra. Puedes cambiarlos cuando quieras.</p>
+
+  @if (!store.isAuthenticated()) {
+    <p class="hint">Inicia sesión para guardar tus datos de entrega.</p>
+  } @else {
+    <form class="delivery-form" (submit)="save($event)" novalidate>
+      <fieldset>
+        <legend>Contacto</legend>
+        <div class="row">
+          <label class="field">
+            <span>Celular</span>
+            <input type="tel" inputmode="numeric" maxlength="9" autocomplete="tel-national"
+              placeholder="9 dígitos" [value]="phone()" (input)="text('phone', $event)" />
+          </label>
+          <label class="field">
+            <span>DNI</span>
+            <input type="text" inputmode="numeric" maxlength="8" placeholder="8 dígitos"
+              [value]="dni()" (input)="text('dni', $event)" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lugar de entrega</legend>
+        @if (locationsError(); as error) {
+          <p class="save-error" role="alert">{{ error }}</p>
+        }
+        <div class="row three">
+          <label class="field">
+            <span>Departamento</span>
+            <select [value]="department()" (change)="pickDepartment($event)">
+              <option value="">Elige</option>
+              @for (d of departments(); track d.code) {
+                <option [value]="d.code" [selected]="d.code === department()">{{ d.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Provincia</span>
+            <select [value]="province()" [disabled]="!department()" (change)="pickProvince($event)">
+              <option value="">Elige</option>
+              @for (p of provinces(); track p.code) {
+                <option [value]="p.code" [selected]="p.code === province()">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Distrito</span>
+            <select [value]="district()" [disabled]="!province()" (change)="pickDistrict($event)">
+              <option value="">Elige</option>
+              @for (x of districts(); track x.code) {
+                <option [value]="x.code" [selected]="x.code === district()">{{ x.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Dirección (calle y número){{ method() === 'shalom' ? ' · opcional' : '' }}</span>
+          <input type="text" maxlength="200" autocomplete="street-address" placeholder="Av. Larco 123, dpto. 401"
+            [value]="address()" (input)="text('address', $event)" />
+        </label>
+        <label class="field">
+          <span>Referencia · opcional</span>
+          <input type="text" maxlength="200" placeholder="Frente al parque, puerta verde"
+            [value]="reference()" (input)="text('reference', $event)" />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Modo de envío</legend>
+        <div class="methods" role="radiogroup" aria-label="Modo de envío">
+          <button type="button" class="method" role="radio"
+            [attr.aria-checked]="method() === 'motorizado'"
+            [class.active]="method() === 'motorizado'"
+            [class.blocked]="motorizadoBlocked()"
+            [disabled]="motorizadoBlocked()"
+            (click)="pickMethod('motorizado')">
+            <strong>🛵 Motorizado</strong>
+            <small>Hasta tu puerta · solo Lima Metropolitana</small>
+            @if (motorizadoBlocked()) {
+              <em class="no-coverage">Sin cobertura</em>
+            }
+          </button>
+          <button type="button" class="method" role="radio"
+            [attr.aria-checked]="method() === 'shalom'"
+            [class.active]="method() === 'shalom'"
+            (click)="pickMethod('shalom')">
+            <strong>📦 Agencia Shalom</strong>
+            <small>Recoges en la agencia · todo el Perú</small>
+          </button>
+        </div>
+        @if (motorizadoBlocked()) {
+          <p class="hint">{{ noCoverage }}</p>
+        }
+
+        @if (method() === 'shalom') {
+          <div class="agencies">
+            @if (!district()) {
+              <p class="hint">Elige tu distrito para ver las agencias.</p>
+            } @else if (lookupLoading()) {
+              <p class="hint">Buscando agencias...</p>
+            } @else if (agencies().length === 0) {
+              <p class="hint">No encontramos agencias Shalom cerca. Prueba con otro distrito.</p>
+            } @else {
+              @if (onlyExamples()) {
+                <p class="example-note">Agencias de ejemplo: la lista real se cargará pronto.</p>
+              }
+              @if (lookup()?.matchedBy === 'province' || lookup()?.matchedBy === 'department') {
+                <p class="hint">No hay agencia en tu distrito; estas son las más cercanas.</p>
+              }
+              @if (agencies().length === 1 && selectedAgency(); as only) {
+                <p class="auto-agency">Agencia asignada: <strong>{{ only.name }}</strong> · {{ only.address }}</p>
+              } @else {
+                <ul class="agency-list" role="radiogroup" aria-label="Agencias Shalom">
+                  @for (a of agencies(); track a.id) {
+                    <li>
+                      <button type="button" role="radio" [attr.aria-checked]="a.id === agencyId()"
+                        [class.active]="a.id === agencyId()" (click)="pickAgency(a.id)">
+                        <strong>{{ a.name }}</strong>
+                        @if (a.example) { <span class="badge">Ejemplo</span> }
+                        <small>{{ a.address }}{{ a.schedule ? ' · ' + a.schedule : '' }}</small>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <app-agency-map [agencies]="agencies()" [selectedId]="agencyId()" (selected)="pickAgency($event)" />
+            }
+          </div>
+        }
+      </fieldset>
+
+      @if (triedToSave() && problems().length > 0) {
+        <div class="problems" role="alert">
+          <p>Falta completar:</p>
+          <ul>
+            @for (p of problems(); track p) { <li>{{ p }}</li> }
+          </ul>
+        </div>
+      }
+      @if (saveError(); as error) {
+        <p class="save-error" role="alert">{{ error }}</p>
+      }
+      <div class="actions">
+        <button type="submit" class="save-btn" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : 'Guardar datos de entrega' }}
+        </button>
+        <a routerLink="/cuenta" class="cancel-btn">Cancelar</a>
+      </div>
+    </form>
+  }
+</section>
