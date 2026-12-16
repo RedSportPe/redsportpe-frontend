@@ -81,16 +81,18 @@
         </button>
       }
       @default {
-        <h2>{{ store.mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}</h2>
+        <h2>{{ title() }}</h2>
         <p class="subtitle">
           @if (store.mode() === 'login') {
             Bienvenido de vuelta a RedSport
+          } @else if (store.mode() === 'forgot') {
+            Escribe el correo de tu cuenta y te enviaremos un enlace para crear una nueva contraseña
           } @else {
             Únete y acumula Puntos RedSport: 1 punto por cada S/ 1 en compras
           }
         </p>
 
-        @if (google.enabled) {
+        @if (google.enabled && store.mode() !== 'forgot') {
           <!-- Google draws its official button here (see GoogleSignInService) -->
           <div #googleButton class="google-btn" [class.busy]="store.loading()"></div>
           <div class="divider"><span>o con tu correo</span></div>
@@ -121,16 +123,28 @@
             />
           </label>
 
-          <label class="field">
-            <span>Contraseña</span>
-            <input
-              type="password"
-              [placeholder]="store.mode() === 'register' ? 'Mínimo 8 caracteres' : 'Tu contraseña'"
-              [attr.autocomplete]="store.mode() === 'login' ? 'current-password' : 'new-password'"
-              [value]="password()"
-              (input)="onInput('password', $event)"
-            />
-          </label>
+          @if (store.mode() !== 'forgot') {
+            <label class="field">
+              <span>Contraseña</span>
+              <input
+                type="password"
+                [placeholder]="store.mode() === 'register' ? 'Mínimo 8 caracteres' : 'Tu contraseña'"
+                [attr.autocomplete]="store.mode() === 'login' ? 'current-password' : 'new-password'"
+                [value]="password()"
+                (input)="onInput('password', $event)"
+              />
+            </label>
+          }
+
+          @if (store.mode() === 'login') {
+            <button type="button" class="forgot-link" (click)="store.switchMode('forgot')">
+              ¿Olvidaste tu contraseña?
+            </button>
+          }
+
+          @if (store.notice(); as notice) {
+            <p class="notice">{{ notice }}</p>
+          }
 
           @if (store.error(); as error) {
             <p class="error">{{ error }}</p>
@@ -140,7 +154,7 @@
             @if (store.loading()) {
               Un momento...
             } @else {
-              {{ store.mode() === 'login' ? 'Iniciar sesión' : 'Registrarse' }}
+              {{ submitLabel() }}
             }
           </button>
         </form>
@@ -149,6 +163,9 @@
           @if (store.mode() === 'login') {
             ¿No tienes cuenta?
             <button type="button" (click)="store.switchMode('register')">Regístrate</button>
+          } @else if (store.mode() === 'forgot') {
+            ¿Ya la recordaste?
+            <button type="button" (click)="store.switchMode('login')">Inicia sesión</button>
           } @else {
             ¿Ya tienes cuenta?
             <button type="button" (click)="store.switchMode('login')">Inicia sesión</button>

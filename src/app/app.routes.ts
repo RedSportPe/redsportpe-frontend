@@ -133,6 +133,12 @@ export const routes: Routes = [
         loadChildren: () => import('./identity/identity.routes').then(m => m.IDENTITY_ROUTES),
       },
       {
+        // Link from the "Crea una nueva contraseña" email (?token=...)
+        path: 'restablecer-contrasena',
+        loadComponent: () =>
+          import('./identity/presentation/pages/reset-password-page/reset-password-page').then(m => m.ResetPasswordPage),
+      },
+      {
         // 404 inside the store: unknown URLs keep the navbar
         path: '**',
         loadComponent: () =>

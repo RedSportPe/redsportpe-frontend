@@ -14,7 +14,8 @@ import { User, panelHomeFor } from '../domain/user.model';
 import { isValidEmail, isValidPassword, MIN_PASSWORD_LENGTH } from '../domain/credentials-rules';
 import { DeliveryInfo } from '../domain/delivery-info.model';
 
-export type AuthMode = 'login' | 'register';
+/** 'forgot' = "¿Olvidaste tu contraseña?": ask for the email link */
+export type AuthMode = 'login' | 'register' | 'forgot';
 
 /** Inside the modal: email/password, then (if the account has it) Google Authenticator.
  *  'code' = type the 6 digits; 'setup' = admin scans her first QR;
@@ -34,6 +35,8 @@ export class AuthStore {
   private _mode = signal<AuthMode>('login');
   private _loading = signal(false);
   private _error = signal<string | null>(null);
+  /** Neutral confirmation shown in the modal (e.g. "te enviamos un enlace") */
+  private _notice = signal<string | null>(null);
 
   // Two-step sign-in (Google Authenticator)
   private _step = signal<AuthStep>('credentials');
@@ -51,6 +54,7 @@ export class AuthStore {
   readonly mode = this._mode.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
+  readonly notice = this._notice.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
   readonly step = this._step.asReadonly();
   readonly twoFactorEmail = this._twoFactorEmail.asReadonly();
@@ -76,6 +80,7 @@ export class AuthStore {
   openModal(mode: AuthMode): void {
     this._mode.set(mode);
     this._error.set(null);
+    this._notice.set(null);
     this.resetTwoFactorStep();
     this._modalOpen.set(true);
   }
@@ -94,6 +99,45 @@ export class AuthStore {
   switchMode(mode: AuthMode): void {
     this._mode.set(mode);
     this._error.set(null);
+    this._notice.set(null);
+  }
+
+  /** "¿Olvidaste tu contraseña?": the API emails a one-time link (30 min).
+   *  Same answer whether or not the account exists, so nobody can probe emails. */
+  requestPasswordReset(email: string): void {
+    if (!isValidEmail(email)) {
+      this._error.set('Ingresa un correo válido.');
+      return;
+    }
+    if (this._loading()) return;
+    this._loading.set(true);
+    this._error.set(null);
+    this._notice.set(null);
+    this.repository.forgotPassword(email).subscribe({
+      next: () => {
+        this._loading.set(false);
+        this._notice.set(
+          'Si hay una cuenta con ese correo, te llegó un enlace para crear una nueva contraseña. ' +
+            'Vence en 30 minutos. Revisa también la carpeta de spam.'
+        );
+      },
+      error: (err: Error) => {
+        this._loading.set(false);
+        this._error.set(err.message);
+      },
+    });
+  }
+
+  /** From the email link: set the new password (then the person signs in) */
+  resetPassword(token: string, password: string, onDone?: (error: string | null) => void): void {
+    if (!isValidPassword(password)) {
+      onDone?.(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    this.repository.resetPassword(token, password).subscribe({
+      next: () => onDone?.(null),
+      error: (err: Error) => onDone?.(err.message),
+    });
   }
 
   /** "Volver": start the sign-in again (the 6-digit step was opened by mistake) */

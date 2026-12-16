@@ -8,3 +8,8 @@ export function isValidEmail(email: string): boolean {
 export function isValidPassword(password: string): boolean {
   return password.length >= MIN_PASSWORD_LENGTH;
 }
+
+/** Business rule: the email link carries a 43-character token (same check as the API). */
+export function isWellFormedResetToken(token: string): boolean {
+  return /^[A-Za-z0-9_-]{43}$/.test(token);
+}
