@@ -176,6 +176,11 @@
       }
     </div>
 
-    <button type="button" class="logout" (click)="store.logout()">Cerrar sesión</button>
+    <div class="account-actions">
+      <button type="button" class="logout" (click)="store.logout()">Cerrar sesión</button>
+      @if (!staff()) {
+        <a routerLink="/cuenta/otros" class="more-options">Otros</a>
+      }
+    </div>
   }
 </section>

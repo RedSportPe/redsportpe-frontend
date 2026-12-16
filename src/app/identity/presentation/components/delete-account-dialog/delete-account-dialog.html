@@ -1,0 +1,91 @@
+<div class="backdrop" (click)="close()"></div>
+<div
+  class="dialog"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="delete-account-title"
+  aria-describedby="delete-account-text"
+>
+  <h2 id="delete-account-title">¿Deseas borrar tu cuenta?</h2>
+  <p id="delete-account-text" class="lead">Si la borras, esto es lo que pasa:</p>
+
+  <ul class="consequences">
+    @for (line of consequences; track line) {
+      <li>{{ line }}</li>
+    }
+  </ul>
+
+  @if (inProgress(); as notice) {
+    <p class="notice">{{ notice }}</p>
+  }
+
+  <p class="warning">Esto no se puede deshacer.</p>
+
+  @if (store.check(); as check) {
+    <form (submit)="$event.preventDefault(); submit()">
+      @if (check.confirmWith === 'password') {
+        <label class="field">
+          <span>Escribe tu contraseña para confirmar</span>
+          <input
+            type="password"
+            autocomplete="current-password"
+            maxlength="72"
+            [value]="password()"
+            (input)="onInput('password', $event)"
+          />
+        </label>
+      } @else {
+        <label class="field">
+          <span>Escribe {{ check.word }} para confirmar</span>
+          <input
+            type="text"
+            autocomplete="off"
+            maxlength="20"
+            [value]="confirmation()"
+            (input)="onInput('confirmation', $event)"
+          />
+        </label>
+      }
+
+      @if (check.twoFactor) {
+        <label class="field">
+          <span>Código de Google Authenticator (o un código de respaldo)</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="20"
+            [value]="code()"
+            (input)="onInput('code', $event)"
+          />
+        </label>
+      }
+
+      @if (store.error(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+
+      <div class="actions">
+        <button type="button" class="cancel-btn" #cancelButton [disabled]="store.busy()" (click)="close()">
+          Cancelar
+        </button>
+        <button type="submit" class="delete-btn" [disabled]="!canSubmit()">
+          {{ store.busy() ? 'Borrando…' : 'Sí, borrar mi cuenta' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (store.error(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
+      <div class="actions">
+        <button type="button" class="cancel-btn" #cancelButton (click)="close()">Cerrar</button>
+        <button type="button" class="retry-btn" (click)="store.load()">Reintentar</button>
+      </div>
+    } @else {
+      <p class="loading">Cargando…</p>
+      <div class="actions">
+        <button type="button" class="cancel-btn" #cancelButton (click)="close()">Cancelar</button>
+      </div>
+    }
+  }
+</div>
