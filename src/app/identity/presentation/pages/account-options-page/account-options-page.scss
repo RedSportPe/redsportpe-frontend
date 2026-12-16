@@ -1,0 +1,57 @@
+.options {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1.2rem 3rem;
+
+  h1 { margin: 0.6rem 0 1.4rem; }
+}
+
+.back {
+  color: var(--rs-text-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+
+  &:hover { color: var(--rs-red); }
+}
+
+.muted { color: var(--rs-text-muted); }
+
+.login-btn {
+  background: var(--rs-red);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+}
+
+.option-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.option {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  text-align: left;
+  background: var(--rs-surface);
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  color: var(--rs-text);
+  transition: border-color 0.2s;
+
+  &:hover { border-color: var(--rs-red); }
+}
+
+.option-title { font-weight: 600; font-size: 1rem; }
+.option-hint { color: var(--rs-text-muted); font-size: 0.85rem; }
+
+.option.danger .option-title { color: var(--rs-red); }
