@@ -147,3 +147,8 @@ form {
     &:hover { text-decoration: underline; }
   }
 }
+
+// Taller content (QR, backup codes) scrolls inside the modal on small phones
+.modal { max-height: calc(100vh - 2rem); overflow-y: auto; }
+
+.done { width: 100%; margin-top: 1rem; }

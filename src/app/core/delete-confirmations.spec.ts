@@ -1,4 +1,8 @@
-import { confirmDeletePromotion, confirmDeleteStore } from './delete-confirmations';
+import {
+  confirmDeletePromotion,
+  confirmDeleteStore,
+  confirmResetTwoFactor,
+} from './delete-confirmations';
 
 describe('confirmar antes de borrar', () => {
   it('names the tienda and says what happens to its caja', () => {
@@ -9,5 +13,11 @@ describe('confirmar antes de borrar', () => {
 
   it('names the product of the promotion', () => {
     expect(confirmDeletePromotion('Casaca Cortavientos')).toContain('"Casaca Cortavientos"');
+  });
+
+  it('names the admin whose two-step verification is reset', () => {
+    const text = confirmResetTwoFactor('Rosa');
+    expect(text).toContain('de Rosa?');
+    expect(text).toContain('QR nuevo');
   });
 });

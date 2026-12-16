@@ -5,6 +5,8 @@ export interface TeamMember {
   name: string;
   email: string;
   createdAt: string; // ISO date
+  /** Already scanned the QR with Google Authenticator (mandatory for admins) */
+  twoFactor: boolean;
 }
 
 /** Suggested domain for staff logins (the mailbox itself is created in hPanel). */
