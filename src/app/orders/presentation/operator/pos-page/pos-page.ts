@@ -15,7 +15,7 @@ import { montoEnLetras } from '../../../domain/amount-in-words';
 import { AuthStore } from '../../../../identity/application/auth.store';
 import { AgentsStore } from '../../../../identity/application/agents.store';
 import { ubigeoLine } from '../../../../identity/domain/commercial-agent.model';
-import { COMPANY } from '../../../../core/company-info';
+import { COMPANY, EXCHANGE_POLICY_LINE } from '../../../../core/company-info';
 import { exceedsDiscountCap, maxDiscountAllowed } from '../../../domain/discount-cap';
 
 /** The in-store register: the cashier scans SKUs, the ticket fills up, and the
@@ -37,6 +37,7 @@ export class PosPage implements OnInit {
   readonly colorLabel = colorLabel;
   readonly montoEnLetras = montoEnLetras;
   readonly company = COMPANY;
+  readonly exchangePolicyLine = EXCHANGE_POLICY_LINE;
 
   /** The tienda running this register — feeds the boleta header */
   readonly agent = computed(() =>
