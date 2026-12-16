@@ -80,9 +80,13 @@
             <span>{{ item.unitPrice * item.quantity | currency:'PEN':'S/ ' }}</span>
           </div>
         }
+        <div class="summary-item shipping">
+          <span>Envío</span>
+          <span>{{ shippingFee() > 0 ? (shippingFee() | currency:'PEN':'S/ ') : 'Gratis' }}</span>
+        </div>
         <div class="summary-row total">
           <span>Total a pagar</span>
-          <span>{{ cartStore.totalAmount() | currency:'PEN':'S/ ' }}</span>
+          <span>{{ totalToPay() | currency:'PEN':'S/ ' }}</span>
         </div>
         <p class="points-note">
           ⭐ Ganas Puntos RedSport cuando la tienda confirme tu pago.

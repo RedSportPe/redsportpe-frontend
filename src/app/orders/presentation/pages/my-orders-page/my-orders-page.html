@@ -89,6 +89,12 @@
               }
 
               <div class="detail-summary">
+                @if (order.shippingCost) {
+                  <div class="detail-row">
+                    <span>Envío</span>
+                    <span>{{ order.shippingCost | currency:'PEN':'S/ ' }}</span>
+                  </div>
+                }
                 <div class="detail-row">
                   <span>Total pagado</span>
                   <span class="detail-total">{{ order.total | currency:'PEN':'S/ ' }}</span>

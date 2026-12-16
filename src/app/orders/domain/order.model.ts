@@ -51,7 +51,9 @@ export interface Order {
   code: string;           // human-friendly, shown to the customer (RS-XXXX)
   userId: string;         // orders belong to an authenticated customer
   items: CartItem[];      // snapshot of the cart at checkout (SKU = Published Language)
-  total: number;          // soles, what the QR charges
+  total: number;          // soles, what the QR charges (items + shipping)
+  /** Web orders: shipping included in total (0 = free; absent on in-store sales) */
+  shippingCost?: number;
   method: DeliveryMethod;
   shipping: ShippingDetails;
   createdAt: string;      // ISO
