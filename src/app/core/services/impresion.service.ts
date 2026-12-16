@@ -3,7 +3,7 @@ import { Order } from '../../orders/domain/order.model';
 import { montoEnLetras } from '../../orders/domain/amount-in-words';
 import { AgentsStore } from '../../identity/application/agents.store';
 import { ubigeoLine } from '../../identity/domain/commercial-agent.model';
-import { COMPANY } from '../company-info';
+import { COMPANY, EXCHANGE_POLICY_LINE } from '../company-info';
 
 /** Talks to the local print bridge (ESC/POS over USB) running on
  *  http://localhost:3000. The bridge is a separate Node process — not
@@ -23,7 +23,10 @@ export class ImpresionService {
         nombreComercial: COMPANY.nombreComercial,
         razonSocial: COMPANY.razonSocial,
         ruc: COMPANY.ruc,
+        web: COMPANY.web,
       },
+      // Foot line about exchanges; the bridge prints it as is
+      pieCambios: EXCHANGE_POLICY_LINE,
       tienda: {
         codigo: order.storeCode,
         nombre: agent?.name,
