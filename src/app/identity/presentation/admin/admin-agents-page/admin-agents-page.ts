@@ -7,6 +7,7 @@ import { CommercialAgent } from '../../../domain/commercial-agent.model';
 import { messageFrom } from '../../../infrastructure/auth.repository';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 import { parseDiscountCap } from '../../../../orders/domain/discount-cap';
+import { confirmDeleteStore } from '../../../../core/delete-confirmations';
 
 /** "Agentes Comerciales": the admin's registry of physical stores, now backed
  *  by the real /api/stores backend. */
@@ -186,6 +187,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   /** Soft-delete the store */
   deleteStore(agent: CommercialAgent): void {
     if (this.saving()) return;
+    if (!confirm(confirmDeleteStore(agent.name, agent.storeCode))) return;
     this.saving.set(true);
     this.store.deleteStore(agent.id).subscribe({
       next: () => this.saving.set(false),
