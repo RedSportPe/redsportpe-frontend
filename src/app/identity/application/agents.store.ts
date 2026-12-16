@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { AgentsRepository } from '../infrastructure/agents.repository';
-import { CommercialAgent } from '../domain/commercial-agent.model';
+import { CommercialAgent, StoreDetailsInput } from '../domain/commercial-agent.model';
 
 /** Now backed by /api/stores. Loads on demand; commands hit the backend and
  *  refresh the local signal on success. */
@@ -37,14 +37,7 @@ export class AgentsStore {
   }
 
   /** Create a store + its operator in one backend call */
-  createStore(data: {
-    name: string;
-    address: string;
-    managerName: string;
-    district: string;
-    province: string;
-    department: string;
-    phone: string;
+  createStore(data: StoreDetailsInput & {
     operatorEmail: string;
     operatorPassword: string;
   }): Observable<CommercialAgent> {
@@ -56,15 +49,7 @@ export class AgentsStore {
   /** Change the store details (name, address, phone, ubigeo, manager) */
   updateStore(
     storeId: string,
-    data: {
-      name: string;
-      address: string;
-      managerName: string;
-      district: string;
-      province: string;
-      department: string;
-      phone: string;
-    }
+    data: StoreDetailsInput
   ): Observable<CommercialAgent> {
     return this.repo.update(storeId, data).pipe(tap(updated => this.replace(updated)));
   }

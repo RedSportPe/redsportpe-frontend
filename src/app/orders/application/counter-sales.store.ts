@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CartItem } from '../domain/cart-item.model';
 import { Order, PaymentMethod } from '../domain/order.model';
-import { CounterSalesRepository, CounterSaleRequest } from '../infrastructure/counter-sales.repository';
+import { CounterSalesRepository, CounterSaleRequest, StorePaymentQr } from '../infrastructure/counter-sales.repository';
 import { newIdempotencyKey } from '../domain/idempotency-key';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
 
@@ -107,6 +107,14 @@ export class CounterSalesStore {
     this.repository.receipt(orderId).subscribe({
       next: receipt => done(null, receipt.storeAddress),
       error: err => done(messageFrom(err, 'No se pudo leer la boleta.')),
+    });
+  }
+
+  /** The tienda's QR for customers paying with Yape/Plin at the counter */
+  paymentQr(done: Done<StorePaymentQr>): void {
+    this.repository.paymentQr().subscribe({
+      next: qr => done(null, qr),
+      error: err => done(messageFrom(err, 'No se pudo cargar el QR de la tienda.')),
     });
   }
 }

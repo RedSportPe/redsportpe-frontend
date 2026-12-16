@@ -312,8 +312,13 @@
           @if (mixedCashInput().trim() !== '') {
             <p class="change-line ok">Resto por QR/Yape: <strong>{{ mixedQrAmount() | currency:'PEN':'S/ ' }}</strong></p>
           }
-        } @else {
-          <p class="qr-note">📱 El cliente escanea el QR del mostrador; verificas el Yape/Plin y confirmas al instante.</p>
+        }
+
+        @if (showsQr()) {
+          <app-store-payment-qr
+            [qr]="paymentQr()"
+            [error]="paymentQrError()"
+            [amount]="posPayment() === 'mixto' ? mixedQrAmount() : finalTotal()" />
         }
 
         @if (posBlocked()) {

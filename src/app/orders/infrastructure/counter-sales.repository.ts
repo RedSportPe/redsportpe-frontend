@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Order, PaymentMethod } from '../domain/order.model';
 import { OrderResource, toOrder } from './orders.repository';
+import { mediaUrl } from '../../catalog/infrastructure/product.mapper';
 
 const API_URL = environment.apiUrl;
 
@@ -32,6 +33,12 @@ export interface CounterReceipt {
   printedAt: string;
   reprintCount: number;
   order: Order;
+}
+
+/** The tienda's own Yape/Plin QR for the register (null when not uploaded yet) */
+export interface StorePaymentQr {
+  imageUrl: string | null;
+  recipient: string | null;
 }
 
 interface ReceiptResource {
@@ -65,6 +72,13 @@ export class CounterSalesRepository {
     return this.http
       .post<OrderResource>(`${API_URL}/operator/sales/${id}/void`, { reason })
       .pipe(map(toOrder));
+  }
+
+  /** GET /api/operator/sales/payment-qr — the QR the admin uploaded for this tienda */
+  paymentQr(): Observable<StorePaymentQr> {
+    return this.http
+      .get<{ imageUrl: string | null; recipient: string | null }>(`${API_URL}/operator/sales/payment-qr`)
+      .pipe(map(r => ({ imageUrl: r.imageUrl ? mediaUrl(r.imageUrl) : null, recipient: r.recipient ?? null })));
   }
 
   /** GET /api/operator/sales/:id/receipt */
