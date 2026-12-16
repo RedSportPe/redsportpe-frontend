@@ -5,13 +5,25 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
+
 ### Añadido
+- Verificación en dos pasos con Google Authenticator: el login pide el código de 6 números (o uno de respaldo) cuando la cuenta la tiene. La administradora que aún no la activó escanea su QR al entrar y ve sus códigos de respaldo una sola vez. En Mi cuenta se activa, se crean códigos nuevos y se apaga (salvo administradoras).
+- "¿Olvidaste tu contraseña?" en el login manda un enlace por correo, y la página /restablecer-contrasena crea la nueva contraseña. El enlace vence en 30 minutos y sirve una sola vez.
 - Al iniciar sesión, la administradora entra directo a su panel y la caja de cada tienda directo a su caja.
-- Pantalla Equipo en el panel (/admin/equipo): lista de administradoras y alta de otra cuenta de administradora, por ejemplo con un correo @redsportperu.store.
+- Pantalla Equipo en el panel (/admin/equipo): lista de administradoras, quién activó la verificación en dos pasos, alta de otra cuenta de administradora (por ejemplo con un correo @redsportperu.store) y reinicio de su verificación.
 - En Mi cuenta se puede cambiar el nombre (clientes y administradoras) y la contraseña (cuentas con correo).
 - Los paneles de administradora y de caja tienen Mi cuenta y contraseña y Cerrar sesión al pie.
 - Agentes Comerciales muestra el correo de acceso de cada caja.
 - Mi cuenta tiene un botón "Otros" debajo de Cerrar sesión, con la opción "Borrar cuenta" (solo clientes). Antes de borrar, un aviso explica en palabras simples qué se pierde y pide la contraseña (o escribir BORRAR en cuentas de Google) y el código de dos pasos si está activo.
+- Pedidos Online en la caja: cada tienda ve los pedidos web pagados con prendas suyas (solo sus líneas y su parte del monto), y Pedidos de la administradora muestra qué tienda prepara cada pedido.
+- Filtros en Pedidos de la administradora: estado, canal, rango de fechas y búsqueda por código, boleta, cliente, celular o SKU.
+- Anular una venta de caja del mismo día con motivo obligatorio: queda tachada con su motivo, no suma en los totales y la administradora la ve como Anulada en caja.
+- Cierre de caja en Ventas: efectivo en caja, QR Yape/Plin, total y anuladas del filtro (el mixto suma cada parte donde va), con un botón Hoy.
+- Confirmación antes de eliminar una tienda o una promoción.
+- Inventario y Productos tienen chips Todos / Stock bajo / Agotados, Productos tiene búsqueda por nombre, categoría o SKU, y el stock bajo o agotado se marca en rojo.
 
 ### Cambiado
 - El botón Cerrar sesión de Mi cuenta ahora es rojo.
@@ -20,6 +32,8 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - El ejemplo de correo de la caja es tienda1@redsportperu.store.
 
 ### Corregido
+- El panel de cada tienda suma solo los pedidos web con prendas de esa tienda y solo el monto de sus líneas (antes sumaba todos los pedidos web).
+- La boleta dice "consulta en tienda o en redsportperu.store" en vez de redsport.pe/cambios, una página que no existe. Para la boleta impresa, la PC de caja debe usar el print-bridge/serve_escpos.js nuevo.
 - Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
 
@@ -62,5 +76,6 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.2.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.2.0
 [1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0
