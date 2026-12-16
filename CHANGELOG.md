@@ -23,6 +23,13 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
 
+## [1.1.1] - 2026-12-16
+
+La tienda deja de vender por la web hasta que el pago con QR esté listo.
+
+### Cambiado
+- Sin botón de carrito ni panel lateral. "Agregar al carrito" y cualquier dirección de /carrito (checkout y pago incluidos) muestran la tarjeta "En proceso · Aún en construcción". Crear cuenta, favoritos y Mi cuenta siguen igual. Se vuelve a abrir con `onlineSalesOpen: true` en `src/environments`.
+
 ## [1.1.0] - 2026-12-15
 
 Nuevo diseño de la tienda, más deportivo, con los colores de la marca y botón de apariencia clara u oscura.
@@ -62,5 +69,6 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.1.1]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.1
 [1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0
