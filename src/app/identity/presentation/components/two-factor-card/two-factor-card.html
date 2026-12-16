@@ -1,0 +1,106 @@
+<article class="card">
+  <h2>Verificación en dos pasos</h2>
+
+  @if (store.recoveryCodes().length > 0) {
+    <app-recovery-codes-list [codes]="store.recoveryCodes()" />
+    <button type="button" class="save-btn" (click)="store.dismissRecoveryCodes()">
+      Ya los guardé
+    </button>
+  } @else if (store.setup(); as setup) {
+    <app-two-factor-qr [setup]="setup" />
+    <label class="field">
+      <span>Código de 6 números</span>
+      <input
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="123456"
+        maxlength="7"
+        [value]="code()"
+        (input)="onInput('code', $event)"
+      />
+    </label>
+    @if (store.error(); as error) {
+      <p class="save-error">{{ error }}</p>
+    }
+    <div class="edit-actions">
+      <button type="button" class="save-btn" [disabled]="store.busy()" (click)="activate()">
+        {{ store.busy() ? 'Activando...' : 'Activar' }}
+      </button>
+      <button type="button" class="cancel-btn" (click)="store.cancelSetup()">Cancelar</button>
+    </div>
+  } @else if (store.status(); as status) {
+    @if (status.enabled) {
+      <p class="soon">
+        Activa desde {{ status.enabledAt | date: 'dd/MM/yyyy' }}. Al entrar te pedimos el código de
+        Google Authenticator.
+        @if (status.required) {
+          Es obligatoria para las cuentas de administración.
+        }
+      </p>
+      <p class="soon">Te quedan {{ status.recoveryCodesLeft }} códigos de respaldo.</p>
+
+      @if (action() !== 'none') {
+        <div class="edit-form">
+          @if (action() === 'disable') {
+            <label class="field">
+              <span>Tu contraseña</span>
+              <input
+                type="password"
+                autocomplete="current-password"
+                [value]="password()"
+                (input)="onInput('password', $event)"
+              />
+            </label>
+          }
+          <label class="field">
+            <span>Código de Google Authenticator (o uno de respaldo)</span>
+            <input
+              type="text"
+              autocomplete="one-time-code"
+              placeholder="123456"
+              maxlength="9"
+              [value]="code()"
+              (input)="onInput('code', $event)"
+            />
+          </label>
+          @if (store.error(); as error) {
+            <p class="save-error">{{ error }}</p>
+          }
+          <div class="edit-actions">
+            <button type="button" class="save-btn" [disabled]="store.busy()" (click)="confirm()">
+              {{ action() === 'disable' ? 'Apagar' : 'Crear códigos nuevos' }}
+            </button>
+            <button type="button" class="cancel-btn" (click)="open('none')">Cancelar</button>
+          </div>
+        </div>
+      } @else {
+        <button type="button" class="edit-link" (click)="open('new-codes')">
+          Crear códigos de respaldo nuevos
+        </button>
+        @if (!status.required) {
+          <button type="button" class="edit-link" (click)="open('disable')">Apagar</button>
+        }
+      }
+    } @else {
+      <p class="soon">
+        @if (turnedOff()) {
+          Listo, la apagaste. Ahora entras solo con tu contraseña.
+        } @else {
+          Protege tu cuenta: además de tu contraseña, al entrar te pediremos un código de Google
+          Authenticator en tu celular.
+        }
+      </p>
+      @if (store.error(); as error) {
+        <p class="save-error">{{ error }}</p>
+      }
+      <button type="button" class="edit-link" [disabled]="store.busy()" (click)="startSetup()">
+        Activar
+      </button>
+    }
+  } @else if (store.error(); as error) {
+    <p class="save-error">{{ error }}</p>
+  } @else {
+    <p class="soon">Cargando...</p>
+  }
+</article>

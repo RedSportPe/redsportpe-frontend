@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../application/auth.store';
 import { CatalogStore } from '../../../../catalog/application/catalog.store';
 import { isStaff } from '../../../domain/user.model';
+import { TwoFactorCard } from '../../components/two-factor-card/two-factor-card';
 
 @Component({
   selector: 'app-account-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, TwoFactorCard],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
 })

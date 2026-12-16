@@ -22,11 +22,13 @@ export class TeamRepository {
 
   /** GET /api/users/admins */
   getAdmins(): Observable<TeamMember[]> {
-    return this.http.get<TeamMember[]>(`${API_URL}/users/admins`).pipe(
-      catchError((error: HttpErrorResponse) =>
-        throwError(() => new Error(messageFrom(error, 'No pudimos cargar el equipo.')))
-      )
-    );
+    return this.http
+      .get<TeamMember[]>(`${API_URL}/users/admins`)
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos cargar el equipo.'))),
+        ),
+      );
   }
 
   /** POST /api/users with role 'admin' */
@@ -39,16 +41,34 @@ export class TeamRepository {
         role: 'admin',
       })
       .pipe(
-        map(r => ({ id: r.id, name: r.name, email: r.email, createdAt: new Date().toISOString() })),
+        map((r) => ({
+          id: r.id,
+          name: r.name,
+          email: r.email,
+          createdAt: new Date().toISOString(),
+          twoFactor: false,
+        })),
         catchError((error: HttpErrorResponse) =>
-          throwError(() =>
-            new Error(
-              error.status === 409
-                ? 'Ya existe una cuenta con ese correo.'
-                : messageFrom(error, 'No pudimos crear la cuenta.')
-            )
-          )
-        )
+          throwError(
+            () =>
+              new Error(
+                error.status === 409
+                  ? 'Ya existe una cuenta con ese correo.'
+                  : messageFrom(error, 'No pudimos crear la cuenta.'),
+              ),
+          ),
+        ),
+      );
+  }
+
+  /** DELETE /api/users/:id/two-factor (204): she lost her phone and backup codes */
+  resetTwoFactor(id: string): Observable<void> {
+    return this.http
+      .delete<void>(`${API_URL}/users/${id}/two-factor`)
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          throwError(() => new Error(messageFrom(error, 'No pudimos reiniciar la verificación.'))),
+        ),
       );
   }
 }

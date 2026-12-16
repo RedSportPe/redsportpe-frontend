@@ -1,9 +1,12 @@
 import { Component, ElementRef, inject, signal, effect, viewChild } from '@angular/core';
 import { AuthStore } from '../../../application/auth.store';
 import { GoogleSignInService } from '../../../infrastructure/google-sign-in.service';
+import { TwoFactorQr } from '../two-factor-parts/two-factor-qr';
+import { RecoveryCodesList } from '../two-factor-parts/recovery-codes-list';
 
 @Component({
   selector: 'app-auth-modal',
+  imports: [TwoFactorQr, RecoveryCodesList],
   templateUrl: './auth-modal.html',
   styleUrl: './auth-modal.scss',
   host: {
@@ -20,6 +23,11 @@ export class AuthModal {
   readonly name = signal('');
   readonly email = signal('');
   readonly password = signal('');
+  /** Google Authenticator code (or a backup code) */
+  readonly code = signal('');
+
+  /** Focus the code box as soon as the second step shows */
+  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
 
   constructor() {
     // Fresh form every time the modal opens
@@ -31,12 +39,20 @@ export class AuthModal {
       }
     });
 
+    // Each new step starts with an empty code box
+    effect(() => {
+      this.store.step();
+      this.code.set('');
+    });
+
+    effect(() => this.codeInput()?.nativeElement.focus());
+
     // Draw the Google button each time the modal (and its container) appears
     effect(() => {
       const container = this.googleButton()?.nativeElement;
       if (!container || !this.google.enabled) return;
       this.google
-        .renderButton(container, credential => this.store.loginWithGoogle(credential))
+        .renderButton(container, (credential) => this.store.loginWithGoogle(credential))
         .catch((err: Error) => this.store.showError(err.message));
     });
   }
@@ -52,5 +68,19 @@ export class AuthModal {
     } else {
       this.store.register(this.name(), this.email(), this.password());
     }
+  }
+
+  onCodeInput(event: Event): void {
+    this.code.set((event.target as HTMLInputElement).value);
+  }
+
+  onCode(event: Event): void {
+    event.preventDefault();
+    this.store.verifyTwoFactor(this.code());
+  }
+
+  onActivate(event: Event): void {
+    event.preventDefault();
+    this.store.activateTwoFactor(this.code());
   }
 }

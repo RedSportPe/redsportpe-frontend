@@ -3,8 +3,13 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TeamStore } from '../../../application/team.store';
 import { AuthStore } from '../../../application/auth.store';
-import { isValidEmail, isValidPassword, MIN_PASSWORD_LENGTH } from '../../../domain/credentials-rules';
-import { STAFF_EMAIL_DOMAIN } from '../../../domain/team-member.model';
+import {
+  isValidEmail,
+  isValidPassword,
+  MIN_PASSWORD_LENGTH,
+} from '../../../domain/credentials-rules';
+import { STAFF_EMAIL_DOMAIN, TeamMember } from '../../../domain/team-member.model';
+import { confirmResetTwoFactor } from '../../../../core/delete-confirmations';
 
 /** "Equipo": the admin creates other admin accounts (e.g. admin@redsportperu.store).
  *  Store cashier logins are created with each tienda in Agentes Comerciales. */
@@ -33,7 +38,7 @@ export class AdminTeamPage implements OnInit {
       this.name().trim() !== '' &&
       isValidEmail(this.email()) &&
       isValidPassword(this.password()) &&
-      !this.saving()
+      !this.saving(),
   );
 
   /** A gentle hint, not a rule: any email works as a login */
@@ -59,7 +64,7 @@ export class AdminTeamPage implements OnInit {
     this.store
       .createAdmin({ name: this.name(), email: this.email(), password: this.password() })
       .subscribe({
-        next: member => {
+        next: (member) => {
           this.saving.set(false);
           this.created.set(member.email);
           this.clearForm();
@@ -76,5 +81,28 @@ export class AdminTeamPage implements OnInit {
     this.email.set('');
     this.password.set('');
     this.formError.set(null);
+  }
+
+  // ── Two-step verification (Google Authenticator) ──
+  readonly resettingId = signal<string | null>(null);
+  readonly resetMessage = signal<string | null>(null);
+
+  /** She lost her phone and backup codes: next sign-in shows a new QR */
+  resetTwoFactor(member: TeamMember): void {
+    if (this.resettingId() || !window.confirm(confirmResetTwoFactor(member.name))) return;
+    this.resettingId.set(member.id);
+    this.resetMessage.set(null);
+    this.store.resetTwoFactor(member.id).subscribe({
+      next: () => {
+        this.resettingId.set(null);
+        this.resetMessage.set(
+          `Listo. ${member.name} escaneará un QR nuevo la próxima vez que entre.`,
+        );
+      },
+      error: (err: Error) => {
+        this.resettingId.set(null);
+        this.resetMessage.set(err.message);
+      },
+    });
   }
 }

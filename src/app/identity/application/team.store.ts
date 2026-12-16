@@ -20,7 +20,7 @@ export class TeamStore {
     this._loading.set(true);
     this._error.set(null);
     this.repo.getAdmins().subscribe({
-      next: admins => {
+      next: (admins) => {
         this._admins.set(admins);
         this._loading.set(false);
       },
@@ -32,8 +32,21 @@ export class TeamStore {
   }
 
   createAdmin(data: { name: string; email: string; password: string }): Observable<TeamMember> {
-    return this.repo.createAdmin(data).pipe(
-      tap(member => this._admins.update(list => [...list, member]))
-    );
+    return this.repo
+      .createAdmin(data)
+      .pipe(tap((member) => this._admins.update((list) => [...list, member])));
+  }
+
+  /** Next sign-in she scans a new QR (admins can't skip it) */
+  resetTwoFactor(id: string): Observable<void> {
+    return this.repo
+      .resetTwoFactor(id)
+      .pipe(
+        tap(() =>
+          this._admins.update((list) =>
+            list.map((m) => (m.id === id ? { ...m, twoFactor: false } : m)),
+          ),
+        ),
+      );
   }
 }

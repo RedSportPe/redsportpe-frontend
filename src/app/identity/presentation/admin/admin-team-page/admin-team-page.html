@@ -12,24 +12,39 @@
   <article class="create-card">
     <h2>Nueva administradora</h2>
     <p class="subtitle">
-      El correo es su usuario para entrar. Si quieres que también reciba mensajes,
-      crea el buzón con el mismo correo en hPanel → Correos.
+      El correo es su usuario para entrar. Si quieres que también reciba mensajes, crea el buzón con
+      el mismo correo en hPanel → Correos.
     </p>
 
     <div class="create-grid">
       <label class="field">
         <span>Nombre</span>
-        <input type="text" placeholder="Nombre y apellido" [value]="name()" (input)="onInput('name', $event)" />
+        <input
+          type="text"
+          placeholder="Nombre y apellido"
+          [value]="name()"
+          (input)="onInput('name', $event)"
+        />
       </label>
 
       <label class="field">
         <span>Correo</span>
-        <input type="email" [placeholder]="'admin@' + domain" [value]="email()" (input)="onInput('email', $event)" />
+        <input
+          type="email"
+          [placeholder]="'admin@' + domain"
+          [value]="email()"
+          (input)="onInput('email', $event)"
+        />
       </label>
 
       <label class="field">
         <span>Contraseña (mínimo {{ minLength }} caracteres)</span>
-        <input type="password" placeholder="••••••••" [value]="password()" (input)="onInput('password', $event)" />
+        <input
+          type="password"
+          placeholder="••••••••"
+          [value]="password()"
+          (input)="onInput('password', $event)"
+        />
       </label>
     </div>
 
@@ -57,6 +72,9 @@
   @if (store.error(); as error) {
     <p class="account-error">⚠️ {{ error }}</p>
   }
+  @if (resetMessage(); as message) {
+    <p class="form-warn">{{ message }}</p>
+  }
 
   <div class="table-wrap">
     <table>
@@ -65,6 +83,7 @@
           <th>Nombre</th>
           <th>Correo</th>
           <th>Desde</th>
+          <th>Google Authenticator</th>
         </tr>
       </thead>
       <tbody>
@@ -77,7 +96,24 @@
               }
             </td>
             <td class="email">{{ member.email }}</td>
-            <td>{{ member.createdAt | date:'dd/MM/yyyy' }}</td>
+            <td>{{ member.createdAt | date: 'dd/MM/yyyy' }}</td>
+            <td class="actions">
+              @if (member.twoFactor) {
+                Activa
+                @if (member.id !== auth.currentUser()?.id) {
+                  <button
+                    type="button"
+                    class="delete-btn"
+                    [disabled]="resettingId() === member.id"
+                    (click)="resetTwoFactor(member)"
+                  >
+                    {{ resettingId() === member.id ? 'Reiniciando…' : 'Reiniciar' }}
+                  </button>
+                }
+              } @else {
+                <span class="missing">Pendiente: la activa al entrar</span>
+              }
+            </td>
           </tr>
         }
       </tbody>
