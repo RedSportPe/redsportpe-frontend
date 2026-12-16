@@ -166,3 +166,8 @@ form {
   border-left: 3px solid var(--rs-red);
   padding-left: 0.6rem;
 }
+
+// Taller content (QR, backup codes) scrolls inside the modal on small phones
+.modal { max-height: calc(100vh - 2rem); overflow-y: auto; }
+
+.done { width: 100%; margin-top: 1rem; }
