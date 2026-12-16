@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CartItem } from '../domain/cart-item.model';
 import { Order, PaymentMethod } from '../domain/order.model';
-import { CounterSalesRepository, CounterSaleRequest, OperatorStore } from '../infrastructure/counter-sales.repository';
+import { CounterSalesRepository, CounterSaleRequest } from '../infrastructure/counter-sales.repository';
 import { newIdempotencyKey } from '../domain/idempotency-key';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
 
@@ -55,18 +55,6 @@ export class CounterSalesStore {
   readonly sales = this._sales.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
-
-  private _operatorStore = signal<OperatorStore | null>(null);
-  /** This caja's tienda and its regateo cap (null until read) */
-  readonly operatorStore = this._operatorStore.asReadonly();
-
-  /** Reads the tienda's regateo cap; if it fails the API still enforces the cap */
-  loadStore(): void {
-    this.repository.myStore().subscribe({
-      next: store => this._operatorStore.set(store),
-      error: () => this._operatorStore.set(null),
-    });
-  }
 
   load(): void {
     this._loading.set(true);

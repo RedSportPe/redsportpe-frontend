@@ -20,7 +20,6 @@ interface StoreResponse {
   phone: string;
   active: boolean;
   operatorEmail?: string | null;
-  maxDiscountPercent?: number | null;
 }
 
 /** Talks to /api/stores. Maps backend StoreResource ↔ frontend CommercialAgent. */
@@ -46,7 +45,6 @@ export class AgentsRepository {
     phone: string;
     operatorEmail: string;
     operatorPassword: string;
-    maxDiscountPercent: number | null;
   }): Observable<CommercialAgent> {
     return this.http
       .post<StoreResponse>(`${API_URL}/stores`, data)
@@ -64,7 +62,6 @@ export class AgentsRepository {
       province: string;
       department: string;
       phone: string;
-      maxDiscountPercent: number | null;
     }
   ): Observable<CommercialAgent> {
     return this.http
@@ -100,7 +97,6 @@ export class AgentsRepository {
       phone: r.phone || undefined,
       boletaSerie: r.boletaSeries,
       operatorEmail: r.operatorEmail ?? undefined,
-      maxDiscountPercent: r.maxDiscountPercent ?? null,
     };
   }
 }

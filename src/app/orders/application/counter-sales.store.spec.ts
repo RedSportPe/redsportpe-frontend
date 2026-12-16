@@ -153,10 +153,4 @@ describe('CounterSalesStore', () => {
       .flush({ status: 400, detail: 'Solo se puede anular una venta del día' }, { status: 400, statusText: 'Bad Request' });
     expect(error).toBe('Solo se puede anular una venta del día');
   });
-
-  it('reads the tienda regateo cap of this caja', () => {
-    store.loadStore();
-    http.expectOne(`${API}/operator/store`).flush({ code: 'T1', name: 'Tienda 1', maxDiscountPercent: 10 });
-    expect(store.operatorStore()?.maxDiscountPercent).toBe(10);
-  });
 });
