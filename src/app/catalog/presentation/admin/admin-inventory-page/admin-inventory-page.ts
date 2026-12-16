@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CatalogStore } from '../../../application/catalog.store';
 import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
+import { STOCK_FILTER_LABELS, StockFilter, isLowStock, matchesStockFilter } from '../../../domain/stock-filter';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 import { AdminCatalogRepository, StockLevel } from '../../../infrastructure/admin-catalog.repository';
 import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
@@ -37,6 +38,10 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
   readonly sizeLabel = sizeLabel;
 
   readonly search = signal('');
+  /** Todos / Stock bajo / Agotados, on the stock saved in the API */
+  readonly stockFilter = signal<StockFilter>('todos');
+  readonly stockFilters = Object.keys(STOCK_FILTER_LABELS) as StockFilter[];
+  readonly stockFilterLabels = STOCK_FILTER_LABELS;
 
   /** Blocked-exit feedback: the page shakes and Guardar/Descartar pulse */
   readonly blocked = signal(false);
@@ -71,7 +76,7 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
   readonly pendingCount = computed(() => this._pending().size);
 
   /** Inventory operates on VARIANTS (SKU is the Published Language), not products */
-  readonly rows = computed<StockRow[]>(() => {
+  private storeRows = computed<StockRow[]>(() => {
     const query = this.search().trim().toLowerCase();
     const pending = this._pending();
     return this.store.allProducts()
@@ -102,10 +107,21 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
       );
   });
 
-  readonly outOfStockCount = computed(() => this.rows().filter(r => r.originalStock === 0).length);
-  readonly lowStockCount = computed(() =>
-    this.rows().filter(r => r.originalStock > 0 && r.originalStock <= 5).length
+  /** What the table shows: the tienda's rows narrowed by the stock filter */
+  readonly rows = computed<StockRow[]>(() =>
+    this.storeRows().filter(row => matchesStockFilter(row.originalStock, this.stockFilter()))
   );
+
+  readonly outOfStockCount = computed(() => this.storeRows().filter(r => r.originalStock === 0).length);
+  readonly lowStockCount = computed(() => this.storeRows().filter(r => isLowStock(r.originalStock)).length);
+
+  filterCount(filter: StockFilter): number {
+    return this.storeRows().filter(r => matchesStockFilter(r.originalStock, filter)).length;
+  }
+
+  selectStockFilter(filter: StockFilter): void {
+    this.stockFilter.set(filter);
+  }
 
   ngOnInit(): void {
     this.store.loadAdminCatalog();

@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CatalogStore } from '../../../application/catalog.store';
 import { totalStock } from '../../../domain/product-badges';
 import { Product } from '../../../domain/product.model';
+import { STOCK_FILTER_LABELS, StockFilter, filterProducts, isLowStock } from '../../../domain/stock-filter';
 
 @Component({
   selector: 'app-admin-products-page',
@@ -17,6 +18,24 @@ export class AdminProductsPage implements OnInit {
   readonly totalStock = totalStock;
   readonly deleteError = signal<string | null>(null);
   readonly busyId = signal<string | null>(null);
+  readonly isLowStock = isLowStock;
+
+  // Search (name, category, SKU) + stock filter on the product's total stock
+  readonly query = signal('');
+  readonly stockFilter = signal<StockFilter>('todos');
+  readonly stockFilters = Object.keys(STOCK_FILTER_LABELS) as StockFilter[];
+  readonly stockFilterLabels = STOCK_FILTER_LABELS;
+  readonly products = computed(() =>
+    filterProducts(this.store.allProducts(), this.query(), this.stockFilter())
+  );
+
+  filterCount(filter: StockFilter): number {
+    return filterProducts(this.store.allProducts(), this.query(), filter).length;
+  }
+
+  onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
 
   ngOnInit(): void {
     this.store.loadAdminCatalog();
