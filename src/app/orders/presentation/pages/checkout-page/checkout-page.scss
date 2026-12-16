@@ -219,3 +219,31 @@
 
   .summary { position: static; }
 }
+
+.delivery-summary,
+.delivery-missing {
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  margin-bottom: 1rem;
+}
+
+.delivery-method { font-weight: 700; }
+
+.delivery-missing {
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.change-link {
+  color: var(--rs-red);
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-top: 0.3rem;
+
+  &:hover { text-decoration: underline; }
+}

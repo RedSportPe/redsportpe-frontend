@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { placeOf } from '../../../../identity/domain/delivery-info.model';
 import { Router, RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CartStore } from '../../../application/cart.store';
@@ -26,7 +27,10 @@ export class CheckoutPage implements OnInit {
   readonly methodLabels = DELIVERY_METHOD_LABELS;
   readonly cutoffHour = PAYMENT_CUTOFF_HOUR;
 
-  readonly method = signal<DeliveryMethod>('motorizado');
+  /** El modo de envío es el de Mi cuenta (motorizado si aún no hay datos). */
+  readonly method = computed<DeliveryMethod>(
+    () => this.authStore.currentUser()?.deliveryInfo?.method ?? 'motorizado',
+  );
 
   /** Shipping cost per method, as configured in the API (free until it loads) */
   readonly fees = signal<ShippingFees>(FREE_SHIPPING);
@@ -43,12 +47,13 @@ export class CheckoutPage implements OnInit {
       error: () => this.fees.set(FREE_SHIPPING),
     });
   }
-  // Prefilled from the profile — saved data from a previous checkout (or its edit in Mi cuenta)
-  readonly fullName = signal(this.authStore.currentUser()?.name ?? '');
-  readonly phone = signal(this.authStore.currentUser()?.deliveryInfo?.phone ?? '');
-  readonly address = signal(this.authStore.currentUser()?.deliveryInfo?.address ?? '');
-  readonly district = signal(this.authStore.currentUser()?.deliveryInfo?.district ?? '');
-  readonly agency = signal(this.authStore.currentUser()?.deliveryInfo?.agency ?? '');
+  /** Datos de entrega guardados en Mi cuenta: el pedido sale con ellos. */
+  readonly delivery = computed(() => this.authStore.currentUser()?.deliveryInfo ?? null);
+  readonly deliveryReady = computed(() => {
+    const d = this.delivery();
+    return !!d && d.complete && (d.method === 'motorizado' || d.method === 'shalom');
+  });
+  readonly place = placeOf;
 
   /** Delivery estimate shown BEFORE paying, driven by the 3pm cutoff rule */
   readonly deliveryEstimate = computed(() => {
@@ -70,22 +75,9 @@ export class CheckoutPage implements OnInit {
       : `Ya pasaron las 3:00 pm: pagando ahora, dejamos tu pedido en Shalom mañana ${fmt(1)}. Luego sigues su viaje desde "Mis pedidos".`;
   });
 
-  readonly canPlaceOrder = computed(() => {
-    if (this.cartStore.isEmpty() || !this.authStore.isAuthenticated()) return false;
-    if (!this.fullName().trim() || this.phone().trim().length < 9) return false;
-    if (this.method() === 'motorizado') {
-      return !!this.address().trim() && !!this.district().trim();
-    }
-    return !!this.agency().trim();
-  });
-
-  onInput(field: 'fullName' | 'phone' | 'address' | 'district' | 'agency', event: Event): void {
-    this[field].set((event.target as HTMLInputElement).value);
-  }
-
-  selectMethod(method: DeliveryMethod): void {
-    this.method.set(method);
-  }
+  readonly canPlaceOrder = computed(
+    () => !this.cartStore.isEmpty() && this.authStore.isAuthenticated() && this.deliveryReady(),
+  );
 
   /** True while the API creates the order (the button can't be pressed twice) */
   readonly placing = signal(false);
@@ -97,19 +89,8 @@ export class CheckoutPage implements OnInit {
 
   placeOrder(): void {
     if (!this.canPlaceOrder() || this.placing()) return;
-    const shipping = {
-      fullName: this.fullName().trim(),
-      phone: this.phone().trim(),
-      address: this.method() === 'motorizado' ? this.address().trim() : undefined,
-      district: this.method() === 'motorizado' ? this.district().trim() : undefined,
-      agency: this.method() === 'shalom' ? this.agency().trim() : undefined,
-    };
     const items = this.cartStore.items();
-    const fingerprint = JSON.stringify([
-      this.method(),
-      shipping,
-      items.map(i => [i.sku, i.quantity]),
-    ]);
+    const fingerprint = JSON.stringify(items.map(i => [i.sku, i.quantity]));
     if (fingerprint !== this.keyFor) {
       this.idempotencyKey = newIdempotencyKey();
       this.keyFor = fingerprint;
@@ -117,24 +98,14 @@ export class CheckoutPage implements OnInit {
 
     this.placing.set(true);
     this.error.set(null);
-    this.ordersStore.placeOrder(items, this.method(), shipping, this.idempotencyKey, (error, order) => {
+    this.ordersStore.placeOrder(items, this.idempotencyKey, (error, order) => {
       this.placing.set(false);
       if (error || !order) {
         this.error.set(error ?? 'No se pudo crear el pedido.');
         return;
-      }
-      // First checkout: the delivery data sticks to the profile (visible in Mi cuenta)
-      if (!this.authStore.currentUser()?.deliveryInfo) {
-        this.authStore.saveDeliveryInfo({
-          phone: shipping.phone,
-          address: shipping.address,
-          district: shipping.district,
-          agency: shipping.agency,
-        });
       }
       this.cartStore.clearCart();
       this.router.navigate(['/carrito/pago', order.id]);
     });
   }
 }
-

@@ -8,26 +8,46 @@ import { StoreOnlineOrder } from '../domain/store-online-order.model';
 const API_URL = environment.apiUrl;
 
 interface StoreOnlineOrderResource extends Omit<StoreOnlineOrder, 'shipping' | 'items'> {
-  shipping: { fullName: string; phone: string | null; address: string | null; district: string | null; agency: string | null };
+  shipping: {
+    fullName: string;
+    phone: string | null;
+    doc?: string | null;
+    address: string | null;
+    district: string | null;
+    province?: string | null;
+    department?: string | null;
+    reference?: string | null;
+    agency: string | null;
+  };
   items: { sku: string; productName: string; imageUrl: string | null; quantity: number; unitPrice: number }[];
 }
 
 export function toStoreOnlineOrder(r: StoreOnlineOrderResource): StoreOnlineOrder {
+  const s = r.shipping;
   return {
     ...r,
+    takenByMyStore: r.takenByMyStore === true,
+    dispatchStore: r.dispatchStore ?? null,
+    dispatchTakenAt: r.dispatchTakenAt ?? null,
+    dispatchTakenBy: r.dispatchTakenBy ?? null,
+    canTake: r.canTake === true,
+    missing: r.missing ?? [],
     shipping: {
-      fullName: r.shipping.fullName,
-      phone: r.shipping.phone ?? '',
-      address: r.shipping.address ?? undefined,
-      district: r.shipping.district ?? undefined,
-      agency: r.shipping.agency ?? undefined,
+      fullName: s.fullName,
+      phone: s.phone ?? '',
+      doc: s.doc ?? undefined,
+      address: s.address ?? undefined,
+      district: s.district ?? undefined,
+      province: s.province ?? undefined,
+      department: s.department ?? undefined,
+      reference: s.reference ?? undefined,
+      agency: s.agency ?? undefined,
     },
     items: r.items.map(i => ({ ...i, imageUrl: mediaUrl(i.imageUrl) })),
   };
 }
 
-/** GET /api/operator/online-orders — paid, undelivered web orders with SKUs of
- *  the operator's tienda, oldest first (role operator; the API picks the tienda). */
+/** /api/operator/online-orders: pedidos web pagados por tomar y los tomados por esta tienda. */
 @Injectable({ providedIn: 'root' })
 export class StoreOnlineOrdersRepository {
   private http = inject(HttpClient);
@@ -36,5 +56,10 @@ export class StoreOnlineOrdersRepository {
     return this.http
       .get<StoreOnlineOrderResource[]>(`${API_URL}/operator/online-orders`)
       .pipe(map(list => list.map(toStoreOnlineOrder)));
+  }
+
+  /** POST /api/operator/online-orders/:id/take — la tienda toma el pedido. */
+  take(id: string): Observable<unknown> {
+    return this.http.post(`${API_URL}/operator/online-orders/${id}/take`, null);
   }
 }

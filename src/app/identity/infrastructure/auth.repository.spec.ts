@@ -61,7 +61,20 @@ describe('AuthRepository', () => {
 
     const delivery = http.expectOne(`${API}/users/me/delivery-info`);
     expect(delivery.request.headers.get('Authorization')).toBe('Bearer tok-1');
-    delivery.flush({ phone: '987654321', address: 'Av. Lima 1', district: 'Lince', agency: null });
+    delivery.flush({
+      method: 'motorizado',
+      phone: '987654321',
+      dni: '12345678',
+      ubigeo: '150116',
+      department: 'Lima',
+      province: 'Lima',
+      district: 'Lince',
+      address: 'Av. Lima 1',
+      reference: null,
+      agencyId: null,
+      agency: null,
+      complete: true,
+    });
 
     expect(user).toEqual({
       id: 'u1',
@@ -73,10 +86,18 @@ describe('AuthRepository', () => {
       createdAt: '2026-12-01T10:00:00.000Z',
       storeCode: undefined,
       deliveryInfo: {
+        method: 'motorizado',
         phone: '987654321',
-        address: 'Av. Lima 1',
+        dni: '12345678',
+        ubigeo: '150116',
+        department: 'Lima',
+        province: 'Lima',
         district: 'Lince',
-        agency: undefined,
+        address: 'Av. Lima 1',
+        reference: null,
+        agencyId: null,
+        agency: null,
+        complete: true,
       },
     });
     expect(repo.token).toBe('tok-1');
@@ -171,7 +192,7 @@ describe('AuthRepository', () => {
     sessionStorage.setItem('redsport_token', 'viejo');
     let expired = false;
     repo.sessionExpired$.subscribe(() => (expired = true));
-    repo.saveDeliveryInfo({ phone: '987654321' }).subscribe({ error: () => {} });
+    repo.saveDeliveryInfo({ method: 'motorizado', phone: '987654321', dni: '12345678', ubigeo: '150122', address: 'Av. Sol 1', reference: '', agencyId: null }).subscribe({ error: () => {} });
     http
       .expectOne(`${API}/users/me/delivery-info`)
       .flush({}, { status: 401, statusText: 'Unauthorized' });

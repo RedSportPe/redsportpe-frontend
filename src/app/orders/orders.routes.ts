@@ -22,7 +22,15 @@ export const ORDERS_ROUTES: Routes = [
 /** Mounted at /pedidos */
 export const MY_ORDERS_ROUTES: Routes = [
   {
+    // En curso: pagados y aún no entregados, con su estado
     path: '',
+    loadComponent: () =>
+      import('./presentation/pages/my-orders-page/my-orders-page').then(m => m.MyOrdersPage),
+  },
+  {
+    // Historial: lo que ya se entregó, con su detalle
+    path: 'historial',
+    data: { history: true },
     loadComponent: () =>
       import('./presentation/pages/my-orders-page/my-orders-page').then(m => m.MyOrdersPage),
   },

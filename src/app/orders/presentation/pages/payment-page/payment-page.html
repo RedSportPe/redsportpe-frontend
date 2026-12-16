@@ -37,6 +37,14 @@
           }
         </div>
 
+        <p class="next-step">
+          @if (currentOrder.dispatchStore) {
+            La tienda {{ currentOrder.dispatchStore }} ya está preparando tu pedido.
+          } @else {
+            Ahora una de nuestras tiendas toma tu pedido y te avisamos por correo.
+          }
+        </p>
+
         <div class="actions">
           <a routerLink="/pedidos" class="red-btn">Ver mis pedidos</a>
           <a routerLink="/catalogo" class="ghost-btn">Seguir comprando</a>
@@ -99,6 +107,14 @@
             @if (pay.recipient) {
               <p class="recipient">A nombre de {{ pay.recipient }}</p>
             }
+            @if (pay.yapePhone) {
+              <div class="yape-phone">
+                <span>Yape: <strong>{{ formatPhone(pay.yapePhone) }}</strong></span>
+                <button type="button" class="copy-btn" (click)="copyPhone(pay.yapePhone)">
+                  {{ copied() ? '✓ Copiado' : 'Copiar' }}
+                </button>
+              </div>
+            }
           </div>
         } @else if (instructionsError()) {
           <p class="error-msg" role="alert">{{ instructionsError() }}</p>
@@ -120,7 +136,7 @@
         }
 
         <div class="operation">
-          <label for="operation-ref">Después de pagar, escribe el número de operación de tu Yape o Plin</label>
+          <label for="operation-ref">¿Ya pagaste? Escribe el número de operación de tu Yape o Plin</label>
           <input
             id="operation-ref"
             type="text"
@@ -139,10 +155,13 @@
             [disabled]="busy() || !operationReference().trim()"
             (click)="submitPayment()"
           >
-            {{ busy() ? 'Enviando…' : 'Ya pagué, enviar número' }}
+            {{ busy() ? 'Enviando…' : 'Ya pagué' }}
           </button>
         </div>
-        <a routerLink="/carrito" class="back-link">Pagar más tarde</a>
+        <div class="later">
+          <a routerLink="/carrito" class="ghost-btn">Pagar después</a>
+          <p>Tu pedido queda pendiente en el carrito, en "Pedidos no pagados", hasta que venza el QR.</p>
+        </div>
       </div>
     }
   }

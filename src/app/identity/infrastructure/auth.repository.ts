@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject, map, catchError, throwError, switchMap, forkJoin, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User, UserRole } from '../domain/user.model';
-import { DeliveryInfo } from '../domain/delivery-info.model';
+import { DeliveryInfo, DeliveryInfoInput } from '../domain/delivery-info.model';
 import { SignInResult } from '../domain/two-factor.model';
 
 const API_URL = environment.apiUrl;
@@ -40,10 +40,18 @@ interface AccountResponse {
 
 /** Respuesta de GET/PUT /users/me/delivery-info */
 interface DeliveryResponse {
-  phone: string;
-  address: string | null;
+  method: string | null;
+  phone: string | null;
+  dni: string | null;
+  ubigeo: string | null;
+  department: string | null;
+  province: string | null;
   district: string | null;
+  address: string | null;
+  reference: string | null;
+  agencyId: string | null;
   agency: string | null;
+  complete: boolean;
 }
 
 /**
@@ -222,13 +230,16 @@ export class AuthRepository {
   }
 
   /** PUT /users/me/delivery-info */
-  saveDeliveryInfo(deliveryInfo: DeliveryInfo): Observable<DeliveryInfo> {
+  saveDeliveryInfo(input: DeliveryInfoInput): Observable<DeliveryInfo> {
     return this.http
       .put<DeliveryResponse>(`${API_URL}/users/me/delivery-info`, {
-        phone: deliveryInfo.phone,
-        address: deliveryInfo.address ?? null,
-        district: deliveryInfo.district ?? null,
-        agency: deliveryInfo.agency ?? null,
+        method: input.method,
+        phone: input.phone,
+        dni: input.dni,
+        ubigeo: input.ubigeo,
+        address: input.address,
+        reference: input.reference,
+        agencyId: input.method === 'shalom' ? input.agencyId : null,
       })
       .pipe(
         map(toDeliveryInfo),
@@ -272,11 +283,20 @@ export class AuthRepository {
 }
 
 function toDeliveryInfo(r: DeliveryResponse): DeliveryInfo {
+  const method = r.method === 'motorizado' || r.method === 'shalom' ? r.method : null;
   return {
-    phone: r.phone,
-    address: r.address ?? undefined,
-    district: r.district ?? undefined,
-    agency: r.agency ?? undefined,
+    method,
+    phone: r.phone ?? '',
+    dni: r.dni ?? null,
+    ubigeo: r.ubigeo ?? null,
+    department: r.department ?? null,
+    province: r.province ?? null,
+    district: r.district ?? null,
+    address: r.address ?? null,
+    reference: r.reference ?? null,
+    agencyId: r.agencyId ?? null,
+    agency: r.agency ?? null,
+    complete: r.complete === true,
   };
 }
 

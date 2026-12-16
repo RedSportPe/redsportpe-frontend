@@ -89,3 +89,54 @@
 @media (max-width: 900px) {
   .order-row { grid-template-columns: 1fr; }
 }
+
+.group-title {
+  font-size: 1.1rem;
+  margin: 1.4rem 0 0.7rem;
+
+  span {
+    font-size: 0.8rem;
+    background: var(--rs-red);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    margin-left: 0.3rem;
+    vertical-align: middle;
+  }
+}
+
+.order-row.mine { border-left: 3px solid #2e8b57; }
+
+.taken {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #2e8b57;
+  margin-top: 0.3rem;
+}
+
+.row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  max-width: 220px;
+  text-align: right;
+}
+
+.take-btn {
+  background: var(--rs-red);
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  padding: 0.55rem 1rem;
+  border-radius: 7px;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) { background: var(--rs-red-dark); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.cannot-take {
+  font-size: 0.75rem;
+  color: var(--rs-text-muted);
+}
