@@ -29,6 +29,8 @@ export interface PaymentReview {
 export interface PaymentInstructions {
   amount: number;
   recipient: string;
+  /** Celular Yape del titular para copiar (null si la tienda no lo configuró) */
+  yapePhone: string | null;
   qrImageUrl: string;
   expiresAt: string;
 }
@@ -36,9 +38,14 @@ export interface PaymentInstructions {
 export interface ShippingDetails {
   fullName: string;
   phone: string;
-  address?: string;    // motorizado: street + number
-  district?: string;   // motorizado
-  agency?: string;     // shalom: destination office/city
+  /** DNI de quien recibe (web: de Mi cuenta → Datos de entrega) */
+  doc?: string;
+  address?: string;    // calle y número
+  district?: string;
+  province?: string;
+  department?: string;
+  reference?: string;
+  agency?: string;     // shalom: agencia de recojo
 }
 
 /** An order is born unpaid with an 8h QR. Payment stamps paidAt, computes the
@@ -51,7 +58,9 @@ export interface Order {
   code: string;           // human-friendly, shown to the customer (RS-XXXX)
   userId: string;         // orders belong to an authenticated customer
   items: CartItem[];      // snapshot of the cart at checkout (SKU = Published Language)
-  total: number;          // soles, what the QR charges
+  total: number;          // soles, what the QR charges (items + shipping)
+  /** Web orders: shipping included in total (0 = free; absent on in-store sales) */
+  shippingCost?: number;
   method: DeliveryMethod;
   shipping: ShippingDetails;
   createdAt: string;      // ISO
@@ -84,4 +93,7 @@ export interface Order {
   voidedAt?: string;
   /** POS: why the sale was voided */
   voidReason?: string;
+  /** Web: tienda que tomó el pedido para prepararlo (sin valor = aún nadie) */
+  dispatchStore?: string;
+  dispatchTakenAt?: string;
 }

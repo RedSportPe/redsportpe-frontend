@@ -7,7 +7,7 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [1.2.0] - 2026-12-16
 
-Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
+Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal, QR de cada tienda en la caja y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
 
 ### Añadido
 - Verificación en dos pasos con Google Authenticator: el login pide el código de 6 números (o uno de respaldo) cuando la cuenta la tiene. La administradora que aún no la activó escanea su QR al entrar y ve sus códigos de respaldo una sola vez. En Mi cuenta se activa, se crean códigos nuevos y se apaga (salvo administradoras).
@@ -24,6 +24,10 @@ Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar 
 - Cierre de caja en Ventas: efectivo en caja, QR Yape/Plin, total y anuladas del filtro (el mixto suma cada parte donde va), con un botón Hoy.
 - Confirmación antes de eliminar una tienda o una promoción.
 - Inventario y Productos tienen chips Todos / Stock bajo / Agotados, Productos tiene búsqueda por nombre, categoría o SKU, y el stock bajo o agotado se marca en rojo.
+- QR de Yape de cada tienda en la caja: en Agentes Comerciales se sube la foto del QR y el titular de cada tienda, y la caja lo muestra con el monto al cobrar con QR o mixto (con botón para verlo en grande). La cajera revisa el pago, confirma y se imprime como siempre. Necesita `db/009_qr_pago_tienda.sql` en el API.
+- Datos de entrega en Mi cuenta: motorizado o agencia Shalom, celular, DNI, departamento, provincia y distrito, dirección, referencia y agencia en el mapa.
+- La caja puede tomar un pedido web pagado desde Pedidos Online (la primera tienda que lo toma se lo queda).
+- Base del pago web con Yape (QR, "Ya pagué" o "Pagar después") y costo de envío en el pedido. Sigue oculto en la tienda con `onlineSalesOpen: false` hasta abrir las ventas web.
 
 ### Cambiado
 - El botón Cerrar sesión de Mi cuenta ahora es rojo.
@@ -36,6 +40,18 @@ Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar 
 - La boleta dice "consulta en tienda o en redsportperu.store" en vez de redsport.pe/cambios, una página que no existe. Para la boleta impresa, la PC de caja debe usar el print-bridge/serve_escpos.js nuevo.
 - Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
+
+## [1.1.2] - 2026-12-16
+
+### Corregido
+- El encabezado ya no obliga a deslizar la página de lado en celular en horizontal ni en tablet: desde 1024 px de ancho usa el menú de hamburguesa y el ícono de cuenta, y en celulares de 320 px los íconos son un poco más chicos.
+
+## [1.1.1] - 2026-12-16
+
+La tienda deja de vender por la web hasta que el pago con QR esté listo.
+
+### Cambiado
+- Sin botón de carrito ni panel lateral. "Agregar al carrito" y cualquier dirección de /carrito (checkout y pago incluidos) muestran la tarjeta "En proceso · Aún en construcción". Crear cuenta, favoritos y Mi cuenta siguen igual. Se vuelve a abrir con `onlineSalesOpen: true` en `src/environments`.
 
 ## [1.1.0] - 2026-12-15
 
@@ -77,5 +93,7 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
 [1.2.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.2.0
+[1.1.2]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.2
+[1.1.1]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.1
 [1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0
 [1.0.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.0.0

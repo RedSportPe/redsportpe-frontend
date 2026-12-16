@@ -82,51 +82,31 @@
         <p class="points-rule">Ganas 1 punto por cada S/ 1 en compras.</p>
       </article>
 
+      <!-- Datos de entrega y Favoritos comparten fila; Pedidos va debajo, a lo ancho -->
       <article class="card delivery">
         <h2>Datos de entrega</h2>
-
-        @if (editing()) {
-          <div class="edit-form">
-            <label class="field">
-              <span>Teléfono</span>
-              <input type="tel" placeholder="9 dígitos" [value]="phone()" (input)="onInput('phone', $event)" />
-            </label>
-            <label class="field">
-              <span>Dirección (motorizado)</span>
-              <input type="text" placeholder="Calle y número" [value]="address()" (input)="onInput('address', $event)" />
-            </label>
-            <label class="field">
-              <span>Distrito</span>
-              <input type="text" [value]="district()" (input)="onInput('district', $event)" />
-            </label>
-            <label class="field">
-              <span>Agencia Shalom (recojo)</span>
-              <input type="text" placeholder="Ciudad / sede" [value]="agency()" (input)="onInput('agency', $event)" />
-            </label>
-            @if (saveError(); as error) {
-              <p class="save-error">{{ error }}</p>
-            }
-            <div class="edit-actions">
-              <button type="button" class="save-btn" [disabled]="!canSave()" (click)="saveDeliveryInfo()">
-                {{ saving() ? 'Guardando...' : 'Guardar' }}
-              </button>
-              <button type="button" class="cancel-btn" (click)="cancelEditing()">Cancelar</button>
-            </div>
-          </div>
-        } @else if (user.deliveryInfo; as info) {
+        @if (user.deliveryInfo; as info) {
           <ul class="delivery-data">
-            <li>📞 {{ info.phone }}</li>
-            @if (info.address) {
-              <li>🛵 {{ info.address }}{{ info.district ? ', ' + info.district : '' }}</li>
+            @if (info.method) {
+              <li>{{ info.method === 'motorizado' ? '🛵' : '📦' }} {{ methodLabel[info.method] }}</li>
             }
-            @if (info.agency) {
-              <li>📦 Shalom: {{ info.agency }}</li>
+            <li>📞 {{ info.phone }}{{ info.dni ? ' · DNI ' + info.dni : '' }}</li>
+            @if (place(info)) {
+              <li>📍 {{ place(info) }}</li>
+            }
+            @if (info.method === 'shalom' && info.agency) {
+              <li>🏬 {{ info.agency }}</li>
+            } @else if (info.address) {
+              <li>🏠 {{ info.address }}{{ info.reference ? ' (' + info.reference + ')' : '' }}</li>
             }
           </ul>
-          <button type="button" class="edit-link" (click)="startEditing()">Editar</button>
+          @if (!info.complete) {
+            <p class="incomplete">Completa tu DNI, distrito y modo de envío para poder comprar.</p>
+          }
+          <a routerLink="/cuenta/datos-entrega" class="orders-link">{{ info.complete ? 'Editar' : 'Completar' }} →</a>
         } @else {
-          <p class="soon">Aún no tienes datos guardados — se registrarán automáticamente en tu primera compra.</p>
-          <button type="button" class="edit-link" (click)="startEditing()">Agregar ahora</button>
+          <p class="soon">Guarda dónde y cómo quieres recibir tus compras.</p>
+          <a routerLink="/cuenta/datos-entrega" class="orders-link">Agregar datos de entrega →</a>
         }
       </article>
 
@@ -144,9 +124,17 @@
       </article>
 
       <article class="card history">
-        <h2>Historial de compras</h2>
-        <p class="soon">Revisa tus pedidos, su estado y el seguimiento de cada entrega.</p>
-        <a routerLink="/pedidos" class="orders-link">Ver mis pedidos →</a>
+        <h2>Pedidos</h2>
+        <div class="orders-links">
+          <a routerLink="/pedidos" class="orders-block">
+            <strong>Ver mis pedidos</strong>
+            <small>Los que están en camino y su estado</small>
+          </a>
+          <a routerLink="/pedidos/historial" class="orders-block">
+            <strong>Ver historial</strong>
+            <small>Lo que ya compraste, con su detalle</small>
+          </a>
+        </div>
       </article>
       }
     </div>

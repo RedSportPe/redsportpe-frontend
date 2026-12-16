@@ -10,7 +10,6 @@ import {
   PaymentMethod,
   PaymentReview,
   PaymentReviewStatus,
-  ShippingDetails,
 } from '../domain/order.model';
 import { CartItem } from '../domain/cart-item.model';
 import { mediaUrl } from '../../catalog/infrastructure/product.mapper';
@@ -26,14 +25,21 @@ export interface OrderResource {
   method: DeliveryMethod;
   total: number;
   subtotal: number | null;
+  shippingCost?: number | null;
   discountReason: string | null;
   shipping: {
     fullName: string;
     phone: string | null;
     address: string | null;
     district: string | null;
+    province?: string | null;
+    department?: string | null;
+    reference?: string | null;
     agency: string | null;
   };
+  /** Tienda que tomó el pedido web (ausente en APIs anteriores) */
+  dispatchStore?: string | null;
+  dispatchTakenAt?: string | null;
   createdAt: string;
   qrExpiresAt: string | null;
   paidAt: string | null;
@@ -61,9 +67,8 @@ export interface OrderResource {
   version: number;
 }
 
+/** La entrega sale de Mi cuenta → Datos de entrega: el pedido solo lleva las prendas. */
 export interface CheckoutRequest {
-  method: DeliveryMethod;
-  shipping: ShippingDetails;
   items: { sku: string; quantity: number }[];
 }
 
@@ -94,12 +99,17 @@ export function toOrder(r: OrderResource): Order {
     userId: r.userId,
     items,
     total: r.total,
+    shippingCost: opt(r.shippingCost),
     method: r.method,
     shipping: {
       fullName: r.shipping?.fullName ?? '',
       phone: r.shipping?.phone ?? '',
       address: opt(r.shipping?.address),
       district: opt(r.shipping?.district),
+      province: opt(r.shipping?.province),
+      department: opt(r.shipping?.department),
+      reference: opt(r.shipping?.reference),
+      doc: opt(r.customerDoc),
       agency: opt(r.shipping?.agency),
     },
     createdAt: r.createdAt,
@@ -118,6 +128,8 @@ export function toOrder(r: OrderResource): Order {
     discountReason: opt(r.discountReason),
     voidedAt: opt(r.voidedAt),
     voidReason: opt(r.voidReason),
+    dispatchStore: opt(r.dispatchStore),
+    dispatchTakenAt: opt(r.dispatchTakenAt),
   };
 }
 
@@ -141,19 +153,10 @@ export class OrdersRepository {
   /** POST /api/orders — the API prices every line and holds the stock for 8 hours.
    *  The Idempotency-Key makes a double click create one order, not two. */
   checkout(request: CheckoutRequest, idempotencyKey: string): Observable<Order> {
-    const s = request.shipping;
     return this.http
       .post<OrderResource>(
         `${API_URL}/orders`,
-        {
-          method: request.method,
-          fullName: s.fullName,
-          phone: s.phone,
-          address: s.address ?? null,
-          district: s.district ?? null,
-          agency: s.agency ?? null,
-          items: request.items,
-        },
+        { items: request.items },
         { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) }
       )
       .pipe(map(toOrder));
@@ -179,6 +182,7 @@ export class OrdersRepository {
         map(p => ({
           amount: p.amount,
           recipient: p.recipient,
+          yapePhone: p.yapePhone ?? null,
           qrImageUrl: mediaUrl(p.qrImageUrl),
           expiresAt: p.expiresAt,
         }))

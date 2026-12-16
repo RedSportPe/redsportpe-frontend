@@ -12,7 +12,7 @@ import {
 } from '../domain/two-factor.model';
 import { User, panelHomeFor } from '../domain/user.model';
 import { isValidEmail, isValidPassword, MIN_PASSWORD_LENGTH } from '../domain/credentials-rules';
-import { DeliveryInfo } from '../domain/delivery-info.model';
+import { DeliveryInfoInput } from '../domain/delivery-info.model';
 
 /** 'forgot' = "¿Olvidaste tu contraseña?": ask for the email link */
 export type AuthMode = 'login' | 'register' | 'forgot';
@@ -292,8 +292,8 @@ export class AuthStore {
     });
   }
 
-  /** Command: save/update the customer's delivery data (first checkout or "Mi cuenta" edit) */
-  saveDeliveryInfo(deliveryInfo: DeliveryInfo, onDone?: (error: string | null) => void): void {
+  /** Command: save/update the customer's delivery data ("Mi cuenta" → Datos de entrega) */
+  saveDeliveryInfo(deliveryInfo: DeliveryInfoInput, onDone?: (error: string | null) => void): void {
     this.repository.saveDeliveryInfo(deliveryInfo).subscribe({
       next: (saved) => {
         const user = this._currentUser();

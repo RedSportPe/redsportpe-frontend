@@ -37,11 +37,7 @@ describe('OrdersRepository', () => {
     let created: Order | undefined;
     repository
       .checkout(
-        {
-          method: 'motorizado',
-          shipping: { fullName: 'Rosa', phone: '987654321', address: 'Av. Sol 1', district: 'Lince' },
-          items: [{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }],
-        },
+        { items: [{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }] },
         'rs-clave-12345678'
       )
       .subscribe(order => (created = order));
@@ -50,7 +46,7 @@ describe('OrdersRepository', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.headers.get('Idempotency-Key')).toBe('rs-clave-12345678');
     expect(req.request.body.items).toEqual([{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }]);
-    expect(req.request.body.agency).toBeNull();
+    expect(req.request.body).toEqual({ items: [{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }] });
     req.flush(orderResource());
     expect(created?.code).toBe('RS-0001');
   });

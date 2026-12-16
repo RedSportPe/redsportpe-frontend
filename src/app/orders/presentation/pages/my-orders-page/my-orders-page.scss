@@ -244,3 +244,34 @@
     .item-qty { display: none; }
   }
 }
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+
+  a {
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--rs-border);
+    color: var(--rs-text-muted);
+    font-weight: 600;
+    font-size: 0.88rem;
+
+    &.active { border-color: var(--rs-red); color: var(--rs-text); }
+    &:hover { border-color: var(--rs-red); }
+  }
+}
+
+.dispatch-status {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #7a5200;
+  margin-bottom: 0.5rem;
+
+  &.taken { background: #d9f2e3; color: #1d6b3c; }
+}

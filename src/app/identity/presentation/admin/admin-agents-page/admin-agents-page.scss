@@ -214,3 +214,76 @@ input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* QR de Yape/Plin de la tienda */
+.qr-box {
+  margin-top: 1rem;
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem 1rem;
+
+  legend {
+    font-weight: 600;
+    padding: 0 0.35rem;
+  }
+}
+
+.qr-help {
+  color: var(--rs-text-muted);
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+.qr-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.qr-preview {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--rs-border);
+  border-radius: 8px;
+
+  &.empty {
+    display: grid;
+    place-items: center;
+    color: var(--rs-text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.qr-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.qr-upload {
+  input { display: none; }
+
+  span {
+    display: inline-block;
+    border: 1px solid var(--rs-border);
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+}
+
+.qr-remove {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--rs-red);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0;
+}

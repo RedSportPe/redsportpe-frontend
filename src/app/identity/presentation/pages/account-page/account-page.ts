@@ -7,6 +7,7 @@ import { isStaff } from '../../../domain/user.model';
 import { TwoFactorCard } from '../../components/two-factor-card/two-factor-card';
 import { ChangePasswordCard } from '../../components/change-password-card/change-password-card';
 import { MAX_NAME_LENGTH, canSaveName } from '../../../domain/account-changes';
+import { DELIVERY_METHOD_LABEL, placeOf } from '../../../domain/delivery-info.model';
 
 @Component({
   selector: 'app-account-page',
@@ -75,52 +76,7 @@ export class AccountPage {
     this.nameError.set(null);
   }
 
-  // Inline edit state for the delivery-info card
-  readonly editing = signal(false);
-  readonly phone = signal('');
-  readonly address = signal('');
-  readonly district = signal('');
-  readonly agency = signal('');
-
-  startEditing(): void {
-    const info = this.store.currentUser()?.deliveryInfo;
-    this.phone.set(info?.phone ?? '');
-    this.address.set(info?.address ?? '');
-    this.district.set(info?.district ?? '');
-    this.agency.set(info?.agency ?? '');
-    this.editing.set(true);
-  }
-
-  onInput(field: 'phone' | 'address' | 'district' | 'agency', event: Event): void {
-    this[field].set((event.target as HTMLInputElement).value);
-  }
-
-  readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
-
-  readonly canSave = computed(() => this.phone().trim().length >= 9 && !this.saving());
-
-  saveDeliveryInfo(): void {
-    if (!this.canSave()) return;
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.store.saveDeliveryInfo(
-      {
-        phone: this.phone().trim(),
-        address: this.address().trim() || undefined,
-        district: this.district().trim() || undefined,
-        agency: this.agency().trim() || undefined,
-      },
-      error => {
-        this.saving.set(false);
-        this.saveError.set(error);
-        if (!error) this.editing.set(false);
-      }
-    );
-  }
-
-  cancelEditing(): void {
-    this.saveError.set(null);
-    this.editing.set(false);
-  }
+  // Datos de entrega: se editan en /cuenta/datos-entrega
+  readonly methodLabel = DELIVERY_METHOD_LABEL;
+  readonly place = placeOf;
 }

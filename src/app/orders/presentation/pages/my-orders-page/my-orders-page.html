@@ -1,17 +1,25 @@
 <section class="my-orders">
-  <h1>Mis pedidos</h1>
+  <h1>{{ history ? 'Historial de compras' : 'Mis pedidos' }}</h1>
+  <nav class="tabs" aria-label="Pedidos">
+    <a routerLink="/pedidos" [class.active]="!history">En curso</a>
+    <a routerLink="/pedidos/historial" [class.active]="history">Historial</a>
+  </nav>
 
   @if (!authStore.isAuthenticated()) {
     <div class="state-msg">
       <p>Inicia sesión para ver tus pedidos y su seguimiento.</p>
       <button type="button" class="red-btn" (click)="authStore.openModal('login')">Iniciar sesión</button>
     </div>
-  } @else if (ordersStore.paidOrders().length === 0) {
+  } @else if (orders().length === 0) {
     <div class="state-msg">
       @if (ordersStore.loading()) {
         <p>Cargando tus pedidos…</p>
       } @else if (ordersStore.error()) {
         <p>{{ ordersStore.error() }}</p>
+      } @else if (history) {
+        <p>Aquí verás tus compras cuando se entreguen.{{ otherCount() > 0 ? ' Tienes ' + otherCount() + ' en curso.' : '' }}</p>
+      } @else if (otherCount() > 0) {
+        <p>No tienes pedidos en camino. Tus compras entregadas están en el historial.</p>
       } @else if (ordersStore.unpaidOrders().length > 0) {
         <p>Tus pedidos aparecen aquí cuando la tienda confirma el pago. Los que faltan pagar o están en revisión siguen en tu carrito.</p>
       } @else {
@@ -21,7 +29,7 @@
     </div>
   } @else {
     <div class="orders-list">
-      @for (order of ordersStore.paidOrders(); track order.id) {
+      @for (order of orders(); track order.id) {
         <article class="order-card">
           <header class="order-header">
             <div>
@@ -35,10 +43,14 @@
             <p class="total">{{ order.total | currency:'PEN':'S/ ' }}</p>
           </header>
 
+          @if (dispatchStatus(order); as status) {
+            <p class="dispatch-status" [class.taken]="!!order.dispatchStore">{{ status }}</p>
+          }
+
           <p class="delivery">
             @if (order.method === 'motorizado') {
               🛵 Entrega estimada: <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'por confirmar' }}</strong>
-              — {{ order.shipping.address }}, {{ order.shipping.district }}
+              — {{ order.shipping.address }}, {{ order.shipping.district }}{{ order.shipping.province ? ', ' + order.shipping.province : '' }}
             } @else if (order.method === 'shalom') {
               📦 Se deja en Shalom el <strong>{{ order.deliveryDate ? (order.deliveryDate | date:'dd/MM/yyyy') : 'día por confirmar' }}</strong>
               — recojo en {{ order.shipping.agency }}
@@ -89,6 +101,12 @@
               }
 
               <div class="detail-summary">
+                @if (order.shippingCost) {
+                  <div class="detail-row">
+                    <span>Envío</span>
+                    <span>{{ order.shippingCost | currency:'PEN':'S/ ' }}</span>
+                  </div>
+                }
                 <div class="detail-row">
                   <span>Total pagado</span>
                   <span class="detail-total">{{ order.total | currency:'PEN':'S/ ' }}</span>
