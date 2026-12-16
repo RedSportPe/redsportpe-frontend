@@ -43,22 +43,25 @@
         </svg>
       </a>
 
-      <button
-        type="button"
-        class="icon-btn cart-btn"
-        [class.active]="cartStore.drawerOpen()"
-        (click)="onCartClick()"
-        aria-label="Ver carrito"
-        title="Carrito"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 7h12l-1 13H7L6 7z" />
-          <path d="M9 7a3 3 0 0 1 6 0" />
-        </svg>
-        @if (cartStore.totalQuantity() > 0) {
-          <span class="badge">{{ cartStore.totalQuantity() }}</span>
-        }
-      </button>
+      <!-- Hidden while online sales are closed (environment.onlineSalesOpen) -->
+      @if (onlineSalesOpen) {
+        <button
+          type="button"
+          class="icon-btn cart-btn"
+          [class.active]="cartStore.drawerOpen()"
+          (click)="onCartClick()"
+          aria-label="Ver carrito"
+          title="Carrito"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 7h12l-1 13H7L6 7z" />
+            <path d="M9 7a3 3 0 0 1 6 0" />
+          </svg>
+          @if (cartStore.totalQuantity() > 0) {
+            <span class="badge">{{ cartStore.totalQuantity() }}</span>
+          }
+        </button>
+      }
 
       <!-- Mobile: one person icon (login or Mi cuenta) -->
       <button
@@ -133,7 +136,9 @@
         <ul>
           <li><a routerLink="/cuenta">Mi cuenta</a></li>
           <li><a routerLink="/pedidos">Mis pedidos</a></li>
-          <li><a routerLink="/carrito">Carrito</a></li>
+          @if (onlineSalesOpen) {
+            <li><a routerLink="/carrito">Carrito</a></li>
+          }
         </ul>
       </div>
 
@@ -154,7 +159,12 @@
     </div>
   </footer>
 
-  <app-cart-drawer />
+  @if (onlineSalesOpen) {
+    <app-cart-drawer />
+  }
+
+  <!-- "Aún en construcción": opens when someone asks for the cart while sales are closed -->
+  <app-under-construction-dialog />
 
   <!-- Auth overlay: lives in the layout so it can open over ANY page -->
   <app-auth-modal />
