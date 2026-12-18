@@ -5,6 +5,11 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-18
+
+### Cambiado
+- La pestaña del navegador muestra el logo de RedSport dentro de un círculo blanco en vez del ícono de Angular. También se agregan los íconos para celular (pantalla de inicio en iPhone y Android).
+
 ## [1.1.2] - 2026-12-16
 
 ### Corregido
