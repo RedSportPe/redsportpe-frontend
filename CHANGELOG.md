@@ -5,6 +5,16 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+Necesita el API con los colores de las fotos (`db/011_colores_de_fotos.sql`).
+
+### Cambiado
+- Formulario de producto del panel ordenado en 5 secciones (Datos, Fotos y colores, Tallas y stock, Código, Visibilidad) con una barra de guardar siempre visible que dice qué falta. Las listas desplegables son propias (sin el select gris de antes) y la categoría se llena sola con el tipo de prenda.
+- Ya no se agrega variante por variante eligiendo el color: el stock se escribe en una tabla de tallas × colores, y los colores salen de las fotos. Los SKU que ya existen no cambian.
+
+### Añadido
+- Fotos de producto: se suben varias a la vez o arrastrando, el API detecta el color de cada una y se puede corregir (con segundo color para prendas de dos colores).
+- Bolitas de color en las tarjetas del catálogo y en el detalle del producto: al tocar una se ve la foto de ese color.
+
 ## [1.5.0] - 2026-12-18
 
 Checkout por pasos (sigue oculto en producción con "En construcción" mientras `onlineSalesOpen` sea `false`). Necesita el API 1.3.0.

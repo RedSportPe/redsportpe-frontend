@@ -1,7 +1,7 @@
-<a [routerLink]="['/producto', product().id]" class="card-link">
+<a [routerLink]="['/producto', product().id]" [queryParams]="linkParams()" class="card-link">
   <article class="card" [class.sold-out]="isSoldOut(product())">
     <div class="card-media">
-      <img [src]="product().imageUrl" [alt]="product().name" loading="lazy" />
+      <img [src]="image()" [alt]="product().name" loading="lazy" />
 
       <div class="badges">
         @if (isSoldOut(product())) {
@@ -44,6 +44,25 @@
         </p>
       } @else {
         <p class="price">{{ product().price | currency:'PEN':'S/ ' }}</p>
+      }
+      @if (visibleSwatches().length > 0) {
+        <div class="swatches" role="group" aria-label="Colores">
+          @for (swatch of visibleSwatches(); track swatch.color) {
+            <button
+              type="button"
+              class="swatch"
+              [class.active]="chosen()?.color === swatch.color"
+              [attr.aria-label]="'Ver en ' + colorLabel(swatch.color)"
+              [title]="colorLabel(swatch.color)"
+              (click)="chooseColor($event, swatch)"
+            >
+              <app-color-dot [hex]="colorHex(swatch.color)" [hex2]="swatch.color2 ? colorHex(swatch.color2) : null" size="sm" />
+            </button>
+          }
+          @if (extraSwatches() > 0) {
+            <span class="more">+{{ extraSwatches() }}</span>
+          }
+        </div>
       }
     </div>
   </article>

@@ -2,10 +2,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AdminCatalogRepository } from '../infrastructure/admin-catalog.repository';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
 import { COLOR_LABELS, registerColor } from '../domain/product-filtering';
+import { colorHex, registerColorHex } from '../domain/product-colors';
 
 export interface ColorOption {
   code: string;   // 3 uppercase letters, e.g. 'JAD'
   label: string;  // e.g. 'Jade'
+  hex: string;    // tone of its dot, e.g. '#00A86B'
 }
 
 const COLOR_CODE_PATTERN = /^[A-Z]{3}$/;
@@ -19,24 +21,30 @@ const COLOR_CODE_PATTERN = /^[A-Z]{3}$/;
 export class ColorsStore {
   private adminRepository = inject(AdminCatalogRepository);
   private _colors = signal<ColorOption[]>(
-    Object.entries(COLOR_LABELS).map(([code, label]) => ({ code, label }))
+    Object.entries(COLOR_LABELS).map(([code, label]) => ({ code, label, hex: colorHex(code) }))
   );
   readonly colors = this._colors.asReadonly();
 
   /** Merges the API's colors into the list (the API's label wins) */
-  register(colors: ColorOption[]): void {
+  register(colors: { code: string; label: string; hex?: string | null }[]): void {
     if (colors.length === 0) return;
     const byCode = new Map(this._colors().map(c => [c.code, c]));
-    for (const { code, label } of colors) {
+    for (const { code, label, hex } of colors) {
       registerColor(code, label);
-      byCode.set(code, { code, label });
+      registerColorHex(code, hex);
+      byCode.set(code, { code, label, hex: colorHex(code) });
     }
     this._colors.set([...byCode.values()]);
   }
 
   /** Returns null when the color is valid (shown at once), or a message for the admin.
    *  `saved` tells whether the API kept it; on failure the color is taken back. */
-  addColor(code: string, label: string, saved?: (error: string | null) => void): string | null {
+  addColor(
+    code: string,
+    label: string,
+    saved?: (error: string | null) => void,
+    hex?: string,
+  ): string | null {
     const normalizedCode = code.trim().toUpperCase();
     const normalizedLabel = label.trim();
 
@@ -51,8 +59,12 @@ export class ColorsStore {
     }
 
     registerColor(normalizedCode, normalizedLabel);
-    this._colors.update(list => [...list, { code: normalizedCode, label: normalizedLabel }]);
-    this.adminRepository.saveColor(normalizedCode, normalizedLabel).subscribe({
+    registerColorHex(normalizedCode, hex);
+    this._colors.update(list => [
+      ...list,
+      { code: normalizedCode, label: normalizedLabel, hex: colorHex(normalizedCode) },
+    ]);
+    this.adminRepository.saveColor(normalizedCode, normalizedLabel, hex).subscribe({
       next: () => saved?.(null),
       error: err => {
         this._colors.update(list => list.filter(c => c.code !== normalizedCode));

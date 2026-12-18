@@ -19,6 +19,14 @@ export interface SaveProductRequest {
   featured: boolean;
   variants: { sku: string; gender: string; size: string; color: string; totalStock: number }[];
   imageUrls: string[];
+  /** Color of each photo, same order as imageUrls */
+  imageColors: { color: string | null; color2: string | null }[];
+}
+
+/** What the API reads in an uploaded photo (null when it could not tell) */
+export interface DetectedColors {
+  color: string | null;
+  color2: string | null;
 }
 
 /** Physical stock of one SKU: what is on the shelf, what pending orders hold,
@@ -69,13 +77,34 @@ export class AdminCatalogRepository {
     return this.http.delete(`${API_URL}/admin/products/${id}`);
   }
 
-  /** POST /api/admin/media — one photo (max 5 MB); returns the address the web can show */
-  uploadImage(file: File): Observable<string> {
+  /** POST /api/admin/media — one photo (max 5 MB); returns the address the web
+   *  can show and the garment color the API reads in it */
+  uploadImage(file: File): Observable<{ url: string } & DetectedColors> {
     const form = new FormData();
     form.append('file', file);
     return this.http
-      .post<{ url: string }>(`${API_URL}/admin/media`, form)
-      .pipe(map(r => (r.url.startsWith('/api/') ? `${API_ORIGIN}${r.url}` : r.url)));
+      .post<{ url: string; color?: string | null; color2?: string | null }>(
+        `${API_URL}/admin/media`,
+        form
+      )
+      .pipe(
+        map(r => ({
+          url: r.url.startsWith('/api/') ? `${API_ORIGIN}${r.url}` : r.url,
+          color: r.color ?? null,
+          color2: r.color2 ?? null,
+        }))
+      );
+  }
+
+  /** GET /api/admin/media/:name/colors — color of a photo uploaded before the
+   *  detection existed; null for photos that are not the API's own */
+  detectColors(url: string): Observable<DetectedColors> | null {
+    const stored = toStoredImageUrl(url);
+    const match = /^\/api\/media\/([0-9a-f-]{36}\.(?:png|jpg|webp))$/.exec(stored);
+    if (!match) return null;
+    return this.http
+      .get<DetectedColors>(`${API_URL}/admin/media/${match[1]}/colors`)
+      .pipe(map(r => ({ color: r.color ?? null, color2: r.color2 ?? null })));
   }
 
   /** GET /api/admin/inventory */
@@ -88,9 +117,9 @@ export class AdminCatalogRepository {
     return this.http.patch<StockLevel[]>(`${API_URL}/admin/inventory`, { items });
   }
 
-  /** PUT /api/admin/catalog-metadata/colors/:code */
-  saveColor(code: string, label: string): Observable<unknown> {
-    return this.http.put(`${API_URL}/admin/catalog-metadata/colors/${code}`, { label });
+  /** PUT /api/admin/catalog-metadata/colors/:code (hex = tone of its dot) */
+  saveColor(code: string, label: string, hex?: string): Observable<unknown> {
+    return this.http.put(`${API_URL}/admin/catalog-metadata/colors/${code}`, hex ? { label, hex } : { label });
   }
 
   /** PUT /api/admin/catalog-metadata/garment-types/:code */

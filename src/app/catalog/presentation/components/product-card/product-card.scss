@@ -174,3 +174,25 @@
 @media (hover: none) {
   .view-cta { display: none; }
 }
+
+// Color dots: clicking one swaps the card's photo to that color
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+
+  .swatch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    background: none;
+    line-height: 0;
+
+    &:hover, &.active { border-color: var(--rs-text); }
+    &:focus-visible { outline: 2px solid var(--rs-red); outline-offset: 1px; }
+  }
+
+  .more { font-size: 0.75rem; color: var(--rs-text-muted); }
+}
