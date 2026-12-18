@@ -5,6 +5,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+Panel de administradora cómodo en celular.
+
 ### Cambiado
 - Panel de administradora en celular: el menú (Productos, Inventario, Pedidos, Descuentos, Agentes Comerciales, Equipo y la cuenta) se esconde a la izquierda y se abre con el botón ☰ de la barra de arriba. Se cierra al elegir una opción, al tocar fuera o con Escape. En PC sigue la barra lateral fija.
 
@@ -101,6 +105,7 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
+[1.3.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.3.0
 [1.2.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.2.0
 [1.1.3]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.3
 [1.1.2]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.2
