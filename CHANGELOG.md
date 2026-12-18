@@ -5,6 +5,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Corregido
+- Panel de administradora en celular: la barra de arriba con el botón ☰ ya no ocupa un tercio de la pantalla; queda fija en 60 px.
+
 ## [1.3.0] - 2026-12-18
 
 Panel de administradora cómodo en celular.
