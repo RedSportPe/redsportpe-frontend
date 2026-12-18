@@ -107,6 +107,15 @@ export const routes: Routes = [
     ],
   },
   {
+    // Landing (link in bio): full screen, without the store's header.
+    // Declared before the store ('' prefix match) so its '**' doesn't catch it.
+    path: 'lp',
+    loadComponent: () =>
+      import('./marketing/presentation/pages/landing-page/landing-page').then(m => m.LandingPage),
+  },
+  // Old address of the landing, kept so links already shared keep working
+  { path: 'landing-page', pathMatch: 'full', redirectTo: 'lp' },
+  {
     // Public store: top navbar
     path: '',
     loadComponent: () =>
