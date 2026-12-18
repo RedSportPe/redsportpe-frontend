@@ -55,6 +55,8 @@ export interface OrderResource {
   /** Counter sales voided the same day (absent on older APIs) */
   voidedAt?: string | null;
   voidReason?: string | null;
+  /** In-store sales: points given to a customer (absent on older APIs) */
+  pointsAwarded?: { customer: string; points: number; reversed: boolean } | null;
   items: {
     productId: string;
     sku: string;
@@ -130,6 +132,7 @@ export function toOrder(r: OrderResource): Order {
     voidReason: opt(r.voidReason),
     dispatchStore: opt(r.dispatchStore),
     dispatchTakenAt: opt(r.dispatchTakenAt),
+    pointsAwarded: r.pointsAwarded ?? null,
   };
 }
 

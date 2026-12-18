@@ -96,7 +96,14 @@
                 }
               </td>
               <td>{{ sale.paidAt | date:'dd/MM HH:mm' }}</td>
-              <td>{{ sale.shipping.fullName }}</td>
+              <td>
+                {{ sale.shipping.fullName }}
+                @if (sale.pointsAwarded; as awarded) {
+                  <span class="points-tag" [class.reversed]="awarded.reversed">
+                    ⭐ {{ awarded.points | number:'1.0-2' }} pts · {{ awarded.customer }}@if (awarded.reversed) { (quitados) }
+                  </span>
+                }
+              </td>
               <td>{{ itemsCount(sale) }}</td>
               <td class="total">{{ sale.total | currency:'PEN':'S/ ' }}</td>
               <td>
@@ -118,11 +125,33 @@
                 } @else if (canVoid(sale) && voidingId() !== sale.id) {
                   <button type="button" class="void-btn" (click)="startVoid(sale)">Anular</button>
                 }
+                @if (canGivePoints(sale) && pointsId() !== sale.id) {
+                  <button type="button" class="points-btn" (click)="startPoints(sale)">Dar puntos</button>
+                }
               </td>
             </tr>
             @if (isVoided(sale) && sale.voidReason) {
               <tr class="void-row voided">
                 <td colspan="7">Motivo: {{ sale.voidReason }}</td>
+              </tr>
+            }
+            @if (pointsId() === sale.id) {
+              <tr class="void-row">
+                <td colspan="7">
+                  <div class="points-form">
+                    <span>Puntos de {{ sale.boletaNumber ?? sale.code }}: {{ sale.total | number:'1.0-2' }} puntos para el cliente que elijas.</span>
+                    <app-points-customer-picker label="Cliente con cuenta en redsportperu.store" [(selected)]="pointsCustomer" />
+                    <div class="points-actions">
+                      <button type="button" class="void-confirm" [disabled]="pointsBusy() || !pointsCustomer()" (click)="confirmPoints(sale)">
+                        {{ pointsBusy() ? 'Dando puntos…' : 'Dar puntos' }}
+                      </button>
+                      <button type="button" class="void-cancel" (click)="cancelPoints()">Cancelar</button>
+                      @if (pointsError(); as err) {
+                        <span class="void-error">{{ err }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
               </tr>
             }
             @if (voidingId() === sale.id) {

@@ -264,3 +264,40 @@ table {
 }
 
 .filter-count { font-size: 0.78rem; color: var(--rs-text-muted); }
+
+.points-tag {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: #16a34a;
+
+  &.reversed { color: var(--rs-text-muted); }
+}
+
+.points-row td { white-space: normal; }
+
+.points-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 520px;
+  margin-left: auto;
+
+  .points-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .advance, .secondary {
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .advance { background: var(--rs-red); border: 1px solid var(--rs-red); color: #fff; }
+  .secondary { background: transparent; border: 1px solid var(--rs-border); color: var(--rs-text); }
+  button:disabled { opacity: 0.5; cursor: default; }
+}

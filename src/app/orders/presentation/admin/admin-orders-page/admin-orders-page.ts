@@ -1,10 +1,13 @@
 import { Component, inject, computed, signal, OnInit } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { AdminOrdersStore } from '../../../application/admin-orders.store';
 import { AdminPaymentReview } from '../../../infrastructure/admin-orders.repository';
 import { Order, OrderStatus, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { trackingLabel, isDelivered } from '../../../domain/order-tracking';
 import { storesOfOrder } from '../../../domain/store-share';
+import { canGivePoints } from '../../../domain/counter-sale-points';
+import { PointsCustomerPicker } from '../../../../loyalty/presentation/components/points-customer-picker/points-customer-picker';
+import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
 import {
   EMPTY_ORDER_FILTER, OrderChannelFilter, OrderFilter, OrderStatusFilter,
   STATUS_FILTER_LABELS, filterOrders, isFilterActive,
@@ -29,7 +32,7 @@ const REVIEW_LABELS: Record<AdminPaymentReview['status'], string> = {
  *  move the dispatch forward and cancel what was not delivered. */
 @Component({
   selector: 'app-admin-orders-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, PointsCustomerPicker],
   templateUrl: './admin-orders-page.html',
   styleUrl: './admin-orders-page.scss',
 })
@@ -186,6 +189,44 @@ export class AdminOrdersPage implements OnInit {
         return;
       }
       this.openReview(order);
+    });
+  }
+
+  // Dar puntos: an in-store sale (any day) that didn't give its Puntos RedSport
+  readonly pointsId = signal<string | null>(null);
+  readonly pointsCustomer = signal<CustomerCard | null>(null);
+  readonly pointsError = signal<string | null>(null);
+  readonly pointsBusy = signal(false);
+
+  canGivePoints(order: Order): boolean {
+    return canGivePoints(order, true);
+  }
+
+  startPoints(order: Order): void {
+    this.pointsId.set(order.id);
+    this.pointsCustomer.set(null);
+    this.pointsError.set(null);
+  }
+
+  cancelPoints(): void {
+    this.pointsId.set(null);
+    this.pointsError.set(null);
+  }
+
+  confirmPoints(order: Order): void {
+    const customer = this.pointsCustomer();
+    if (!customer) {
+      this.pointsError.set('Busca y elige al cliente primero.');
+      return;
+    }
+    this.pointsBusy.set(true);
+    this.store.givePoints(order.id, customer.id, error => {
+      this.pointsBusy.set(false);
+      if (error) {
+        this.pointsError.set(error);
+        return;
+      }
+      this.pointsId.set(null);
     });
   }
 

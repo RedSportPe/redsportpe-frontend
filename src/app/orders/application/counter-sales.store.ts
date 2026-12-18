@@ -17,6 +17,8 @@ export interface CounterSaleInput {
   customerDoc: string;
   payment: { method: PaymentMethod; cashReceived?: number; qrAmount?: number };
   discountReason: string;
+  /** Customer account picked to get the Puntos RedSport */
+  pointsCustomerId?: string | null;
 }
 
 /** Builds the API request: unitPrice only where the line was negotiated,
@@ -38,6 +40,7 @@ export function toCounterSaleRequest(input: CounterSaleInput): CounterSaleReques
         ? { sku: line.sku, quantity: line.quantity, unitPrice: cents(line.unitPrice) / 100 }
         : { sku: line.sku, quantity: line.quantity }
     ),
+    pointsCustomerId: input.pointsCustomerId ?? null,
   };
 }
 
@@ -99,6 +102,17 @@ export class CounterSalesStore {
         done(null, order);
       },
       error: err => done(messageFrom(err, 'No se pudo anular la venta.')),
+    });
+  }
+
+  /** Gives a sale of today its Puntos RedSport (cashier forgot at checkout) */
+  givePoints(id: string, customerId: string, done: Done<Order>): void {
+    this.repository.givePoints(id, customerId).subscribe({
+      next: order => {
+        this._sales.set(this._sales().map(o => (o.id === order.id ? order : o)));
+        done(null, order);
+      },
+      error: err => done(messageFrom(err, 'No se pudieron dar los puntos.')),
     });
   }
 

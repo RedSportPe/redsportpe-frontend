@@ -21,6 +21,8 @@ export interface CounterSaleRequest {
   discountReason: string | null;
   /** unitPrice only on lines whose price was negotiated */
   items: { sku: string; quantity: number; unitPrice?: number }[];
+  /** The customer account that gets the Puntos RedSport (null = nobody) */
+  pointsCustomerId: string | null;
 }
 
 /** The printed boleta's data, kept by the API */
@@ -71,6 +73,13 @@ export class CounterSalesRepository {
   void(id: string, reason: string): Observable<Order> {
     return this.http
       .post<OrderResource>(`${API_URL}/operator/sales/${id}/void`, { reason })
+      .pipe(map(toOrder));
+  }
+
+  /** POST /api/operator/sales/:id/points — gives a sale of today its points */
+  givePoints(id: string, customerId: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/operator/sales/${id}/points`, { customerId })
       .pipe(map(toOrder));
   }
 

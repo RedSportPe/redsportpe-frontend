@@ -5,11 +5,12 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-16
+## [1.2.0] - 2026-12-18
 
-Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal, QR de cada tienda en la caja y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
+Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal, QR de cada tienda en la caja, Puntos RedSport en la tienda física y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
 
 ### Añadido
+- Puntos RedSport en la tienda física: en Cobro, la caja busca al cliente por su correo o el celular de sus Datos de entrega, ve su nombre a medias y la venta le da sus puntos (1 sol = 1 punto). Si se olvidó, la caja puede darlos el mismo día desde Ventas y la administradora cualquier día desde Pedidos. Si se anula la venta, los puntos se quitan. Mi cuenta muestra de dónde salió cada punto. Necesita el API con `db/010_puntos_redsport.sql`.
 - Verificación en dos pasos con Google Authenticator: el login pide el código de 6 números (o uno de respaldo) cuando la cuenta la tiene. La administradora que aún no la activó escanea su QR al entrar y ve sus códigos de respaldo una sola vez. En Mi cuenta se activa, se crean códigos nuevos y se apaga (salvo administradoras).
 - "¿Olvidaste tu contraseña?" en el login manda un enlace por correo, y la página /restablecer-contrasena crea la nueva contraseña. El enlace vence en 30 minutos y sirve una sola vez.
 - Al iniciar sesión, la administradora entra directo a su panel y la caja de cada tienda directo a su caja.
@@ -40,6 +41,11 @@ Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar 
 - La boleta dice "consulta en tienda o en redsportperu.store" en vez de redsport.pe/cambios, una página que no existe. Para la boleta impresa, la PC de caja debe usar el print-bridge/serve_escpos.js nuevo.
 - Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
+
+## [1.1.3] - 2026-12-18
+
+### Cambiado
+- La pestaña del navegador muestra el logo de RedSport dentro de un círculo blanco en vez del ícono de Angular. También se agregan los íconos para celular (pantalla de inicio en iPhone y Android).
 
 ## [1.1.2] - 2026-12-16
 
@@ -93,6 +99,7 @@ Primera versión de la web de RedSport conectada al API (Node.js + MySQL). Todo 
 - Los pedidos web todavía no se asignan a una tienda; las páginas "Pedidos Online" y "Mis Pedidos" de la caja lo explican y la administradora los maneja desde Pedidos.
 
 [1.2.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.2.0
+[1.1.3]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.3
 [1.1.2]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.2
 [1.1.1]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.1
 [1.1.0]: https://github.com/RedSportPe/redsportpe-frontend/releases/tag/v1.1.0

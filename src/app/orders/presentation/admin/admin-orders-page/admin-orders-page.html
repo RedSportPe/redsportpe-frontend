@@ -140,7 +140,14 @@
             <tr>
               <td class="code">{{ order.code }}</td>
               <td>{{ order.createdAt | date:'dd/MM HH:mm' }}</td>
-              <td>{{ order.shipping.fullName }}</td>
+              <td>
+                {{ order.shipping.fullName }}
+                @if (order.pointsAwarded; as awarded) {
+                  <span class="points-tag" [class.reversed]="awarded.reversed">
+                    ⭐ {{ awarded.points | number:'1.0-2' }} pts · {{ awarded.customer }}@if (awarded.reversed) { (quitados) }
+                  </span>
+                }
+              </td>
               <td>{{ methodLabels[order.method] }}</td>
               <td class="code">{{ storesLabel(order) }}</td>
               <td>{{ itemsCount(order) }}</td>
@@ -170,6 +177,9 @@
                     Avanzar estado →
                   </button>
                 }
+                @if (canGivePoints(order) && pointsId() !== order.id) {
+                  <button type="button" class="secondary" (click)="startPoints(order)">Dar puntos</button>
+                }
                 @if (canCancel(order)) {
                   <button type="button" class="danger" [disabled]="busyId() === order.id" (click)="cancel(order)">
                     Cancelar
@@ -177,6 +187,25 @@
                 }
               </td>
             </tr>
+            @if (pointsId() === order.id) {
+              <tr class="points-row">
+                <td colspan="10">
+                  <div class="points-form">
+                    <span>Puntos de la boleta {{ order.boletaNumber ?? order.code }}: {{ order.total | number:'1.0-2' }} puntos para el cliente que elijas.</span>
+                    <app-points-customer-picker label="Cliente con cuenta en redsportperu.store" [(selected)]="pointsCustomer" />
+                    <div class="points-actions">
+                      <button type="button" class="advance" [disabled]="pointsBusy() || !pointsCustomer()" (click)="confirmPoints(order)">
+                        {{ pointsBusy() ? 'Dando puntos…' : 'Dar puntos' }}
+                      </button>
+                      <button type="button" class="secondary" (click)="cancelPoints()">Cancelar</button>
+                      @if (pointsError(); as err) {
+                        <span class="error-msg">{{ err }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

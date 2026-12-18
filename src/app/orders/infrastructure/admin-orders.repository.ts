@@ -37,6 +37,13 @@ export class AdminOrdersRepository {
       .pipe(map(toOrder));
   }
 
+  /** POST /api/admin/orders/:id/points — gives an in-store sale (any day) its points */
+  givePoints(id: string, customerId: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/admin/orders/${id}/points`, { customerId })
+      .pipe(map(toOrder));
+  }
+
   /** GET /api/admin/orders/:id/payment */
   payment(id: string): Observable<AdminPaymentReview> {
     return this.http

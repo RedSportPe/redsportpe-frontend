@@ -1,0 +1,46 @@
+<div class="points-picker">
+  <span class="pp-label">{{ label() }}</span>
+  @if (selected(); as card) {
+    <div class="pp-chip">
+      <div>
+        <strong>{{ card.name }}</strong>
+        <small>{{ card.email }}@if (card.phone) { · {{ card.phone }} }</small>
+      </div>
+      <button type="button" class="pp-link" (click)="clear()">Quitar</button>
+    </div>
+  } @else {
+    <div class="pp-row">
+      <input
+        type="text"
+        inputmode="email"
+        placeholder="Correo o celular del cliente"
+        aria-label="Correo o celular del cliente"
+        [value]="query()"
+        (input)="onInput($event)"
+        (keydown.enter)="$event.preventDefault(); search()" />
+      <button type="button" class="pp-btn" [disabled]="searching() || !query().trim()" (click)="search()">
+        {{ searching() ? 'Buscando…' : 'Buscar' }}
+      </button>
+    </div>
+    @if (error(); as message) {
+      <p class="pp-warn">{{ message }}</p>
+    }
+    @if (results(); as found) {
+      @if (found.length === 0) {
+        <p class="pp-hint">No hay una cuenta con ese correo o celular. El celular debe estar en sus Datos de entrega. Puede registrarse en redsportperu.store.</p>
+      } @else {
+        <p class="pp-hint">¿Cuál es el cliente?</p>
+        <ul class="pp-results">
+          @for (card of found; track card.id) {
+            <li>
+              <button type="button" (click)="pick(card)">
+                <strong>{{ card.name }}</strong>
+                <small>{{ card.email }}@if (card.phone) { · {{ card.phone }} }</small>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</div>
