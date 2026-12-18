@@ -8,11 +8,8 @@ const OPEN_ORDERS_ROUTES: Routes = [
     loadComponent: () =>
       import('./presentation/pages/cart-page/cart-page').then(m => m.CartPage),
   },
-  {
-    path: 'checkout',
-    loadComponent: () =>
-      import('./presentation/pages/checkout-page/checkout-page').then(m => m.CheckoutPage),
-  },
+  // Dirección antigua del checkout: ahora vive en /checkout, por pasos
+  { path: 'checkout', pathMatch: 'full', redirectTo: '/checkout' },
   {
     path: 'pago/:id',
     loadComponent: () =>
@@ -31,6 +28,19 @@ const CLOSED_ORDERS_ROUTES: Routes = [
 
 /** Mounted at /carrito */
 export const ORDERS_ROUTES: Routes = ONLINE_SALES_OPEN ? OPEN_ORDERS_ROUTES : CLOSED_ORDERS_ROUTES;
+
+/** Checkout por pasos: /checkout/datos → /direccion → /envio → /pago */
+const OPEN_CHECKOUT_ROUTES: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'datos' },
+  {
+    path: ':step',
+    loadComponent: () =>
+      import('./presentation/pages/checkout-steps-page/checkout-steps-page').then(m => m.CheckoutStepsPage),
+  },
+];
+
+/** Mounted at /checkout (closed sales: the same notice as /carrito) */
+export const CHECKOUT_ROUTES: Routes = ONLINE_SALES_OPEN ? OPEN_CHECKOUT_ROUTES : CLOSED_ORDERS_ROUTES;
 
 /** Mounted at /pedidos */
 export const MY_ORDERS_ROUTES: Routes = [

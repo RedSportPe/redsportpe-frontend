@@ -177,7 +177,7 @@ export class DeliveryDetailsPage {
         if (!error) {
           const back = this.route.snapshot.queryParamMap.get('volver');
           // Solo rutas internas conocidas (no se sigue cualquier dirección).
-          void this.router.navigateByUrl(back === 'checkout' ? '/carrito/checkout' : '/cuenta');
+          void this.router.navigateByUrl(back === 'checkout' ? '/checkout' : '/cuenta');
         }
       },
     );

@@ -1,0 +1,251 @@
+<section class="checkout">
+  <h1>Finalizar compra</h1>
+
+  @if (!authStore.isAuthenticated()) {
+    <div class="state-msg">
+      <p>Para comprar necesitas una cuenta, así acumulas tus Puntos RedSport.</p>
+      <div class="auth-actions">
+        <button type="button" class="ghost-btn" (click)="authStore.openModal('login')">Iniciar sesión</button>
+        <button type="button" class="red-btn" (click)="authStore.openModal('register')">Registrarse</button>
+      </div>
+    </div>
+  } @else if (cartStore.isEmpty()) {
+    <div class="state-msg">
+      <p>Tu carrito está vacío: no hay nada que comprar todavía.</p>
+      <a routerLink="/catalogo" class="red-btn">Ir al catálogo</a>
+    </div>
+  } @else {
+    <ol class="stepper" aria-label="Pasos de la compra">
+      @for (s of steps; track s.id; let i = $index) {
+        <li [class.done]="i < stepIndex()" [class.current]="i === stepIndex()">
+          @if (canJumpTo(i) && i !== stepIndex() && !askAutofill()) {
+            <button type="button" (click)="go(s.id)"><span class="num">{{ i + 1 }}</span>{{ s.label }}</button>
+          } @else {
+            <span class="label" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+              <span class="num">{{ i + 1 }}</span>{{ s.label }}
+            </span>
+          }
+        </li>
+      }
+    </ol>
+
+    <div class="checkout-body">
+      <div class="form-column">
+        @if (askAutofill()) {
+          <div class="autofill" role="dialog" aria-labelledby="autofill-title">
+            <h2 id="autofill-title">¿Usamos tus datos guardados?</h2>
+            <p>Ya tienes datos de entrega en Mi cuenta. Podemos llenar el formulario con ellos y tú los revisas.</p>
+            <div class="autofill-actions">
+              <button type="button" class="red-btn" (click)="autofill(true)">Sí, autorrellenar</button>
+              <button type="button" class="ghost-btn" (click)="autofill(false)">No, llenarlo yo</button>
+            </div>
+          </div>
+        } @else {
+          <form (submit)="next($event)" novalidate>
+            @switch (step()) {
+              @case ('datos') {
+                <h2>Tus datos</h2>
+                <label class="field">
+                  <span>Nombre de quien recibe</span>
+                  <input type="text" [attr.maxlength]="maxName" autocomplete="name" placeholder="Nombre y apellido"
+                    [value]="draft().fullName" (input)="text('fullName', $event)" />
+                </label>
+                <div class="row">
+                  <label class="field">
+                    <span>Celular</span>
+                    <input type="tel" inputmode="numeric" maxlength="9" autocomplete="tel-national" placeholder="9 dígitos"
+                      [value]="draft().phone" (input)="text('phone', $event)" />
+                  </label>
+                  <label class="field">
+                    <span>DNI</span>
+                    <input type="text" inputmode="numeric" maxlength="8" placeholder="8 dígitos"
+                      [value]="draft().dni" (input)="text('dni', $event)" />
+                  </label>
+                </div>
+                <p class="hint">El DNI se pide al recoger en Shalom o al recibir el pedido.</p>
+              }
+              @case ('direccion') {
+                <h2>¿Dónde vives?</h2>
+                @if (checkout.locationsError(); as e) {
+                  <p class="error-msg" role="alert">{{ e }}</p>
+                }
+                <div class="row three">
+                  <label class="field">
+                    <span>Departamento</span>
+                    <select (change)="pickDepartment($event)">
+                      <option value="">Elige</option>
+                      @for (d of checkout.departments(); track d.code) {
+                        <option [value]="d.code" [selected]="d.code === department()">{{ d.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Provincia</span>
+                    <select [disabled]="!department()" (change)="pickProvince($event)">
+                      <option value="">Elige</option>
+                      @for (p of provinces(); track p.code) {
+                        <option [value]="p.code" [selected]="p.code === province()">{{ p.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Distrito</span>
+                    <select [disabled]="!province()" (change)="pickDistrict($event)">
+                      <option value="">Elige</option>
+                      @for (x of districts(); track x.code) {
+                        <option [value]="x.code" [selected]="x.code === draft().ubigeo">{{ x.name }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Dirección (calle y número) · obligatoria para motorizado</span>
+                  <input type="text" maxlength="200" autocomplete="street-address" placeholder="Av. Larco 123, dpto. 401"
+                    [value]="draft().address" (input)="text('address', $event)" />
+                </label>
+                <label class="field">
+                  <span>Referencia · opcional</span>
+                  <input type="text" maxlength="200" placeholder="Frente al parque, puerta verde"
+                    [value]="draft().reference" (input)="text('reference', $event)" />
+                </label>
+              }
+              @case ('envio') {
+                <h2>¿Cómo te lo enviamos?</h2>
+                <div class="methods" role="radiogroup" aria-label="Modo de envío">
+                  <button type="button" class="method" role="radio"
+                    [attr.aria-checked]="draft().method === 'motorizado'" [class.active]="draft().method === 'motorizado'"
+                    [disabled]="motorizadoBlocked()" (click)="pickMethod('motorizado')">
+                    <strong>🛵 Motorizado</strong>
+                    <small>Hasta tu puerta · solo Lima Metropolitana</small>
+                    @if (motorizadoBlocked()) { <em class="no-coverage">Sin cobertura</em> }
+                  </button>
+                  <button type="button" class="method" role="radio"
+                    [attr.aria-checked]="draft().method === 'shalom'" [class.active]="draft().method === 'shalom'"
+                    (click)="pickMethod('shalom')">
+                    <strong>📦 Agencia Shalom</strong>
+                    <small>Recoges en la agencia con tu DNI · todo el Perú</small>
+                  </button>
+                </div>
+                @if (motorizadoBlocked()) { <p class="hint">{{ noCoverage }}</p> }
+                @if (draft().method === 'motorizado') {
+                  <p class="hint">Llega a: {{ draft().address || 'falta tu dirección' }}{{ placeName() ? ' · ' + placeName() : '' }}</p>
+                }
+                @if (draft().method === 'shalom') {
+                  <div class="agencies">
+                    @if (checkout.lookupLoading()) {
+                      <p class="hint">Buscando agencias...</p>
+                    } @else if (agencies().length === 0) {
+                      <p class="hint">No encontramos agencias Shalom cerca. Vuelve a Dirección y prueba con otro distrito.</p>
+                    } @else {
+                      @if (onlyExamples()) { <p class="example-note">Agencias de ejemplo: la lista real se cargará pronto.</p> }
+                      @if (checkout.lookup()?.matchedBy === 'province' || checkout.lookup()?.matchedBy === 'department') {
+                        <p class="hint">No hay agencia en tu distrito; estas son las más cercanas.</p>
+                      }
+                      @if (agencies().length === 1 && selectedAgency(); as only) {
+                        <p>Agencia asignada: <strong>{{ only.name }}</strong> · {{ only.address }}</p>
+                      } @else {
+                        <ul class="agency-list" role="radiogroup" aria-label="Agencias Shalom">
+                          @for (a of agencies(); track a.id) {
+                            <li>
+                              <button type="button" role="radio" [attr.aria-checked]="a.id === draft().agencyId"
+                                [class.active]="a.id === draft().agencyId" (click)="pickAgency(a.id)">
+                                <strong>{{ a.name }}</strong>
+                                @if (a.example) { <span class="badge">Ejemplo</span> }
+                                <small>{{ a.address }}{{ a.schedule ? ' · ' + a.schedule : '' }}</small>
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      }
+                      <app-agency-map [agencies]="agencies()" [selectedId]="draft().agencyId" (selected)="pickAgency($event)" />
+                    }
+                  </div>
+                }
+              }
+              @case ('pago') {
+                <h2>Método de pago</h2>
+                <div class="methods">
+                  <div class="method active" role="radio" aria-checked="true">
+                    <strong>📱 Yape o Plin con QR</strong>
+                    <small>Te mostramos el QR de la tienda; pagas y escribes el número de operación.</small>
+                  </div>
+                </div>
+
+                <div class="review">
+                  <p><strong>{{ draft().fullName }}</strong> · 📞 {{ draft().phone }} · DNI {{ draft().dni }}
+                    <button type="button" class="link" (click)="go('datos')">Cambiar</button></p>
+                  <p>📍 {{ placeName() }}
+                    <button type="button" class="link" (click)="go('direccion')">Cambiar</button></p>
+                  @if (draft().method === 'shalom') {
+                    <p>📦 {{ selectedAgency()?.name ?? 'Agencia Shalom' }}{{ selectedAgency() ? ' · ' + selectedAgency()!.address : '' }}
+                      <button type="button" class="link" (click)="go('envio')">Cambiar</button></p>
+                  } @else {
+                    <p>🛵 {{ draft().address }}{{ draft().reference ? ' (' + draft().reference + ')' : '' }}
+                      <button type="button" class="link" (click)="go('envio')">Cambiar</button></p>
+                  }
+                </div>
+                <p class="estimate">📅 {{ deliveryEstimate() }}</p>
+
+                @switch (checkout.saveMode()) {
+                  @case ('auto') {
+                    <p class="hint">Guardaremos estos datos en Mi cuenta para tus próximas compras. Puedes cambiarlos ahí cuando quieras.</p>
+                  }
+                  @case ('ask') {
+                    <label class="check">
+                      <input type="checkbox" [checked]="checkout.saveToProfile()" (change)="saveToProfile($event)" />
+                      <span>Guardar estos datos en Mi cuenta para mis próximas compras (reemplaza los que tengo)</span>
+                    </label>
+                  }
+                }
+              }
+            }
+
+            @if (triedNext() && problems().length > 0) {
+              <div class="problems" role="alert">
+                <p>Falta completar:</p>
+                <ul>@for (p of problems(); track p) { <li>{{ p }}</li> }</ul>
+              </div>
+            }
+
+            <div class="step-actions">
+              <button type="button" class="ghost-btn" (click)="back()">
+                {{ step() === 'datos' ? '← Carrito' : '← Atrás' }}
+              </button>
+              @if (step() !== 'pago') {
+                <button type="submit" class="red-btn" [disabled]="checkout.lookupLoading()">Continuar</button>
+              }
+            </div>
+          </form>
+        }
+      </div>
+
+      <aside class="summary">
+        <h2>Resumen</h2>
+        @for (item of cartStore.items(); track item.sku) {
+          <div class="summary-item">
+            <span>{{ item.name }} × {{ item.quantity }}</span>
+            <span>{{ item.unitPrice * item.quantity | currency:'PEN':'S/ ' }}</span>
+          </div>
+        }
+        <div class="summary-item">
+          <span>Envío</span>
+          <span>{{ !draft().method ? 'Al elegir' : shippingFee() > 0 ? (shippingFee() | currency:'PEN':'S/ ') : 'Gratis' }}</span>
+        </div>
+        <div class="summary-row total">
+          <span>Total a pagar</span>
+          <span>{{ totalToPay() | currency:'PEN':'S/ ' }}</span>
+        </div>
+        <p class="note">⭐ Ganas Puntos RedSport cuando la tienda confirme tu pago.</p>
+        @if (step() === 'pago' && !askAutofill()) {
+          <button type="button" class="pay-btn" [disabled]="placing()" (click)="placeOrder()">
+            {{ placing() ? 'Creando tu pedido…' : 'Generar QR de pago' }}
+          </button>
+          @if (error()) {
+            <p class="error-msg" role="alert">{{ error() }}</p>
+          }
+          <p class="note center">El precio final lo confirma la tienda al crear el pedido. El QR de pago vence en 8 horas.</p>
+        }
+      </aside>
+    </div>
+  }
+</section>
