@@ -1,23 +1,46 @@
 <div class="admin-shell">
-  <aside class="sidebar">
+  <!-- Phone only: the sidebar hides on the left and this bar opens it. -->
+  <header class="mobile-bar">
+    <button
+      type="button"
+      class="menu-btn"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="admin-sidebar"
+      [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
+    >
+      @if (menuOpen()) {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      }
+    </button>
+    <div class="sidebar-logo">RedSport <span>Panel</span></div>
+  </header>
+
+  @if (menuOpen()) {
+    <div class="backdrop" aria-hidden="true" (click)="closeMenu()"></div>
+  }
+
+  <aside id="admin-sidebar" class="sidebar" [class.open]="menuOpen()" aria-label="Menú del panel">
     <div class="sidebar-logo">RedSport <span>Panel</span></div>
 
     <nav class="sidebar-nav">
-      <a routerLink="/admin/productos" routerLinkActive="active">📦 Productos</a>
-      <a routerLink="/admin/inventario" routerLinkActive="active">🏷️ Inventario</a>
-      <a routerLink="/admin/pedidos" routerLinkActive="active">🧾 Pedidos</a>
-      <a routerLink="/admin/descuentos" routerLinkActive="active">💸 Descuentos</a>
-      <a routerLink="/admin/agentes" routerLinkActive="active">🏬 Agentes Comerciales</a>
-      <a routerLink="/admin/equipo" routerLinkActive="active">👥 Equipo</a>
+      <a routerLink="/admin/productos" routerLinkActive="active" (click)="closeMenu()">📦 Productos</a>
+      <a routerLink="/admin/inventario" routerLinkActive="active" (click)="closeMenu()">🏷️ Inventario</a>
+      <a routerLink="/admin/pedidos" routerLinkActive="active" (click)="closeMenu()">🧾 Pedidos</a>
+      <a routerLink="/admin/descuentos" routerLinkActive="active" (click)="closeMenu()">💸 Descuentos</a>
+      <a routerLink="/admin/agentes" routerLinkActive="active" (click)="closeMenu()">🏬 Agentes Comerciales</a>
+      <a routerLink="/admin/equipo" routerLinkActive="active" (click)="closeMenu()">👥 Equipo</a>
     </nav>
 
     <footer class="sidebar-footer">
       @if (authStore.currentUser(); as user) {
         <p class="admin-user">👤 {{ user.name }}</p>
       }
-      <a routerLink="/cuenta" class="back-store">🔑 Mi cuenta y contraseña</a>
-      <a routerLink="/" class="back-store">← Volver a la tienda</a>
-      <button type="button" class="logout-btn" (click)="authStore.logout()">Cerrar sesión</button>
+      <a routerLink="/cuenta" class="back-store" (click)="closeMenu()">🔑 Mi cuenta y contraseña</a>
+      <a routerLink="/" class="back-store" (click)="closeMenu()">← Volver a la tienda</a>
+      <button type="button" class="logout-btn" (click)="closeMenu(); authStore.logout()">Cerrar sesión</button>
     </footer>
   </aside>
 
