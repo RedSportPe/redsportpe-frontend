@@ -5,6 +5,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Cambiado
+- Panel de administradora en celular: el menú (Productos, Inventario, Pedidos, Descuentos, Agentes Comerciales, Equipo y la cuenta) se esconde a la izquierda y se abre con el botón ☰ de la barra de arriba. Se cierra al elegir una opción, al tocar fuera o con Escape. En PC sigue la barra lateral fija.
+
 ## [1.2.0] - 2026-12-18
 
 Cuentas más seguras (verificación en dos pasos, recuperar contraseña, borrar cuenta), cuentas del personal, QR de cada tienda en la caja, Puntos RedSport en la tienda física y más control en los paneles de administradora y caja. Necesita el API 1.2.0.
