@@ -48,6 +48,12 @@
 
       <p class="amount-words">Son: {{ montoEnLetras(sale.total) }}</p>
 
+      @if (sale.pointsAwarded; as awarded) {
+        <p class="change-line ok">⭐ +{{ awarded.points | number:'1.0-2' }} Puntos RedSport para {{ awarded.customer }}</p>
+      } @else {
+        <p class="qr-note">Sin puntos. Si el cliente tiene cuenta, puedes dárselos hoy desde Ventas.</p>
+      }
+
       <div class="pos-success-actions">
         <button type="button" class="red-btn" (click)="newSale()">Nueva venta</button>
         <button type="button" class="ghost-btn" (click)="printReceiptAgain()">🖨️ Reimprimir boleta</button>
@@ -106,7 +112,7 @@
       }
       <p class="r-line"></p>
       <p class="r-center r-bold">GRACIAS POR COMPRAR EN {{ company.nombreComercial }}</p>
-      <p class="r-center r-small">Entérate de la política de cambios y devoluciones en redsport.pe/cambios</p>
+      <p class="r-center r-small">{{ exchangePolicyLine }}</p>
       @if (boletaBarcode(); as barcode) {
         <div class="r-barcode">
           <svg [attr.viewBox]="'0 0 ' + barcode.totalWidth + ' 40'" preserveAspectRatio="none" aria-label="Código de barras de la boleta">
@@ -268,6 +274,8 @@
           <input type="text" placeholder="00000001" maxlength="12" [value]="customerDoc()" (input)="onInput('customerDoc', $event)" />
         </label>
 
+        <app-points-customer-picker [(selected)]="pointsCustomer" />
+
         <div class="pay-toggle">
           <button
             type="button"
@@ -312,8 +320,13 @@
           @if (mixedCashInput().trim() !== '') {
             <p class="change-line ok">Resto por QR/Yape: <strong>{{ mixedQrAmount() | currency:'PEN':'S/ ' }}</strong></p>
           }
-        } @else {
-          <p class="qr-note">📱 El cliente escanea el QR del mostrador; verificas el Yape/Plin y confirmas al instante.</p>
+        }
+
+        @if (showsQr()) {
+          <app-store-payment-qr
+            [qr]="paymentQr()"
+            [error]="paymentQrError()"
+            [amount]="posPayment() === 'mixto' ? mixedQrAmount() : finalTotal()" />
         }
 
         @if (posBlocked()) {

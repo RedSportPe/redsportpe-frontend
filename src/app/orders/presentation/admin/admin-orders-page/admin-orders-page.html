@@ -24,7 +24,7 @@
         <h2>Pago del pedido {{ order.code }}</h2>
         <button type="button" class="close" (click)="closeReview()">Cerrar</button>
       </header>
-      <p>Total del pedido: <strong>{{ order.total | currency:'PEN':'S/ ' }}</strong> · {{ order.shipping.fullName }}</p>
+      <p>Total del pedido: <strong>{{ order.total | currency:'PEN':'S/ ' }}</strong>@if (order.shippingCost) { (incluye envío {{ order.shippingCost | currency:'PEN':'S/ ' }})} · {{ order.shipping.fullName }}</p>
 
       @if (review(); as r) {
         <p class="review-status">{{ reviewLabels[r.status] }}</p>
@@ -76,6 +76,49 @@
   } @else if (orders().length === 0) {
     <p class="state-msg">Aún no hay pedidos.</p>
   } @else {
+    <div class="filters-bar">
+      <div class="status-chips">
+        @for (status of statusFilters; track status) {
+          <button type="button" [class.active]="filter().status === status" (click)="setStatus(status)">
+            {{ statusFilterLabels[status] }}
+          </button>
+        }
+      </div>
+      <div class="filters-row">
+        <label class="filter">
+          <span>Canal</span>
+          <select [value]="filter().channel" (change)="onFilter('channel', $event)">
+            <option value="todos">Todos</option>
+            <option value="web">Web</option>
+            <option value="tienda">Tienda física</option>
+          </select>
+        </label>
+        <label class="filter">
+          <span>Desde</span>
+          <input type="date" [value]="filter().from" (input)="onFilter('from', $event)" />
+        </label>
+        <label class="filter">
+          <span>Hasta</span>
+          <input type="date" [value]="filter().to" (input)="onFilter('to', $event)" />
+        </label>
+        <label class="filter grow">
+          <span>Buscar</span>
+          <input type="search" placeholder="Código, boleta, cliente, celular o SKU"
+            [value]="filter().query" (input)="onFilter('query', $event)" />
+        </label>
+        @if (filtering()) {
+          <button type="button" class="clear-filters" (click)="clearFilters()">✕ Limpiar</button>
+        }
+      </div>
+      @if (filtering()) {
+        <p class="filter-count">Mostrando {{ visibleOrders().length }} de {{ orders().length }}</p>
+      }
+    </div>
+  }
+
+  @if (orders().length > 0 && visibleOrders().length === 0) {
+    <p class="state-msg">Ningún pedido coincide con los filtros.</p>
+  } @else if (orders().length > 0) {
     <div class="table-wrap">
       <table>
         <thead>
@@ -84,6 +127,7 @@
             <th>Fecha</th>
             <th>Cliente</th>
             <th>Método</th>
+            <th>Tienda</th>
             <th>Items</th>
             <th>Total</th>
             <th>Estado</th>
@@ -92,24 +136,33 @@
           </tr>
         </thead>
         <tbody>
-          @for (order of orders(); track order.id) {
+          @for (order of visibleOrders(); track order.id) {
             <tr>
               <td class="code">{{ order.code }}</td>
               <td>{{ order.createdAt | date:'dd/MM HH:mm' }}</td>
-              <td>{{ order.shipping.fullName }}</td>
+              <td>
+                {{ order.shipping.fullName }}
+                @if (order.pointsAwarded; as awarded) {
+                  <span class="points-tag" [class.reversed]="awarded.reversed">
+                    ⭐ {{ awarded.points | number:'1.0-2' }} pts · {{ awarded.customer }}@if (awarded.reversed) { (quitados) }
+                  </span>
+                }
+              </td>
               <td>{{ methodLabels[order.method] }}</td>
+              <td class="code">{{ storesLabel(order) }}</td>
               <td>{{ itemsCount(order) }}</td>
               <td>{{ order.total | currency:'PEN':'S/ ' }}</td>
               <td>
                 <span class="pay"
                   [class.paid]="order.status === 'PAID' || order.status === 'DELIVERED'"
                   [class.pending]="order.status === 'PENDING'"
-                  [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'">
+                  [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'"
+                  [attr.title]="order.voidReason ? 'Motivo: ' + order.voidReason : null">
                   {{ statusLabel(order) }}
                 </span>
               </td>
               <td>
-                @if (order.paidAt) {
+                @if (order.paidAt && !order.voidedAt) {
                   <span class="tracking" [class.done]="isDelivered(order)">{{ trackingLabel(order) }}</span>
                 } @else {
                   <span class="tracking muted">—</span>
@@ -124,6 +177,9 @@
                     Avanzar estado →
                   </button>
                 }
+                @if (canGivePoints(order) && pointsId() !== order.id) {
+                  <button type="button" class="secondary" (click)="startPoints(order)">Dar puntos</button>
+                }
                 @if (canCancel(order)) {
                   <button type="button" class="danger" [disabled]="busyId() === order.id" (click)="cancel(order)">
                     Cancelar
@@ -131,6 +187,25 @@
                 }
               </td>
             </tr>
+            @if (pointsId() === order.id) {
+              <tr class="points-row">
+                <td colspan="10">
+                  <div class="points-form">
+                    <span>Puntos de la boleta {{ order.boletaNumber ?? order.code }}: {{ order.total | number:'1.0-2' }} puntos para el cliente que elijas.</span>
+                    <app-points-customer-picker label="Cliente con cuenta en redsportperu.store" [(selected)]="pointsCustomer" />
+                    <div class="points-actions">
+                      <button type="button" class="advance" [disabled]="pointsBusy() || !pointsCustomer()" (click)="confirmPoints(order)">
+                        {{ pointsBusy() ? 'Dando puntos…' : 'Dar puntos' }}
+                      </button>
+                      <button type="button" class="secondary" (click)="cancelPoints()">Cancelar</button>
+                      @if (pointsError(); as err) {
+                        <span class="error-msg">{{ err }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

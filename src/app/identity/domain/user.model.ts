@@ -22,3 +22,16 @@ export interface User {
   /** Operators only: which tienda (commercial agent) runs their register */
   storeCode?: string;
 }
+
+/** Business rule: staff land on their own panel after signing in
+ *  (admin → /admin, store cashier → /operador); customers stay in the store. */
+export function panelHomeFor(role: UserRole): string | null {
+  if (role === 'admin') return '/admin';
+  if (role === 'operator') return '/operador';
+  return null;
+}
+
+/** Staff accounts (admin and store cashier) don't shop: no points or delivery data. */
+export function isStaff(role: UserRole): boolean {
+  return role === 'admin' || role === 'operator';
+}

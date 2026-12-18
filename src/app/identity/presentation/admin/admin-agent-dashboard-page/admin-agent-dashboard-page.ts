@@ -4,6 +4,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { AgentsStore } from '../../../application/agents.store';
 import { ubigeoLine } from '../../../domain/commercial-agent.model';
 import { AdminOrdersStore } from '../../../../orders/application/admin-orders.store';
+import { storeShare, storesOfOrder } from '../../../../orders/domain/store-share';
 import { Order, DELIVERY_METHOD_LABELS } from '../../../../orders/domain/order.model';
 
 type SaleFilter = 'todas' | 'fisica' | 'online';
@@ -41,10 +42,10 @@ export class AdminAgentDashboardPage {
     this.paidOrders().filter(o => o.method === 'tienda' && o.storeCode === this.storeCode)
   );
 
-  /** Paid online orders (motorizado/Shalom). Store assignment for dispatch is a
-   *  planned next step, so for now every tienda sees the full online list. */
+  /** Paid online orders (motorizado/Shalom) with at least one garment from THIS
+   *  tienda: stock lives per tienda, so the SKU says who prepares each line. */
   readonly onlineSales = computed(() =>
-    this.paidOrders().filter(o => o.method !== 'tienda')
+    this.paidOrders().filter(o => o.method !== 'tienda' && storesOfOrder(o).includes(this.storeCode))
   );
 
   readonly sales = computed(() => {
@@ -56,8 +57,19 @@ export class AdminAgentDashboardPage {
   });
 
   readonly fisicaTotal = computed(() => this.round(this.fisicaSales().reduce((s, o) => s + o.total, 0)));
-  readonly onlineTotal = computed(() => this.round(this.onlineSales().reduce((s, o) => s + o.total, 0)));
-  readonly filteredTotal = computed(() => this.round(this.sales().reduce((s, o) => s + o.total, 0)));
+  readonly onlineTotal = computed(() => this.round(this.onlineSales().reduce((s, o) => s + this.amountFor(o), 0)));
+  readonly filteredTotal = computed(() => this.round(this.sales().reduce((s, o) => s + this.amountFor(o), 0)));
+
+  /** What THIS tienda sold in the operation: the whole POS sale, or only its own
+   *  lines of a web order (a T1 + T3 order counts part for each tienda). */
+  amountFor(order: Order): number {
+    return this.isOnline(order) ? storeShare(order, this.storeCode) : order.total;
+  }
+
+  /** True when a web order also carries garments from other tiendas */
+  isShared(order: Order): boolean {
+    return this.isOnline(order) && storesOfOrder(order).length > 1;
+  }
 
   isOnline(order: Order): boolean {
     return order.method !== 'tienda';

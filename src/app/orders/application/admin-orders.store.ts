@@ -2,6 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { Order } from '../domain/order.model';
 import { AdminOrdersRepository, AdminPaymentReview } from '../infrastructure/admin-orders.repository';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
+import { isVoided } from '../domain/counter-sale-void';
 
 type Done<T> = (error: string | null, result?: T) => void;
 
@@ -20,8 +21,9 @@ export class AdminOrdersStore {
   readonly loaded = this._loaded.asReadonly();
   readonly error = this._error.asReadonly();
 
-  /** Orders that are paid (or delivered): the business's sales */
-  readonly paidOrders = computed(() => this._orders().filter(o => !!o.paidAt));
+  /** Orders that are paid (or delivered): the business's sales. A counter
+   *  sale voided at the caja keeps its paidAt but is no longer a sale. */
+  readonly paidOrders = computed(() => this._orders().filter(o => !!o.paidAt && !isVoided(o)));
 
   load(): void {
     this._loading.set(true);
@@ -80,6 +82,17 @@ export class AdminOrdersStore {
         done?.(null, order);
       },
       error: err => done?.(messageFrom(err, 'No se pudo cancelar el pedido.')),
+    });
+  }
+
+  /** Gives an in-store sale its Puntos RedSport */
+  givePoints(id: string, customerId: string, done: Done<Order>): void {
+    this.repository.givePoints(id, customerId).subscribe({
+      next: order => {
+        this.replace(order);
+        done(null, order);
+      },
+      error: err => done(messageFrom(err, 'No se pudieron dar los puntos.')),
     });
   }
 

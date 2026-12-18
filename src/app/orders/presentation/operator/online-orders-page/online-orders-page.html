@@ -2,10 +2,78 @@
   <header class="page-header">
     <div>
       <h1>Pedidos Online</h1>
+      <p class="subtitle">
+        Los pedidos pagados llegan a todas las tiendas: la primera que lo toma lo prepara.
+        La administradora avanza el despacho.
+      </p>
     </div>
+    <button type="button" class="refresh-btn" [disabled]="store.loading()" (click)="store.load()">Actualizar</button>
   </header>
-  <p class="empty-ticket">
-      Los pedidos de la web todavía no se reparten por tienda. Por ahora la administradora
-      los ve, confirma su pago y avanza su despacho desde su panel (Pedidos).
-  </p>
+
+  @if (store.error(); as error) {
+    <p class="error-msg">{{ error }}</p>
+  } @else if (store.loading() && store.orders().length === 0) {
+    <p class="empty-ticket">Cargando…</p>
+  } @else {
+    @for (group of groups(); track group.title) {
+      <h2 class="group-title">{{ group.title }} <span>{{ group.orders.length }}</span></h2>
+      @if (group.orders.length === 0) {
+        <p class="empty-ticket">{{ group.empty }}</p>
+      } @else {
+        @if (group.mine) {
+          <p class="subtitle">{{ store.unitsToPrepare() }} prenda(s) por preparar</p>
+        }
+        <div class="orders-list">
+          @for (order of group.orders; track order.id) {
+            <article class="order-row" [class.mine]="order.takenByMyStore">
+              <div>
+                <div class="order-head">
+                  <strong class="code">{{ order.code }}</strong>
+                  <span class="method-badge">{{ methodLabels[order.method] }}</span>
+                </div>
+                <p class="customer">
+                  {{ order.shipping.fullName }} · {{ order.shipping.phone }}
+                  @if (order.shipping.doc) { · DNI {{ order.shipping.doc }} }
+                </p>
+                <p class="destination">{{ destination(order) }}</p>
+                <p class="destination">
+                  Pagado {{ order.paidAt | date:'dd/MM/yyyy HH:mm' }}
+                  @if (order.deliveryDate) { · Entrega {{ order.deliveryDate | date:'dd/MM/yyyy' }} }
+                  · {{ stepLabel(order) }}
+                </p>
+                @if (order.takenByMyStore) {
+                  <p class="taken">✓ Tomado {{ order.dispatchTakenAt | date:'dd/MM HH:mm' }}{{ order.dispatchTakenBy ? ' por ' + order.dispatchTakenBy : '' }}</p>
+                }
+              </div>
+              <div class="items">
+                @for (item of order.items; track item.sku) {
+                  <div class="item-row">
+                    <img [src]="item.imageUrl" alt="" />
+                    <span>{{ item.quantity }} × {{ item.productName }}</span>
+                    <span class="sku">{{ item.sku }}</span>
+                  </div>
+                }
+              </div>
+              <div class="row-side">
+                <span class="order-total">{{ order.total | currency:'PEN':'S/ ' }}</span>
+                @if (!order.dispatchStore) {
+                  <button type="button" class="take-btn"
+                    [disabled]="!order.canTake || store.taking() !== null"
+                    (click)="store.take(order.id)">
+                    {{ store.taking() === order.id ? 'Tomando…' : 'Tomar pedido' }}
+                  </button>
+                  @if (cannotTakeReason(order); as reason) {
+                    <p class="cannot-take">{{ reason }}</p>
+                  }
+                }
+                @if (store.takeError()?.id === order.id) {
+                  <p class="error-msg" role="alert">{{ store.takeError()?.message }}</p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  }
 </section>

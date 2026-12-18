@@ -1,8 +1,10 @@
 import { Component, inject, OnInit, signal, computed, viewChild, ElementRef } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { CatalogStore } from '../../../../catalog/application/catalog.store';
 import { PromotionsStore } from '../../../../promotions/application/promotions.store';
 import { CounterSalesStore } from '../../../application/counter-sales.store';
+import { StorePaymentQr } from '../../../infrastructure/counter-sales.repository';
+import { StorePaymentQrPanel } from '../store-payment-qr/store-payment-qr';
 import { CartItem } from '../../../domain/cart-item.model';
 import { Order, PaymentMethod } from '../../../domain/order.model';
 import { promoPrice } from '../../../../promotions/domain/promotion-rules';
@@ -15,13 +17,15 @@ import { montoEnLetras } from '../../../domain/amount-in-words';
 import { AuthStore } from '../../../../identity/application/auth.store';
 import { AgentsStore } from '../../../../identity/application/agents.store';
 import { ubigeoLine } from '../../../../identity/domain/commercial-agent.model';
-import { COMPANY } from '../../../../core/company-info';
+import { COMPANY, EXCHANGE_POLICY_LINE } from '../../../../core/company-info';
+import { PointsCustomerPicker } from '../../../../loyalty/presentation/components/points-customer-picker/points-customer-picker';
+import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
 
 /** The in-store register: the cashier scans SKUs, the ticket fills up, and the
  *  sale confirms on the spot — cash (amount received → change) or instant QR. */
 @Component({
   selector: 'app-pos-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, StorePaymentQrPanel, PointsCustomerPicker],
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.scss',
 })
@@ -36,6 +40,7 @@ export class PosPage implements OnInit {
   readonly colorLabel = colorLabel;
   readonly montoEnLetras = montoEnLetras;
   readonly company = COMPANY;
+  readonly exchangePolicyLine = EXCHANGE_POLICY_LINE;
 
   /** The tienda running this register — feeds the boleta header */
   readonly agent = computed(() =>
@@ -111,6 +116,8 @@ export class PosPage implements OnInit {
   readonly customerName = signal('');
   /** Customer DNI for the boleta — empty prints the generic 00000001 */
   readonly customerDoc = signal('');
+  /** Customer account that gets this sale's Puntos RedSport (optional) */
+  readonly pointsCustomer = signal<CustomerCard | null>(null);
   readonly posPayment = signal<PaymentMethod>('efectivo');
   readonly cashReceived = signal('');
   /** 'mixto' only: how much of the total the customer pays in cash — the rest goes to QR */
@@ -145,9 +152,19 @@ export class PosPage implements OnInit {
 
   readonly amountInWords = computed(() => montoEnLetras(this.finalTotal()));
 
+  /** This tienda's Yape/Plin QR (uploaded by the admin in Agentes Comerciales),
+   *  shown when the customer pays with QR or mixto */
+  readonly paymentQr = signal<StorePaymentQr | null>(null);
+  readonly paymentQrError = signal<string | null>(null);
+  readonly showsQr = computed(() => this.posPayment() === 'qr' || this.posPayment() === 'mixto');
+
   ngOnInit(): void {
     this.catalogStore.loadCatalog();
     this.promotionsStore.loadPromos();  // in-store sales honor active promos too
+    this.salesStore.paymentQr((error, qr) => {
+      this.paymentQrError.set(error);
+      this.paymentQr.set(qr ?? null);
+    });
   }
 
   onInput(field: 'customerName' | 'customerDoc' | 'cashReceived', event: Event): void {
@@ -353,6 +370,7 @@ export class PosPage implements OnInit {
           qrAmount: this.posPayment() === 'mixto' ? this.mixedQrAmount() : undefined,
         },
         discountReason: this.hasDiscount() ? this.discountReason() : '',
+        pointsCustomerId: this.pointsCustomer()?.id ?? null,
       },
       (error, result) => {
         this.selling.set(false);
@@ -393,6 +411,7 @@ export class PosPage implements OnInit {
     this.saleError.set(null);
     this.customerName.set('');
     this.customerDoc.set('');
+    this.pointsCustomer.set(null);
     this.cashReceived.set('');
     this.mixedCashInput.set('');
     this.totalAdjustmentInput.set('');

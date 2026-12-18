@@ -48,7 +48,12 @@ describe('toCounterSaleRequest', () => {
       total: null,
       discountReason: null,
       items: [{ sku: 'RS-CJCN-H-M-NEG-T3', quantity: 1 }],
+      pointsCustomerId: null,
     });
+  });
+
+  it('sends the customer account that gets the Puntos RedSport', () => {
+    expect(toCounterSaleRequest(input({ pointsCustomerId: 'u-7' })).pointsCustomerId).toBe('u-7');
   });
 
   it('sends unitPrice only on negotiated lines and the total only when it was overridden', () => {
@@ -127,5 +132,30 @@ describe('CounterSalesStore', () => {
     expect(retry.request.headers.get('Idempotency-Key')).toBe(key);
     retry.flush({ status: 409, detail: 'Sin stock' }, { status: 409, statusText: 'Conflict' });
     expect(error).toBe('Sin stock');
+  });
+  it('voids a sale with its reason and replaces it in the list', () => {
+    store.load();
+    const sold = orderResource({ method: 'tienda', status: 'DELIVERED', paidAt: '2026-12-15T15:00:00.000Z' });
+    http.expectOne(`${API}/operator/sales`).flush([sold]);
+
+    let result: string | undefined;
+    store.voidSale(sold.id, '  Cliente devolvió la prenda ', (error, order) => (result = order?.voidReason));
+    const req = http.expectOne(`${API}/operator/sales/${sold.id}/void`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ reason: 'Cliente devolvió la prenda' });
+    req.flush({ ...sold, status: 'CANCELLED', voidedAt: '2026-12-15T16:00:00.000Z', voidReason: 'Cliente devolvió la prenda' });
+
+    expect(result).toBe('Cliente devolvió la prenda');
+    expect(store.sales()[0].status).toBe('CANCELLED');
+    expect(store.sales().length).toBe(1);
+  });
+
+  it('passes on the API message when the void is refused', () => {
+    let error: string | null = null;
+    store.voidSale('s-1', 'x', e => (error = e));
+    http
+      .expectOne(`${API}/operator/sales/s-1/void`)
+      .flush({ status: 400, detail: 'Solo se puede anular una venta del día' }, { status: 400, statusText: 'Bad Request' });
+    expect(error).toBe('Solo se puede anular una venta del día');
   });
 });

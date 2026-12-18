@@ -29,6 +29,18 @@
     }
   </div>
 
+  <div class="stock-chips">
+    @for (filter of stockFilters; track filter) {
+      <button
+        type="button"
+        [class.active]="stockFilter() === filter"
+        (click)="selectStockFilter(filter)"
+      >
+        {{ stockFilterLabels[filter] }} ({{ filterCount(filter) }})
+      </button>
+    }
+  </div>
+
   <!-- Draft mode: edits live here until the admin confirms -->
   @if (error(); as err) {
     <p class="inventory-error" role="alert">⚠️ {{ err }}</p>

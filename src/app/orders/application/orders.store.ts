@@ -2,8 +2,6 @@ import { Injectable, inject, signal, computed, effect, untracked } from '@angula
 import { CartItem } from '../domain/cart-item.model';
 import {
   Order,
-  DeliveryMethod,
-  ShippingDetails,
   PaymentInstructions,
   PaymentReview,
 } from '../domain/order.model';
@@ -101,8 +99,6 @@ export class OrdersStore {
    *  The same idempotency key on a retry returns the same order. */
   placeOrder(
     items: CartItem[],
-    method: DeliveryMethod,
-    shipping: ShippingDetails,
     idempotencyKey: string,
     done: Done<Order>
   ): void {
@@ -112,7 +108,7 @@ export class OrdersStore {
     }
     this.repository
       .checkout(
-        { method, shipping, items: items.map(i => ({ sku: i.sku, quantity: i.quantity })) },
+        { items: items.map(i => ({ sku: i.sku, quantity: i.quantity })) },
         idempotencyKey
       )
       .subscribe({

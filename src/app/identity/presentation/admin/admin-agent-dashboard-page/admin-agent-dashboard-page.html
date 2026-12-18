@@ -43,12 +43,12 @@
     </div>
 
     <p class="online-note">
-      Las ventas online aún no se asignan por tienda — cada tienda ve la lista completa
-      hasta que llegue el despacho de pedidos online.
+      Online cuenta solo las prendas de esta tienda: si un pedido trae prendas de otra tienda,
+      aquí se suma solo su parte.
     </p>
 
     @if (sales().length === 0) {
-      <p class="state-msg">No hay ventas para este filtro. (Las ventas viven en sessionStorage de este navegador hasta el backend.)</p>
+      <p class="state-msg">No hay ventas para este filtro.</p>
     } @else {
       <div class="table-wrap">
         <table>
@@ -74,7 +74,12 @@
                 </td>
                 <td>{{ sale.shipping.fullName }}</td>
                 <td>{{ paymentLabel(sale) }}</td>
-                <td class="total">{{ sale.total | currency:'PEN':'S/ ' }}</td>
+                <td class="total">
+                  {{ amountFor(sale) | currency:'PEN':'S/ ' }}
+                  @if (isShared(sale)) {
+                    <span class="share-note">de {{ sale.total | currency:'PEN':'S/ ' }}</span>
+                  }
+                </td>
               </tr>
             }
           </tbody>

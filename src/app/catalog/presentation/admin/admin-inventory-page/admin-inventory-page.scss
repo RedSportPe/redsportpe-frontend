@@ -275,6 +275,24 @@ table {
   }
 }
 
+.stock-chips {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  button {
+    background: transparent;
+    border: 1px solid var(--rs-border);
+    color: var(--rs-text-muted);
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+
+    &:hover { border-color: var(--rs-red); color: var(--rs-text); }
+    &.active { border-color: var(--rs-red); color: var(--rs-text); }
+  }
+}
+
 .inventory-error {
   color: var(--rs-red);
   margin: 0 0 1rem;

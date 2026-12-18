@@ -1,9 +1,17 @@
 import { Component, inject, computed, signal, OnInit } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { AdminOrdersStore } from '../../../application/admin-orders.store';
 import { AdminPaymentReview } from '../../../infrastructure/admin-orders.repository';
 import { Order, OrderStatus, DELIVERY_METHOD_LABELS } from '../../../domain/order.model';
 import { trackingLabel, isDelivered } from '../../../domain/order-tracking';
+import { storesOfOrder } from '../../../domain/store-share';
+import { canGivePoints } from '../../../domain/counter-sale-points';
+import { PointsCustomerPicker } from '../../../../loyalty/presentation/components/points-customer-picker/points-customer-picker';
+import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
+import {
+  EMPTY_ORDER_FILTER, OrderChannelFilter, OrderFilter, OrderStatusFilter,
+  STATUS_FILTER_LABELS, filterOrders, isFilterActive,
+} from '../../../domain/order-filter';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Por pagar',
@@ -24,7 +32,7 @@ const REVIEW_LABELS: Record<AdminPaymentReview['status'], string> = {
  *  move the dispatch forward and cancel what was not delivered. */
 @Component({
   selector: 'app-admin-orders-page',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, PointsCustomerPicker],
   templateUrl: './admin-orders-page.html',
   styleUrl: './admin-orders-page.scss',
 })
@@ -37,10 +45,42 @@ export class AdminOrdersPage implements OnInit {
   readonly isDelivered = isDelivered;
 
   readonly orders = this.store.orders;
-  readonly paidCount = computed(() => this.orders().filter(o => !!o.paidAt).length);
+  readonly paidCount = computed(() => this.orders().filter(o => !!o.paidAt && !o.voidedAt).length);
   readonly pendingCount = computed(
     () => this.orders().filter(o => o.status === 'PENDING' || o.status === 'EXPIRED').length
   );
+
+  /** Who prepares it: the selling tienda for POS sales; for web orders, the
+   *  tiendas in its SKUs (each one sees its own lines in Pedidos Online). */
+  storesLabel(order: Order): string {
+    if (order.method === 'tienda') return order.storeCode ?? '—';
+    // Pedido web: la tienda que lo tomó; si nadie lo tomó aún, se dice.
+    if (order.dispatchStore) return `${order.dispatchStore} (lo tomó)`;
+    if (order.status === 'PAID') return 'Por tomar';
+    return storesOfOrder(order).join(', ') || '—';
+  }
+
+  // ===== Filters (run in the browser over the loaded list) =====
+  readonly statusFilters = Object.keys(STATUS_FILTER_LABELS) as OrderStatusFilter[];
+  readonly statusFilterLabels = STATUS_FILTER_LABELS;
+  readonly filter = signal<OrderFilter>(EMPTY_ORDER_FILTER);
+  readonly visibleOrders = computed(() => filterOrders(this.orders(), this.filter()));
+  readonly filtering = computed(() => isFilterActive(this.filter()));
+
+  setStatus(status: OrderStatusFilter): void {
+    this.filter.update(f => ({ ...f, status }));
+  }
+
+  onFilter(field: 'from' | 'to' | 'query' | 'channel', event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    this.filter.update(f =>
+      field === 'channel' ? { ...f, channel: value as OrderChannelFilter } : { ...f, [field]: value }
+    );
+  }
+
+  clearFilters(): void {
+    this.filter.set(EMPTY_ORDER_FILTER);
+  }
 
   readonly busyId = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
@@ -59,6 +99,7 @@ export class AdminOrdersPage implements OnInit {
   }
 
   statusLabel(order: Order): string {
+    if (order.voidedAt) return 'Anulada en caja';
     return order.status ? STATUS_LABELS[order.status] : 'Pagado';
   }
 
@@ -148,6 +189,44 @@ export class AdminOrdersPage implements OnInit {
         return;
       }
       this.openReview(order);
+    });
+  }
+
+  // Dar puntos: an in-store sale (any day) that didn't give its Puntos RedSport
+  readonly pointsId = signal<string | null>(null);
+  readonly pointsCustomer = signal<CustomerCard | null>(null);
+  readonly pointsError = signal<string | null>(null);
+  readonly pointsBusy = signal(false);
+
+  canGivePoints(order: Order): boolean {
+    return canGivePoints(order, true);
+  }
+
+  startPoints(order: Order): void {
+    this.pointsId.set(order.id);
+    this.pointsCustomer.set(null);
+    this.pointsError.set(null);
+  }
+
+  cancelPoints(): void {
+    this.pointsId.set(null);
+    this.pointsError.set(null);
+  }
+
+  confirmPoints(order: Order): void {
+    const customer = this.pointsCustomer();
+    if (!customer) {
+      this.pointsError.set('Busca y elige al cliente primero.');
+      return;
+    }
+    this.pointsBusy.set(true);
+    this.store.givePoints(order.id, customer.id, error => {
+      this.pointsBusy.set(false);
+      if (error) {
+        this.pointsError.set(error);
+        return;
+      }
+      this.pointsId.set(null);
     });
   }
 

@@ -36,6 +36,16 @@ describe('AdminOrdersStore', () => {
     expect(store.paidOrders().map(o => o.id)).toEqual(['b']);
   });
 
+  it('leaves a counter sale voided at the caja out of the sales', () => {
+    store.load();
+    http.expectOne(`${API}/admin/orders`).flush([
+      orderResource({ id: 'v', method: 'tienda', status: 'CANCELLED', paidAt: '2026-12-15T15:00:00.000Z', voidedAt: '2026-12-15T16:00:00.000Z', voidReason: 'Devolución' }),
+      orderResource({ id: 'k', method: 'tienda', status: 'DELIVERED', paidAt: '2026-12-15T15:00:00.000Z' }),
+    ]);
+    expect(store.paidOrders().map(o => o.id)).toEqual(['k']);
+    expect(store.orders()[0].voidReason).toBe('Devolución');
+  });
+
   it('confirms a payment with the operation and amount, and updates the row', () => {
     loadOne();
     let error: string | null = 'sin llamar';

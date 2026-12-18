@@ -127,7 +127,7 @@ function buildBoleta(p) {
   // ===== Pie =====
   out += CENTER;
   out += BOLD_ON + 'GRACIAS POR COMPRAR EN ' + clean(p.empresa?.nombreComercial ?? 'REED SPORT') + '\n' + BOLD_OFF;
-  out += wrap('Enterate de la politica de cambios y devoluciones en redsport.pe/cambios');
+  out += wrap(clean(p.pieCambios ?? 'Cambios y devoluciones: consulta en tienda o en redsportperu.store'));
   out += line();
   out += 'Copia de cliente\n';
   out += LEFT + wrap(p.leyenda ?? 'ESTA ES UNA REPRESENTACION IMPRESA DE LA BOLETA DE VENTA.');

@@ -2,10 +2,30 @@
   <header class="page-header">
     <div>
       <h1>Productos</h1>
-      <p class="subtitle">{{ store.allProducts().length }} producto(s) en el catálogo</p>
+      <p class="subtitle">{{ products().length }} de {{ store.allProducts().length }} producto(s) en el catálogo</p>
     </div>
     <a routerLink="/admin/productos/nuevo" class="new-btn">＋ Nuevo producto</a>
   </header>
+
+  <div class="list-tools">
+    <input
+      type="search"
+      class="search"
+      placeholder="Buscar por nombre, categoría o SKU..."
+      [value]="query()"
+      (input)="onQuery($event)"
+    />
+    @for (filter of stockFilters; track filter) {
+      <button
+        type="button"
+        class="chip"
+        [class.active]="stockFilter() === filter"
+        (click)="stockFilter.set(filter)"
+      >
+        {{ stockFilterLabels[filter] }} ({{ filterCount(filter) }})
+      </button>
+    }
+  </div>
 
   @if (store.adminError(); as error) {
     <p class="delete-error">⚠️ {{ error }}</p>
@@ -32,13 +52,13 @@
           </tr>
         </thead>
         <tbody>
-          @for (product of store.allProducts(); track product.id) {
+          @for (product of products(); track product.id) {
             <tr [class.unpublished]="!product.published">
               <td><img [src]="product.imageUrl" [alt]="product.name" /></td>
               <td class="name">{{ product.name }}</td>
               <td>{{ product.category }}</td>
               <td>{{ product.price | currency:'PEN':'S/ ' }}</td>
-              <td>{{ totalStock(product) }} ({{ product.variants.length }} var.)</td>
+              <td [class.low-stock]="totalStock(product) === 0 || isLowStock(totalStock(product))">{{ totalStock(product) }} ({{ product.variants.length }} var.)</td>
               <td>{{ product.salesCount }}</td>
               <td>
                 <span class="status" [class.on]="product.published">
@@ -55,6 +75,8 @@
                 </button>
               </td>
             </tr>
+          } @empty {
+            <tr><td colspan="8" class="no-match">Ningún producto coincide con la búsqueda o el filtro.</td></tr>
           }
         </tbody>
       </table>

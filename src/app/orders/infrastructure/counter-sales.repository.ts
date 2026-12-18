@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Order, PaymentMethod } from '../domain/order.model';
 import { OrderResource, toOrder } from './orders.repository';
+import { mediaUrl } from '../../catalog/infrastructure/product.mapper';
 
 const API_URL = environment.apiUrl;
 
@@ -20,6 +21,8 @@ export interface CounterSaleRequest {
   discountReason: string | null;
   /** unitPrice only on lines whose price was negotiated */
   items: { sku: string; quantity: number; unitPrice?: number }[];
+  /** The customer account that gets the Puntos RedSport (null = nobody) */
+  pointsCustomerId: string | null;
 }
 
 /** The printed boleta's data, kept by the API */
@@ -32,6 +35,12 @@ export interface CounterReceipt {
   printedAt: string;
   reprintCount: number;
   order: Order;
+}
+
+/** The tienda's own Yape/Plin QR for the register (null when not uploaded yet) */
+export interface StorePaymentQr {
+  imageUrl: string | null;
+  recipient: string | null;
 }
 
 interface ReceiptResource {
@@ -58,6 +67,27 @@ export class CounterSalesRepository {
     return this.http
       .get<OrderResource[]>(`${API_URL}/operator/sales`)
       .pipe(map(list => list.map(toOrder)));
+  }
+
+  /** POST /api/operator/sales/:id/void — same-day only, with a reason; stock goes back */
+  void(id: string, reason: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/operator/sales/${id}/void`, { reason })
+      .pipe(map(toOrder));
+  }
+
+  /** POST /api/operator/sales/:id/points — gives a sale of today its points */
+  givePoints(id: string, customerId: string): Observable<Order> {
+    return this.http
+      .post<OrderResource>(`${API_URL}/operator/sales/${id}/points`, { customerId })
+      .pipe(map(toOrder));
+  }
+
+  /** GET /api/operator/sales/payment-qr — the QR the admin uploaded for this tienda */
+  paymentQr(): Observable<StorePaymentQr> {
+    return this.http
+      .get<{ imageUrl: string | null; recipient: string | null }>(`${API_URL}/operator/sales/payment-qr`)
+      .pipe(map(r => ({ imageUrl: r.imageUrl ? mediaUrl(r.imageUrl) : null, recipient: r.recipient ?? null })));
   }
 
   /** GET /api/operator/sales/:id/receipt */

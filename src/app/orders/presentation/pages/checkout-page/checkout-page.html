@@ -17,59 +17,33 @@
   } @else {
     <div class="checkout-body">
       <div class="form-column">
-        <h2>1. Método de entrega</h2>
-        <div class="method-options">
-          <button
-            type="button"
-            class="method"
-            [class.selected]="method() === 'motorizado'"
-            (click)="selectMethod('motorizado')"
-          >
-            <span class="method-icon">🛵</span>
-            <span class="method-name">Motorizado</span>
-            <span class="method-desc">Delivery hasta tu puerta</span>
-          </button>
-          <button
-            type="button"
-            class="method"
-            [class.selected]="method() === 'shalom'"
-            (click)="selectMethod('shalom')"
-          >
-            <span class="method-icon">📦</span>
-            <span class="method-name">Shalom</span>
-            <span class="method-desc">Recojo en agencia</span>
-          </button>
-        </div>
-
-        <p class="estimate">📅 {{ deliveryEstimate() }}</p>
-
-        <h2>2. Datos de entrega</h2>
-        <div class="fields">
-          <label class="field">
-            <span>Nombre completo</span>
-            <input type="text" [value]="fullName()" (input)="onInput('fullName', $event)" />
-          </label>
-          <label class="field">
-            <span>Teléfono</span>
-            <input type="tel" placeholder="9 dígitos" [value]="phone()" (input)="onInput('phone', $event)" />
-          </label>
-
-          @if (method() === 'motorizado') {
-            <label class="field">
-              <span>Dirección</span>
-              <input type="text" placeholder="Calle y número" [value]="address()" (input)="onInput('address', $event)" />
-            </label>
-            <label class="field">
-              <span>Distrito</span>
-              <input type="text" [value]="district()" (input)="onInput('district', $event)" />
-            </label>
+        <h2>Entrega</h2>
+        @if (delivery(); as d) {
+          @if (deliveryReady()) {
+            <div class="delivery-summary">
+              <p class="delivery-method">{{ d.method === 'motorizado' ? '🛵 Motorizado' : '📦 Agencia Shalom' }}</p>
+              <p>{{ authStore.currentUser()?.name }} · 📞 {{ d.phone }} · DNI {{ d.dni }}</p>
+              <p>📍 {{ place(d) }}</p>
+              @if (d.method === 'shalom') {
+                <p>🏬 {{ d.agency }}</p>
+              } @else {
+                <p>🏠 {{ d.address }}{{ d.reference ? ' (' + d.reference + ')' : '' }}</p>
+              }
+              <a routerLink="/cuenta/datos-entrega" [queryParams]="{ volver: 'checkout' }" class="change-link">Cambiar datos de entrega</a>
+            </div>
+            <p class="estimate">📅 {{ deliveryEstimate() }}</p>
           } @else {
-            <label class="field">
-              <span>Agencia Shalom de destino</span>
-              <input type="text" placeholder="Ciudad / sede donde recoges" [value]="agency()" (input)="onInput('agency', $event)" />
-            </label>
+            <div class="delivery-missing">
+              <p>Para comprar, completa tu DNI, distrito y modo de envío (motorizado o agencia Shalom).</p>
+              <a routerLink="/cuenta/datos-entrega" [queryParams]="{ volver: 'checkout' }" class="red-btn">Completar datos de entrega</a>
+            </div>
           }
-        </div>
+        } @else {
+          <div class="delivery-missing">
+            <p>Antes de tu primera compra, guarda dónde y cómo quieres recibirla.</p>
+            <a routerLink="/cuenta/datos-entrega" [queryParams]="{ volver: 'checkout' }" class="red-btn">Agregar datos de entrega</a>
+          </div>
+        }
       </div>
 
       <aside class="summary">
@@ -80,9 +54,13 @@
             <span>{{ item.unitPrice * item.quantity | currency:'PEN':'S/ ' }}</span>
           </div>
         }
+        <div class="summary-item shipping">
+          <span>Envío</span>
+          <span>{{ shippingFee() > 0 ? (shippingFee() | currency:'PEN':'S/ ') : 'Gratis' }}</span>
+        </div>
         <div class="summary-row total">
           <span>Total a pagar</span>
-          <span>{{ cartStore.totalAmount() | currency:'PEN':'S/ ' }}</span>
+          <span>{{ totalToPay() | currency:'PEN':'S/ ' }}</span>
         </div>
         <p class="points-note">
           ⭐ Ganas Puntos RedSport cuando la tienda confirme tu pago.

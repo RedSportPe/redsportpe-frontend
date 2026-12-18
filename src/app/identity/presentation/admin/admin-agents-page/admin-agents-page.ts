@@ -1,8 +1,14 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, switchMap } from 'rxjs';
 import { AgentsStore } from '../../../application/agents.store';
 import { CommercialAgent } from '../../../domain/commercial-agent.model';
+import { messageFrom } from '../../../infrastructure/auth.repository';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
+import { confirmDeleteStore } from '../../../../core/delete-confirmations';
+import { AdminCatalogRepository, toStoredImageUrl } from '../../../../catalog/infrastructure/admin-catalog.repository';
+import { mediaUrl } from '../../../../catalog/infrastructure/product.mapper';
 
 /** "Agentes Comerciales": the admin's registry of physical stores, now backed
  *  by the real /api/stores backend. */
@@ -14,6 +20,7 @@ import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 })
 export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   readonly store = inject(AgentsStore);
+  private media = inject(AdminCatalogRepository);
 
   readonly blocked = signal(false);
   readonly saving = signal(false);
@@ -30,6 +37,12 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   readonly operatorEmail = signal('');
   readonly operatorPassword = signal('');
   readonly accountError = signal<string | null>(null);
+  /** Yape/Plin QR for the register, as the API stores it ("/api/media/..." or https) */
+  readonly paymentQrImageUrl = signal('');
+  readonly paymentRecipient = signal('');
+  readonly qrUploading = signal(false);
+  /** The QR photo with the API's address in front, for the preview */
+  readonly qrPreview = computed(() => (this.paymentQrImageUrl() ? mediaUrl(this.paymentQrImageUrl()) : ''));
 
   readonly isEditing = computed(() => this.editingId() !== null);
 
@@ -49,7 +62,9 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         this.department().trim() !== '' ||
         this.phone().trim() !== '' ||
         this.operatorEmail().trim() !== '' ||
-        this.operatorPassword() !== ''
+        this.operatorPassword() !== '' ||
+        this.paymentQrImageUrl() !== '' ||
+        this.paymentRecipient().trim() !== ''
       );
     }
     const agent = this.store.byId(id);
@@ -63,13 +78,17 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
       this.department().trim() !== agent.department ||
       this.phone().trim() !== (agent.phone ?? '') ||
       this.operatorEmail().trim().toLowerCase() !== (agent.operatorEmail ?? '') ||
-      this.operatorPassword() !== ''
+      this.operatorPassword() !== '' ||
+      this.paymentQrImageUrl() !== (agent.paymentQrImageUrl ?? '') ||
+      this.paymentRecipient().trim() !== (agent.paymentRecipient ?? '')
     );
   });
 
   /** Creating a tienda REQUIRES its cashier login (email + password) */
   readonly canSave = computed(() => {
+    if (this.qrUploading()) return false;
     const base = this.managerName().trim() !== '' && this.address().trim() !== '';
+    if (this.editingId() !== null && this.name().trim() === '') return false;
     if (this.editingId() === null) {
       return base && this.operatorEmail().trim() !== '' && this.operatorPassword() !== '';
     }
@@ -87,11 +106,39 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   }
 
   onInput(
-    field: 'name' | 'managerName' | 'address' | 'district' | 'province' | 'department' | 'phone' | 'operatorEmail' | 'operatorPassword',
+    field: 'name' | 'managerName' | 'address' | 'district' | 'province' | 'department' | 'phone' | 'operatorEmail' | 'operatorPassword' | 'paymentRecipient',
     event: Event
   ): void {
     this[field].set((event.target as HTMLInputElement).value);
     this.accountError.set(null);
+  }
+
+  /** Upload the QR photo (same upload as product photos) and keep its address */
+  onQrFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.accountError.set('El QR debe ser una imagen (foto o captura).');
+      return;
+    }
+    this.accountError.set(null);
+    this.qrUploading.set(true);
+    this.media.uploadImage(file).subscribe({
+      next: url => {
+        this.qrUploading.set(false);
+        this.paymentQrImageUrl.set(toStoredImageUrl(url));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.qrUploading.set(false);
+        this.accountError.set(messageFrom(err, 'No se pudo subir el QR.'));
+      },
+    });
+  }
+
+  removeQr(): void {
+    this.paymentQrImageUrl.set('');
   }
 
   startEdit(agent: CommercialAgent): void {
@@ -105,6 +152,8 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.phone.set(agent.phone ?? '');
     this.operatorEmail.set(agent.operatorEmail ?? '');
     this.operatorPassword.set('');
+    this.paymentQrImageUrl.set(agent.paymentQrImageUrl ?? '');
+    this.paymentRecipient.set(agent.paymentRecipient ?? '');
     this.accountError.set(null);
   }
 
@@ -125,26 +174,46 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
         province: this.province().trim(),
         department: this.department().trim(),
         phone: this.phone().trim(),
+        paymentQrImageUrl: this.paymentQrImageUrl() || undefined,
+        paymentRecipient: this.paymentRecipient().trim() || undefined,
         operatorEmail: this.operatorEmail().trim().toLowerCase(),
         operatorPassword: this.operatorPassword(),
       }).subscribe({
         next: () => { this.saving.set(false); this.clearForm(); },
-        error: (err) => {
+        error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.accountError.set(err?.error?.message || 'No se pudo crear la tienda.');
+          this.accountError.set(messageFrom(err, 'No se pudo crear la tienda.'));
         },
       });
     } else {
-      // Editing: update the operator credential of this store
-      this.store.updateOperator(id, {
-        name: this.managerName().trim(),
-        email: this.operatorEmail().trim().toLowerCase() || undefined,
+      // Editing: first the store details, then the cashier login only if it changed
+      const agent = this.store.byId(id);
+      const email = this.operatorEmail().trim().toLowerCase();
+      const managerName = this.managerName().trim();
+      const loginChanges = {
+        name: managerName !== agent?.managerName ? managerName : undefined,
+        email: email && email !== (agent?.operatorEmail ?? '') ? email : undefined,
         password: this.operatorPassword() || undefined,
-      }).subscribe({
+      };
+      const loginChanged = Object.values(loginChanges).some(value => value !== undefined);
+
+      this.store.updateStore(id, {
+        name: this.name().trim(),
+        address: this.address().trim(),
+        managerName,
+        district: this.district().trim(),
+        province: this.province().trim(),
+        department: this.department().trim(),
+        phone: this.phone().trim(),
+        paymentQrImageUrl: this.paymentQrImageUrl(),
+        paymentRecipient: this.paymentRecipient().trim(),
+      }).pipe(
+        switchMap(updated => (loginChanged ? this.store.updateOperator(id, loginChanges) : of(updated)))
+      ).subscribe({
         next: () => { this.saving.set(false); this.clearForm(); },
-        error: (err) => {
+        error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          this.accountError.set(err?.error?.message || 'No se pudo actualizar la operadora.');
+          this.accountError.set(messageFrom(err, 'No se pudieron guardar los cambios de la tienda.'));
         },
       });
     }
@@ -153,6 +222,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   /** Soft-delete the store */
   deleteStore(agent: CommercialAgent): void {
     if (this.saving()) return;
+    if (!confirm(confirmDeleteStore(agent.name, agent.storeCode))) return;
     this.saving.set(true);
     this.store.deleteStore(agent.id).subscribe({
       next: () => this.saving.set(false),
@@ -171,6 +241,8 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.phone.set('');
     this.operatorEmail.set('');
     this.operatorPassword.set('');
+    this.paymentQrImageUrl.set('');
+    this.paymentRecipient.set('');
     this.accountError.set(null);
   }
 }

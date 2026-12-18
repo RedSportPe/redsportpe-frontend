@@ -1,0 +1,24 @@
+@if (failed()) {
+  <p class="ph-empty">No se pudieron cargar tus movimientos de puntos.</p>
+} @else if (movements(); as all) {
+  @if (all.length === 0) {
+    <p class="ph-empty">Aún no tienes movimientos. En la tienda física da tu correo o celular al pagar y sumas puntos.</p>
+  } @else {
+    <ul class="ph-list">
+      @for (m of visible(); track m.id) {
+        <li>
+          <div>
+            <span class="ph-what">{{ label(m) }}</span>
+            <small>{{ m.createdAt | date:'dd/MM/yyyy' }}</small>
+          </div>
+          <span class="ph-points" [class.minus]="m.points < 0">
+            {{ m.points > 0 ? '+' : '' }}{{ m.points | number:'1.0-2' }}
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hiddenCount() > 0 && !showAll()) {
+      <button type="button" class="ph-more" (click)="showAll.set(true)">Ver {{ hiddenCount() }} más</button>
+    }
+  }
+}

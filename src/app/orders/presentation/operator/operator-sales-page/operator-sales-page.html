@@ -2,7 +2,7 @@
   <h1>Ventas</h1>
   <p class="subtitle">
     {{ sales().length }} de {{ allCount() }} venta(s) ·
-    Total cobrado (filtro actual): <strong>{{ totalCollected() | currency:'PEN':'S/ ' }}</strong>
+    Total cobrado (filtro actual): <strong>{{ closing().total | currency:'PEN':'S/ ' }}</strong>
   </p>
   @if (store.loading()) {
     <p class="subtitle">Cargando ventas…</p>
@@ -35,10 +35,38 @@
         (input)="onFilter('codeQuery', $event)"
       />
     </label>
+    <button type="button" class="clear-filters" (click)="showToday()">Hoy</button>
     @if (hasActiveFilters()) {
       <button type="button" class="clear-filters" (click)="clearFilters()">✕ Limpiar</button>
     }
   </div>
+
+  <!-- Cierre de caja: what the drawer and the QR should hold for the filtered days -->
+  @if (allCount() > 0) {
+    <div class="closing">
+      <span class="closing-title">Cierre de caja</span>
+      <div class="closing-item">
+        <span>💵 Efectivo en caja</span>
+        <strong>{{ closing().cash | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item">
+        <span>📱 QR Yape/Plin</span>
+        <strong>{{ closing().qr | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item">
+        <span>Total ({{ closing().count }} venta(s))</span>
+        <strong>{{ closing().total | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <div class="closing-item muted">
+        <span>Anuladas</span>
+        <strong>{{ closing().voidedCount }} · {{ closing().voidedAmount | currency:'PEN':'S/ ' }}</strong>
+      </div>
+      <span class="closing-note">
+        Efectivo {{ closing().byMethod.efectivo }} · QR {{ closing().byMethod.qr }} · Mixto {{ closing().byMethod.mixto }}.
+        El mixto suma su parte en efectivo y su parte en QR.
+      </span>
+    </div>
+  }
 
   @if (allCount() === 0) {
     <p class="state-msg">Aún no registras ventas en esta sesión. Ve a la Caja para empezar.</p>
@@ -55,11 +83,12 @@
             <th>Items</th>
             <th>Total</th>
             <th>Medio de pago</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (sale of sales(); track sale.id) {
-            <tr>
+            <tr [class.voided]="isVoided(sale)">
               <td class="code">
                 {{ sale.boletaNumber ?? sale.code }}
                 @if (sale.boletaNumber) {
@@ -67,7 +96,14 @@
                 }
               </td>
               <td>{{ sale.paidAt | date:'dd/MM HH:mm' }}</td>
-              <td>{{ sale.shipping.fullName }}</td>
+              <td>
+                {{ sale.shipping.fullName }}
+                @if (sale.pointsAwarded; as awarded) {
+                  <span class="points-tag" [class.reversed]="awarded.reversed">
+                    ⭐ {{ awarded.points | number:'1.0-2' }} pts · {{ awarded.customer }}@if (awarded.reversed) { (quitados) }
+                  </span>
+                }
+              </td>
               <td>{{ itemsCount(sale) }}</td>
               <td class="total">{{ sale.total | currency:'PEN':'S/ ' }}</td>
               <td>
@@ -83,7 +119,64 @@
                   📱 QR Yape/Plin
                 }
               </td>
+              <td class="actions">
+                @if (isVoided(sale)) {
+                  <span class="voided-badge">ANULADA</span>
+                } @else if (canVoid(sale) && voidingId() !== sale.id) {
+                  <button type="button" class="void-btn" (click)="startVoid(sale)">Anular</button>
+                }
+                @if (canGivePoints(sale) && pointsId() !== sale.id) {
+                  <button type="button" class="points-btn" (click)="startPoints(sale)">Dar puntos</button>
+                }
+              </td>
             </tr>
+            @if (isVoided(sale) && sale.voidReason) {
+              <tr class="void-row voided">
+                <td colspan="7">Motivo: {{ sale.voidReason }}</td>
+              </tr>
+            }
+            @if (pointsId() === sale.id) {
+              <tr class="void-row">
+                <td colspan="7">
+                  <div class="points-form">
+                    <span>Puntos de {{ sale.boletaNumber ?? sale.code }}: {{ sale.total | number:'1.0-2' }} puntos para el cliente que elijas.</span>
+                    <app-points-customer-picker label="Cliente con cuenta en redsportperu.store" [(selected)]="pointsCustomer" />
+                    <div class="points-actions">
+                      <button type="button" class="void-confirm" [disabled]="pointsBusy() || !pointsCustomer()" (click)="confirmPoints(sale)">
+                        {{ pointsBusy() ? 'Dando puntos…' : 'Dar puntos' }}
+                      </button>
+                      <button type="button" class="void-cancel" (click)="cancelPoints()">Cancelar</button>
+                      @if (pointsError(); as err) {
+                        <span class="void-error">{{ err }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (voidingId() === sale.id) {
+              <tr class="void-row">
+                <td colspan="7">
+                  <div class="void-form">
+                    <span>Anular {{ sale.boletaNumber ?? sale.code }}: el stock vuelve a la tienda.</span>
+                    <input
+                      type="text"
+                      maxlength="300"
+                      placeholder="Motivo (obligatorio)"
+                      [value]="voidReason()"
+                      (input)="onVoidReason($event)"
+                    />
+                    <button type="button" class="void-confirm" [disabled]="voidBusy()" (click)="confirmVoid(sale)">
+                      Confirmar anulación
+                    </button>
+                    <button type="button" class="void-cancel" (click)="cancelVoid()">Cancelar</button>
+                    @if (voidError(); as err) {
+                      <span class="void-error">{{ err }}</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

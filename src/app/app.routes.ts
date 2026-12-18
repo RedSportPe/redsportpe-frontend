@@ -42,6 +42,11 @@ export const routes: Routes = [
           import('./identity/presentation/admin/admin-agents-page/admin-agents-page').then(m => m.AdminAgentsPage),
       },
       {
+        path: 'equipo',
+        loadComponent: () =>
+          import('./identity/presentation/admin/admin-team-page/admin-team-page').then(m => m.AdminTeamPage),
+      },
+      {
         path: 'agentes/:storeCode',
         loadComponent: () =>
           import('./identity/presentation/admin/admin-agent-dashboard-page/admin-agent-dashboard-page').then(m => m.AdminAgentDashboardPage),
@@ -126,6 +131,12 @@ export const routes: Routes = [
       {
         path: 'cuenta',
         loadChildren: () => import('./identity/identity.routes').then(m => m.IDENTITY_ROUTES),
+      },
+      {
+        // Link from the "Crea una nueva contraseña" email (?token=...)
+        path: 'restablecer-contrasena',
+        loadComponent: () =>
+          import('./identity/presentation/pages/reset-password-page/reset-password-page').then(m => m.ResetPasswordPage),
       },
       {
         // 404 inside the store: unknown URLs keep the navbar
