@@ -24,6 +24,11 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 - Cambiar el nombre y la contraseña en Mi cuenta ya no muestra campos y botones sueltos: cada uno abre un formulario ordenado, con el mismo estilo de Datos de entrega. La contraseña muestra en vivo si cumple las reglas (8 a 72 caracteres, distinta de la actual, las dos coinciden), tiene "Mostrar contraseñas" y Guardar solo se activa cuando todo está bien. Enter guarda y Escape cancela.
 - Los errores al crear o editar una tienda muestran el mensaje real del API.
 
+## [1.1.3] - 2026-12-18
+
+### Cambiado
+- La pestaña del navegador muestra el logo de RedSport dentro de un círculo blanco en vez del ícono de Angular. También se agregan los íconos para celular (pantalla de inicio en iPhone y Android).
+
 ## [1.1.2] - 2026-12-16
 
 ### Corregido
