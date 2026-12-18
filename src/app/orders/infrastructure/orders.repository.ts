@@ -69,9 +69,24 @@ export interface OrderResource {
   version: number;
 }
 
-/** La entrega sale de Mi cuenta → Datos de entrega: el pedido solo lleva las prendas. */
+/** POST /orders: las prendas y, si el cliente los llenó en el checkout, sus datos de entrega. */
 export interface CheckoutRequest {
   items: { sku: string; quantity: number }[];
+  /** Datos llenados en el checkout. Sin ellos, el API usa los de Mi cuenta. */
+  delivery?: CheckoutDeliveryRequest;
+  /** true = reemplaza los datos que ya tenía en Mi cuenta */
+  saveToProfile?: boolean;
+}
+
+export interface CheckoutDeliveryRequest {
+  fullName: string;
+  method: 'motorizado' | 'shalom';
+  phone: string;
+  dni: string;
+  ubigeo: string;
+  address: string;
+  reference: string;
+  agencyId: string | null;
 }
 
 const opt = <T>(value: T | null | undefined): T | undefined => value ?? undefined;
@@ -159,7 +174,7 @@ export class OrdersRepository {
     return this.http
       .post<OrderResource>(
         `${API_URL}/orders`,
-        { items: request.items },
+        request,
         { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) }
       )
       .pipe(map(toOrder));

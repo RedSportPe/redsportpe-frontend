@@ -6,7 +6,7 @@ import {
   PaymentReview,
 } from '../domain/order.model';
 import { AuthStore } from '../../identity/application/auth.store';
-import { OrdersRepository } from '../infrastructure/orders.repository';
+import { CheckoutDeliveryRequest, OrdersRepository } from '../infrastructure/orders.repository';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
 
 type Done<T> = (error: string | null, result?: T) => void;
@@ -100,7 +100,8 @@ export class OrdersStore {
   placeOrder(
     items: CartItem[],
     idempotencyKey: string,
-    done: Done<Order>
+    done: Done<Order>,
+    delivery?: { data: CheckoutDeliveryRequest; saveToProfile: boolean }
   ): void {
     if (!this.authStore.currentUser() || items.length === 0) {
       done('Inicia sesión y agrega productos para comprar.');
@@ -108,12 +109,17 @@ export class OrdersStore {
     }
     this.repository
       .checkout(
-        { items: items.map(i => ({ sku: i.sku, quantity: i.quantity })) },
+        {
+          items: items.map(i => ({ sku: i.sku, quantity: i.quantity })),
+          ...(delivery ? { delivery: delivery.data, saveToProfile: delivery.saveToProfile } : {}),
+        },
         idempotencyKey
       )
       .subscribe({
         next: order => {
           this.upsert(order);
+          // The API may have added these delivery data to Mi cuenta: read them again
+          if (delivery) this.authStore.reloadProfile();
           done(null, order);
         },
         error: err => done(messageFrom(err, 'No se pudo crear el pedido.')),

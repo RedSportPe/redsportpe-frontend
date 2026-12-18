@@ -5,6 +5,14 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-18
+
+Checkout por pasos (sigue oculto en producción con "En construcción" mientras `onlineSalesOpen` sea `false`). Necesita el API 1.3.0.
+
+### Cambiado
+- Checkout por pasos en su propia dirección, /checkout: Tus datos (quién recibe, celular y DNI) → Dirección (departamento, provincia, distrito, dirección y referencia) → Envío (motorizado o agencia Shalom en el mapa) → Pago (Yape o Plin con QR). Cada paso tiene su dirección, así Atrás vuelve al paso anterior, y lo llenado se recuerda si recargas la página. La dirección vieja /carrito/checkout lleva a /checkout. Necesita el API con `delivery` en POST /orders.
+- Ya no hace falta llenar Datos de entrega en Mi cuenta antes de comprar: lo que el cliente escribe en el checkout se guarda ahí solo. Si ya tenía datos completos, el checkout pregunta "¿Usamos tus datos guardados?" (Sí llena el formulario, No lo deja vacío) y solo los reemplaza si marca "Guardar estos datos en Mi cuenta". El nombre de quien recibe es solo para el pedido; el nombre de la cuenta no cambia.
+
 ## [1.4.0] - 2026-12-18
 
 Landing de RedSport dentro de la tienda.

@@ -33,7 +33,7 @@ export class CartPage {
       this.authStore.openModal('login');
       return;
     }
-    this.router.navigate(['/carrito/checkout']);
+    this.router.navigate(['/checkout']);
   }
 
   readonly pendingError = signal<string | null>(null);
