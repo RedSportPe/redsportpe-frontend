@@ -1,0 +1,215 @@
+// Landing /lp: one column like a "link in bio", always in the store's dark
+// look (it sits outside store-layout, so the light theme doesn't reach it).
+:host {
+  display: block;
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 40% at 50% -5%, rgba(255, 0, 0, 0.22), transparent 70%),
+    radial-gradient(40% 30% at 90% 100%, rgba(255, 0, 0, 0.08), transparent 70%),
+    var(--rs-black);
+}
+
+.lp {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 40px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  animation: lp-in 0.6s ease both;
+}
+
+@keyframes lp-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp { animation: none; }
+}
+
+.red { color: var(--rs-red-text); }
+
+.lp-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lp-logo {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 3px solid var(--rs-red);
+  box-shadow: 0 0 0 6px rgba(255, 0, 0, 0.15), var(--rs-shadow);
+}
+
+.lp-name {
+  margin-top: 18px;
+  font-family: var(--font-impact);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 2.6rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.lp-motto {
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--rs-text-muted);
+}
+
+.lp-chips {
+  margin-top: 14px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+
+  li {
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--rs-surface);
+    border: 1px solid var(--rs-border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+}
+
+.lp-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lp-main { width: 100%; }
+
+.lp-cats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+
+  a {
+    padding: 13px 10px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--rs-surface);
+    border: 1px solid var(--rs-border);
+    border-left: 3px solid var(--rs-red);
+    transition: border-color 0.2s, transform 0.15s;
+
+    &:hover { border-color: var(--rs-red); transform: translateY(-2px); }
+  }
+}
+
+.lp-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lp-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  color: #fff;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--rs-shadow);
+  transition: transform 0.15s, filter 0.15s;
+
+  &:active { transform: scale(0.97); }
+  &:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+  svg { width: 26px; height: 26px; flex-shrink: 0; }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  &.wa { background: linear-gradient(135deg, #1f9e4f, #17803f); }
+  &.tt { background: linear-gradient(135deg, #202024, #101013); }
+  &.fb { background: linear-gradient(135deg, #1f7ff5, #1465cc); }
+}
+
+.lp-visit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--rs-surface);
+  border: 1px solid var(--rs-border);
+  border-top: 3px solid var(--rs-red);
+}
+
+.lp-map {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2px solid var(--rs-red);
+  background: var(--rs-media);
+
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+}
+
+.lp-mall { font-size: 1.15rem; }
+
+.lp-address {
+  color: var(--rs-text-muted);
+  line-height: 1.65;
+
+  b { color: var(--rs-text); }
+}
+
+.lp-note {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 8px 12px;
+  background: rgba(255, 0, 0, 0.12);
+  border: 1px solid rgba(255, 0, 0, 0.3);
+}
+
+.lp-hours { font-size: 0.9rem; font-weight: 700; }
+
+.lp-gps {
+  align-self: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--rs-surface-2);
+  border: 1px solid var(--rs-border);
+
+  b { color: var(--rs-red-text); }
+  &:hover { border-color: var(--rs-red); }
+}
+
+.lp-foot {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--rs-text-muted);
+
+  a {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--rs-text);
+
+    span { color: var(--rs-red-text); }
+  }
+}
