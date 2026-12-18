@@ -1,3 +1,5 @@
+import { PhotoColor } from './product-colors';
+
 export interface Variant {
   sku: string;
   gender: 'H' | 'M' | 'U' | 'NO' | 'NA';
@@ -17,6 +19,8 @@ export interface Product {
   /** Full gallery (admin-uploaded). Today they are data URLs in memory;
    *  tomorrow the backend stores files and these become CDN URLs. */
   images?: string[];
+  /** Color of each photo, same order as `images` (dots in the catalog) */
+  imageColors?: PhotoColor[];
   published: boolean;
   featured: boolean;
   salesCount: number;

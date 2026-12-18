@@ -6,61 +6,47 @@
   } @else {
     <h1>{{ editingId() ? 'Editar producto' : 'Nuevo producto' }}</h1>
 
-    <div class="form-layout" [class.rs-shake]="blocked()">
-      <!-- Left column: product data + variants -->
-      <div class="form-main">
-        <div class="form-grid">
+    <div class="sections" [class.rs-shake]="blocked()">
+      <!-- 1. Datos del producto -->
+      <section class="card">
+        <header class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2>Datos del producto</h2>
+            <p>Lo que el cliente lee en la tienda.</p>
+          </div>
+        </header>
+
+        <div class="grid">
           <label class="field span-2">
             <span>Nombre</span>
-            <input type="text" [value]="name()" (input)="onText('name', $event)" />
+            <input type="text" placeholder="Conjunto Nova" [value]="name()" (input)="onText('name', $event)" />
           </label>
 
           <label class="field span-2">
-            <span>Descripción</span>
-            <input type="text" [value]="description()" (input)="onText('description', $event)" />
+            <span>Descripción <em>(opcional)</em></span>
+            <textarea rows="2" placeholder="Tela, corte, para qué deporte…" [value]="description()" (input)="onText('description', $event)"></textarea>
           </label>
 
-          <label class="field">
-            <span>Categoría</span>
-            <input type="text" placeholder="Hoodies, T-Shirts..." [value]="category()" (input)="onText('category', $event)" />
-          </label>
+          <div class="field">
+            <span>Tipo de prenda</span>
+            <rs-select
+              [options]="typeOptions()"
+              [value]="garmentType() || null"
+              [disabled]="!!editingId()"
+              placeholder="Elige un tipo"
+              ariaLabel="Tipo de prenda"
+              (valueChange)="onGarmentType($event)"
+            />
+          </div>
 
           <label class="field">
             <span>Precio (S/)</span>
-            <input type="number" min="0" step="0.10" [value]="price()" (input)="onPrice($event)" />
-          </label>
-
-          <label class="field">
-            <span>Marca</span>
-            <select [value]="brand()" [disabled]="!!editingId()" (change)="onBrandChange($event)">
-              @for (option of brandOptions; track option[0]) {
-                <option [value]="option[0]" [selected]="option[0] === brand()">{{ option[1] }} ({{ option[0] }})</option>
-              }
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Tienda (stock)</span>
-            <select [value]="storeCode()" (change)="onStoreChange($event)">
-              @for (option of storeOptions(); track option.storeCode) {
-                <option [value]="option.storeCode" [selected]="option.storeCode === storeCode()">{{ option.name }} ({{ option.storeCode }})</option>
-              }
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Tipo de prenda</span>
-            <select [value]="garmentType()" [disabled]="!!editingId()" (change)="onGarmentTypeChange($event)">
-              <option value="" disabled>Selecciona un tipo</option>
-              @for (type of garmentTypes(); track type.code) {
-                <option [value]="type.code">{{ type.label }} ({{ type.code }})</option>
-              }
-              <option value="__new__">+ Agregar tipo nuevo…</option>
-            </select>
+            <input type="number" min="0" step="0.10" placeholder="0.00" [value]="price() || ''" (input)="onPrice($event)" />
           </label>
 
           @if (addingType()) {
-            <div class="field span-2 new-type-inline">
+            <div class="inline-form span-2">
               <label class="field">
                 <span>Código (1-3 letras)</span>
                 <input type="text" placeholder="GO" maxlength="3" [value]="newTypeCode()" (input)="onNewTypeCode($event)" />
@@ -69,7 +55,7 @@
                 <span>Nombre</span>
                 <input type="text" placeholder="Gorra" [value]="newTypeLabel()" (input)="onNewTypeLabel($event)" />
               </label>
-              <div class="new-type-actions">
+              <div class="inline-actions">
                 <button type="button" class="ghost-btn" (click)="confirmNewType()">Agregar</button>
                 <button type="button" class="ghost-btn" (click)="cancelNewType()">Cancelar</button>
               </div>
@@ -79,81 +65,84 @@
             </div>
           }
 
-          <label class="field">
-            <span>Abreviatura del modelo (para el SKU)</span>
-            <input type="text" placeholder="TP, NOVA... (1-5 caracteres)" [value]="modelCode()" [disabled]="!!editingId()" (input)="onText('modelCode', $event)" />
-          </label>
-
-          @if (unresolvedLegacyCode()) {
-            <p class="form-hint span-2">
-              Este producto tiene un código antiguo ("{{ modelCode() }}") que no coincide con ningún tipo de prenda registrado.
-              Elige el tipo correcto arriba para dejarlo consistente.
-            </p>
-          }
-
-          <p class="form-hint span-2">Código final del SKU: <strong>{{ productCode() || '—' }}</strong></p>
-
-          <label class="check">
-            <input type="checkbox" [checked]="published()" (change)="published.set(!published())" />
-            <span>Publicado (visible en la tienda)</span>
-          </label>
-
-          <label class="check">
-            <input type="checkbox" [checked]="featured()" (change)="featured.set(!featured())" />
-            <span>Destacado (aparece en tendencias)</span>
+          <label class="field span-2">
+            <span>Categoría en la tienda</span>
+            <input type="text" placeholder="Se llena sola al elegir el tipo" [value]="category()" (input)="onCategory($event)" />
+            <small>Es el filtro del catálogo. Se llena sola con el tipo de prenda; cámbiala solo si quieres otro nombre.</small>
           </label>
         </div>
+      </section>
 
-        <h2>Variantes</h2>
-        <p class="hint">El SKU se genera solo: [marca]-[código]-[género]-[talla]-[color]-[tienda]</p>
-        @if (editingId()) {
-          <p class="hint">Las variantes que ya existen no se cambian aquí: su stock se ajusta en Inventario. Puedes agregar variantes nuevas.</p>
+      <!-- 2. Fotos y colores -->
+      <section class="card">
+        <header class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2>Fotos y colores</h2>
+            <p>Sube todas a la vez. El color de cada foto se detecta solo; si sale mal, cámbialo abajo de la foto.</p>
+          </div>
+        </header>
+
+        @if (photos().length + uploading() < maxPhotos) {
+          <label
+            class="drop-zone"
+            [class.dragging]="dragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="dragging.set(false)"
+            (drop)="onDrop($event)"
+          >
+            <input type="file" accept="image/png,image/jpeg,image/webp" multiple (change)="onFilesSelected($event)" />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" /></svg>
+            <strong>Arrastra las fotos aquí o haz clic para elegirlas</strong>
+            <span>Puedes elegir varias a la vez · JPG, PNG o WebP · hasta 5 MB cada una · máximo {{ maxPhotos }}</span>
+          </label>
         }
 
-        <div class="variants">
-          @for (row of variants(); track $index) {
-            <div class="variant-row">
-              <select [value]="row.gender" [disabled]="!!row.sku" (change)="updateRow($index, 'gender', $event)">
-                @for (option of genderOptions; track option[0]) {
-                  <option [value]="option[0]" [selected]="option[0] === row.gender">{{ option[1] }}</option>
-                }
-              </select>
+        @if (uploading() > 0) {
+          <p class="muted">Subiendo {{ uploading() }} foto(s) y leyendo su color…</p>
+        }
 
-              <!-- Kids (NO/NA): even 4-16 · Adults (H/M/U): S-XXL -->
-              <select [value]="row.size" [disabled]="!!row.sku" (change)="updateRow($index, 'size', $event)">
-                @for (size of sizesForGender(row.gender); track size) {
-                  <option [value]="size" [selected]="size === row.size">{{ sizeLabel(size) }}</option>
-                }
-              </select>
+        @if (photos().length > 0) {
+          <div class="photos">
+            @for (photo of photos(); track photo.url; let i = $index) {
+              <figure class="photo" [class.cover]="i === 0">
+                <div class="photo-media">
+                  <img [src]="photo.url" [alt]="'Foto ' + (i + 1)" />
+                  @if (i === 0) {
+                    <span class="cover-tag">Portada</span>
+                  } @else {
+                    <button type="button" class="icon-btn left" (click)="makeCover(i)" title="Usar como portada" aria-label="Usar como portada">★</button>
+                  }
+                  <button type="button" class="icon-btn right" (click)="removePhoto(i)" aria-label="Quitar foto">✕</button>
+                </div>
+                <figcaption>
+                  <rs-select
+                    [options]="colorOptions()"
+                    [value]="photo.color"
+                    [compact]="true"
+                    placeholder="Elige el color"
+                    ariaLabel="Color de la foto"
+                    (valueChange)="setPhotoColor(i, 'color', $event)"
+                  />
+                  @if (photo.color) {
+                    <rs-select
+                      [options]="secondColorOptions()"
+                      [value]="photo.color2 ?? ''"
+                      [compact]="true"
+                      ariaLabel="Segundo color (prendas de dos colores)"
+                      (valueChange)="setPhotoColor(i, 'color2', $event)"
+                    />
+                  }
+                </figcaption>
+              </figure>
+            }
+          </div>
+        } @else if (uploading() === 0) {
+          <p class="muted">Aún no hay fotos. Sube al menos una: de ella sale el color del producto.</p>
+        }
 
-              <select [value]="row.color" [disabled]="!!row.sku" (change)="updateRow($index, 'color', $event)">
-                @for (color of colorOptions(); track color.code) {
-                  <option [value]="color.code" [selected]="color.code === row.color">{{ color.label }}</option>
-                }
-                <option value="__new__">+ Agregar color nuevo…</option>
-              </select>
-
-              <input
-                type="number"
-                min="0"
-                [value]="row.stock"
-                [disabled]="!!row.sku"
-                [title]="row.sku ? 'El stock de una variante que ya existe se cambia en Inventario' : ''"
-                (input)="updateRow($index, 'stock', $event)"
-                aria-label="Stock"
-              />
-
-              <code class="sku-preview">{{ skuFor(row) }}</code>
-
-              @if (!row.sku) {
-                <button type="button" class="remove-row" (click)="removeRow($index)" aria-label="Quitar variante">✕</button>
-              }
-            </div>
-          }
-        </div>
-
-        @if (addingColorForRow() !== null) {
-          <div class="new-type-inline new-color-inline">
+        @if (addingColorFor() !== null) {
+          <div class="inline-form color-form">
             <label class="field">
               <span>Abreviatura (3 letras)</span>
               <input type="text" placeholder="JAD" maxlength="3" [value]="newColorCode()" (input)="onNewColorCode($event)" />
@@ -162,7 +151,11 @@
               <span>Nombre del color</span>
               <input type="text" placeholder="Jade" [value]="newColorLabel()" (input)="onNewColorLabel($event)" />
             </label>
-            <div class="new-type-actions">
+            <label class="field tone">
+              <span>Tono</span>
+              <input type="color" [value]="newColorHex()" (input)="onNewColorHex($event)" />
+            </label>
+            <div class="inline-actions">
               <button type="button" class="ghost-btn" (click)="confirmNewColor()">Agregar</button>
               <button type="button" class="ghost-btn" (click)="cancelNewColor()">Cancelar</button>
             </div>
@@ -171,63 +164,189 @@
             }
           </div>
         }
+      </section>
 
-        <button type="button" class="add-row" (click)="addRow()">＋ Agregar variante</button>
+      <!-- 3. Tallas y stock -->
+      <section class="card">
+        <header class="card-head">
+          <span class="step">3</span>
+          <div>
+            <h2>Tallas y stock</h2>
+            <p>Marca para quién es y qué tallas vendes. Los colores salen de las fotos.</p>
+          </div>
+        </header>
 
-        @if (error(); as err) {
-          <p class="form-error">{{ err }}</p>
-        }
-
-        <div class="form-actions">
-          <button type="button" class="save-btn" [class.rs-pulse]="blocked()" [disabled]="!canSave() || saving() || uploading() > 0" (click)="save()">
-            {{ saving() ? 'Guardando…' : uploading() > 0 ? 'Subiendo fotos…' : editingId() ? 'Guardar cambios' : 'Crear producto' }}
-          </button>
-          <button type="button" class="cancel-btn" [class.rs-pulse]="blocked()" (click)="cancel()">
-            Cancelar
-          </button>
+        <div class="grid">
+          <div class="field">
+            <span>Tienda que guarda el stock</span>
+            <rs-select [options]="storeOptions()" [value]="storeCode()" ariaLabel="Tienda" (valueChange)="onStore($event)" />
+          </div>
         </div>
-      </div>
 
-      <!-- Right column: image gallery upload -->
-      <aside class="images-panel">
-        <h2>Imágenes</h2>
-        <p class="hint">La primera es la portada. Puedes subir varias a la vez.</p>
-
-        <label class="upload-box">
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            (change)="onFilesSelected($event)"
-          />
-          <span class="upload-icon">🖼️</span>
-          <span class="upload-text">Subir imágenes</span>
-          <span class="upload-sub">JPG, PNG, WebP... hasta 5 MB cada una</span>
-        </label>
-
-        @if (uploading() > 0) {
-          <p class="hint">Subiendo {{ uploading() }} foto(s)…</p>
-        }
-        @if (images().length > 0) {
-          <div class="thumbs">
-            @for (img of images(); track $index) {
-              <figure class="thumb" [class.cover]="$index === 0">
-                <img [src]="img" alt="Imagen del producto" />
-                @if ($index === 0) {
-                  <figcaption class="cover-tag">Portada</figcaption>
-                } @else {
-                  <button type="button" class="make-cover" (click)="makeCover($index)" title="Usar como portada">
-                    ★
-                  </button>
-                }
-                <button type="button" class="remove-img" (click)="removeImage($index)" aria-label="Quitar imagen">✕</button>
-              </figure>
+        <div class="chip-group">
+          <span class="chip-label">¿Para quién?</span>
+          <div class="chips">
+            @for (option of genderOptions; track option[0]) {
+              <button
+                type="button"
+                class="chip"
+                [class.on]="genders().includes(option[0])"
+                [disabled]="isLockedGender(option[0])"
+                [attr.aria-pressed]="genders().includes(option[0])"
+                (click)="toggleGender(option[0])"
+              >{{ option[1] }}</button>
             }
           </div>
-        } @else {
-          <p class="no-images">Sin imágenes aún — se usará una imagen genérica.</p>
+        </div>
+
+        @if (sizeChoices().length > 0) {
+          <div class="chip-group">
+            <span class="chip-label">Tallas</span>
+            <div class="chips">
+              @for (size of sizeChoices(); track size) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.on]="sizes().includes(size)"
+                  [disabled]="isLockedSize(size)"
+                  [attr.aria-pressed]="sizes().includes(size)"
+                  (click)="toggleSize(size)"
+                >{{ sizeLabel(size) }}</button>
+              }
+            </div>
+          </div>
         }
-      </aside>
+
+        @if (rows().length > 0 && gridColors().length > 0) {
+          <div class="stock-table-wrap">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th scope="col">Talla</th>
+                  @for (color of gridColors(); track color) {
+                    <th scope="col">
+                      <span class="col-color">
+                        <app-color-dot [hex]="colorHex(color)" [hex2]="secondTone().get(color) ? colorHex(secondTone().get(color)) : null" size="sm" />
+                        {{ colorLabel(color) }}
+                      </span>
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.gender + row.size) {
+                  <tr>
+                    <th scope="row">
+                      {{ sizeLabel(row.size) }}
+                      @if (genders().length > 1) {
+                        <small>{{ genderLabel(row.gender) }}</small>
+                      }
+                    </th>
+                    @for (color of gridColors(); track color) {
+                      <td>
+                        @if (existingCell(row, color); as variant) {
+                          <span class="existing" title="Ya existe: su stock se cambia en Inventario">{{ variant.totalStock }} 🔒</span>
+                        } @else {
+                          <input
+                            type="number"
+                            min="0"
+                            inputmode="numeric"
+                            [value]="cellValue(row, color)"
+                            (input)="onCell(row, color, $event)"
+                            [attr.aria-label]="'Stock talla ' + row.size + ' color ' + colorLabel(color)"
+                          />
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">
+            Se {{ newVariants().length === 1 ? 'creará 1 combinación' : 'crearán ' + newVariants().length + ' combinaciones' }}
+            con {{ newUnits() }} unidades.
+            @if (editingId()) { Las que tienen 🔒 ya existen: su stock se cambia en Inventario. }
+            @if (otherStoresCount() > 0) { Este producto también tiene stock en otras tiendas (se ve en Inventario). }
+          </p>
+        } @else {
+          <p class="muted">
+            @if (gridColors().length === 0) { Sube una foto para ver sus colores aquí. }
+            @else { Elige al menos una talla. }
+          </p>
+        }
+      </section>
+
+      <!-- 4. Código (SKU) -->
+      <section class="card">
+        <header class="card-head">
+          <span class="step">4</span>
+          <div>
+            <h2>Código del producto (SKU)</h2>
+            <p>Lo usan la caja, el inventario y la boleta. Se arma solo; aquí eliges la marca y el modelo.</p>
+          </div>
+        </header>
+
+        <div class="grid">
+          <div class="field">
+            <span>Marca</span>
+            <rs-select [options]="brandOptions" [value]="brand()" [disabled]="!!editingId()" ariaLabel="Marca" (valueChange)="brand.set($event)" />
+          </div>
+
+          <label class="field">
+            <span>Modelo (abreviatura)</span>
+            <input type="text" placeholder="NOVA" maxlength="5" [value]="modelCode()" [disabled]="!!editingId()" (input)="onText('modelCode', $event)" />
+            <small>Distingue dos modelos del mismo tipo: Conjunto (CJ) + NOVA = CJNOVA.</small>
+          </label>
+
+          @if (unresolvedLegacyCode()) {
+            <p class="muted span-2">
+              Este producto tiene un código antiguo ("{{ modelCode() }}") que no empieza con un tipo de prenda conocido. Se conserva como está.
+            </p>
+          }
+
+          <p class="sku-example span-2">Así se verá un SKU: <code>{{ skuExample() }}</code></p>
+        </div>
+      </section>
+
+      <!-- 5. Visibilidad -->
+      <section class="card">
+        <header class="card-head">
+          <span class="step">5</span>
+          <div>
+            <h2>Visibilidad</h2>
+          </div>
+        </header>
+        <div class="toggles">
+          <label class="toggle">
+            <input type="checkbox" [checked]="published()" (change)="published.set(!published())" />
+            <span class="switch" aria-hidden="true"></span>
+            <span><strong>Publicado</strong><small>Se ve en la tienda.</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" [checked]="featured()" (change)="featured.set(!featured())" />
+            <span class="switch" aria-hidden="true"></span>
+            <span><strong>Destacado</strong><small>Sale en Tendencias.</small></span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Always-visible save bar -->
+    <div class="action-bar">
+      <div class="status">
+        @if (error(); as err) {
+          <p class="form-error">{{ err }}</p>
+        } @else if (missing().length > 0) {
+          <p class="muted">Falta: {{ missing().join(', ') }}.</p>
+        } @else {
+          <p class="ready">Listo para guardar.</p>
+        }
+      </div>
+      <button type="button" class="cancel-btn" [class.rs-pulse]="blocked()" (click)="cancel()">Cancelar</button>
+      <button type="button" class="save-btn" [class.rs-pulse]="blocked()" [disabled]="!canSave() || saving() || uploading() > 0" (click)="save()">
+        {{ saving() ? 'Guardando…' : uploading() > 0 ? 'Subiendo fotos…' : editingId() ? 'Guardar cambios' : 'Crear producto' }}
+      </button>
     </div>
   }
 </section>

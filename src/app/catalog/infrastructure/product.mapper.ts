@@ -13,6 +13,8 @@ export interface ProductResource {
   price: number;
   imageUrl: string | null;
   images: string[];
+  /** Color of each photo, same order as images (older APIs don't send it) */
+  imageColors?: { color: string | null; color2: string | null }[];
   published: boolean;
   featured: boolean;
   salesCount: number;
@@ -49,6 +51,13 @@ export function toProduct(resource: ProductResource): Product {
     price: resource.price,
     imageUrl: mediaUrl(resource.imageUrl),
     images: images.length > 0 ? images : undefined,
+    imageColors:
+      images.length > 0
+        ? images.map((_, i) => ({
+            color: resource.imageColors?.[i]?.color ?? null,
+            color2: resource.imageColors?.[i]?.color2 ?? null,
+          }))
+        : undefined,
     published: resource.published,
     featured: resource.featured,
     salesCount: resource.salesCount,

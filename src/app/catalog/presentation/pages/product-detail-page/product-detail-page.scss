@@ -277,3 +277,22 @@
     gap: 1.5rem;
   }
 }
+
+// Color dots: the chosen one gets a ring; picking one swaps the gallery
+.swatches {
+  gap: 0.5rem;
+
+  .swatch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: none;
+    line-height: 0;
+
+    &:hover:not(:disabled) { border-color: var(--rs-text-muted); }
+    &.selected { border-color: var(--rs-text); }
+    &.unavailable { opacity: 0.35; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--rs-red); outline-offset: 1px; }
+  }
+}

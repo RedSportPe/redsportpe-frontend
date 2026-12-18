@@ -1,0 +1,56 @@
+<div class="rs-select" [class.open]="open()" [class.compact]="compact()" [class.disabled]="disabled()">
+  <button
+    type="button"
+    class="trigger"
+    role="combobox"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="listId"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-activedescendant]="open() ? listId + '-' + active() : null"
+    [disabled]="disabled()"
+    (click)="toggle()"
+    (keydown)="onKeydown($event)"
+  >
+    @if (selected(); as option) {
+      @if (option.hex) {
+        <app-color-dot [hex]="option.hex" [hex2]="option.hex2 ?? null" size="sm" />
+      }
+      <span class="label">{{ option.label }}</span>
+      @if (option.hint) {
+        <span class="hint">{{ option.hint }}</span>
+      }
+    } @else {
+      <span class="label placeholder">{{ placeholder() }}</span>
+    }
+    <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+  </button>
+
+  @if (open()) {
+    <ul class="panel" role="listbox" [id]="listId">
+      @for (option of options(); track option.value; let i = $index) {
+        <li
+          role="option"
+          [id]="listId + '-' + i"
+          [class.active]="i === active()"
+          [class.chosen]="option.value === value() && !option.action"
+          [class.action]="option.action"
+          [attr.aria-selected]="option.value === value() && !option.action"
+          (mouseenter)="active.set(i)"
+          (click)="pick(option)"
+        >
+          @if (option.hex) {
+            <app-color-dot [hex]="option.hex" [hex2]="option.hex2 ?? null" size="sm" />
+          }
+          <span class="label">{{ option.label }}</span>
+          @if (option.hint) {
+            <span class="hint">{{ option.hint }}</span>
+          }
+          @if (option.value === value() && !option.action) {
+            <span class="check" aria-hidden="true">✓</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

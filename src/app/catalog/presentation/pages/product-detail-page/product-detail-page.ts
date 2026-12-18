@@ -3,6 +3,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CatalogStore } from '../../../application/catalog.store';
 import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
+import { colorHex, colorSwatches, imageIndexesForColor } from '../../../domain/product-colors';
+import { ColorDot } from '../../components/color-dot/color-dot';
 import { CartStore } from '../../../../orders/application/cart.store';
 import { OnlineSalesNoticeStore } from '../../../../orders/application/online-sales-notice.store';
 import { ONLINE_SALES_OPEN } from '../../../../orders/domain/online-sales';
@@ -15,7 +17,7 @@ import {
 } from '../../../../promotions/domain/promotion-rules';
 @Component({
   selector: 'app-product-detail-page',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, ColorDot],
   templateUrl: './product-detail-page.html',
   styleUrl: './product-detail-page.scss',
 })
@@ -37,6 +39,7 @@ export class ProductDetailPage implements OnInit {
   }
 
   readonly colorLabel = colorLabel;
+  readonly colorHex = colorHex;
   readonly sizeLabel = sizeLabel;
   readonly discountPercent = discountPercent;
   readonly remainingPromoUnits = remainingPromoUnits;
@@ -66,10 +69,20 @@ export class ProductDetailPage implements OnInit {
   readonly selectedImageIndex = signal(0);
   private thumbStart = signal(0);
 
+  /** Business rule: picking a color shows that color's photos (photos with
+   *  no color stay with every color) */
   readonly galleryImages = computed(() => {
     const product = this.store.selectedProduct();
     if (!product) return [];
-    return product.images?.length ? product.images : [product.imageUrl];
+    const all = product.images?.length ? product.images : [product.imageUrl];
+    if (!product.images?.length) return all;
+    return imageIndexesForColor(product, this.selectedColor()).map(i => all[i]);
+  });
+
+  /** Color dots (the variants' colors, with the second tone of their photo) */
+  readonly swatches = computed(() => {
+    const product = this.store.selectedProduct();
+    return product ? colorSwatches(product) : [];
   });
 
   readonly selectedImage = computed(
@@ -141,7 +154,9 @@ export class ProductDetailPage implements OnInit {
       this.selectedImageIndex.set(0);
       this.thumbStart.set(0);
       this.selectedSize.set(null);
-      this.selectedColor.set(null);
+      // A color dot clicked on the catalog card opens the page on that color
+      const color = this.route.snapshot.queryParamMap.get('color');
+      this.selectedColor.set(color && /^[A-Z]{3}$/.test(color) ? color : null);
     });
     // Promos affect the price shown here, so this page needs them loaded too
     this.promotionsStore.loadPromos();
@@ -155,8 +170,11 @@ export class ProductDetailPage implements OnInit {
     }
   }
 
+  /** The dot also swaps the gallery to that color's photos */
   selectColor(color: string): void {
     this.selectedColor.set(color);
+    this.selectedImageIndex.set(0);
+    this.thumbStart.set(0);
   }
   addToCart(): void {
     const product = this.store.selectedProduct();

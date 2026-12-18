@@ -112,16 +112,26 @@
         </div>
 
         <div class="selector">
-          <span class="selector-label">Color:</span>
-          <div class="options">
-            @for (color of availableColors(); track color) {
+          <span class="selector-label">
+            Color:
+            @if (selectedColor(); as color) {
+              <strong>{{ colorLabel(color) }}</strong>
+            }
+          </span>
+          <div class="options swatches">
+            @for (swatch of swatches(); track swatch.color) {
               <button
                 type="button"
-                class="option"
-                [class.selected]="selectedColor() === color"
-                (click)="selectColor(color)"
+                class="swatch"
+                [class.selected]="selectedColor() === swatch.color"
+                [class.unavailable]="!availableColors().includes(swatch.color)"
+                [disabled]="!availableColors().includes(swatch.color)"
+                [attr.aria-label]="colorLabel(swatch.color)"
+                [attr.aria-pressed]="selectedColor() === swatch.color"
+                [title]="colorLabel(swatch.color)"
+                (click)="selectColor(swatch.color)"
               >
-                {{ colorLabel(color) }}
+                <app-color-dot [hex]="colorHex(swatch.color)" [hex2]="swatch.color2 ? colorHex(swatch.color2) : null" size="lg" />
               </button>
             }
           </div>
