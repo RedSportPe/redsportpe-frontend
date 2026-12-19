@@ -126,7 +126,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
     this.accountError.set(null);
     this.qrUploading.set(true);
     this.media.uploadImage(file).subscribe({
-      next: url => {
+      next: ({ url }) => {
         this.qrUploading.set(false);
         this.paymentQrImageUrl.set(toStoredImageUrl(url));
       },

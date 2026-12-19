@@ -37,6 +37,7 @@ describe('AdminCatalogRepository', () => {
       featured: false,
       variants: [],
       imageUrls: [`${ORIGIN}/api/media/foto.jpg`],
+      imageColors: [{ color: 'VIN', color2: null }],
     };
     repository.saveProduct(null, request).subscribe();
     const create = http.expectOne(`${API}/admin/products`);
@@ -56,12 +57,21 @@ describe('AdminCatalogRepository', () => {
     req.flush([]);
   });
 
-  it('uploads a photo as multipart and returns a full URL', () => {
-    let url: string | undefined;
-    repository.uploadImage(new File(['x'], 'a.jpg', { type: 'image/jpeg' })).subscribe(u => (url = u));
+  it('uploads a photo as multipart and returns a full URL with its color', () => {
+    let result: { url: string; color: string | null; color2: string | null } | undefined;
+    repository.uploadImage(new File(['x'], 'a.jpg', { type: 'image/jpeg' })).subscribe(r => (result = r));
     const req = http.expectOne(`${API}/admin/media`);
     expect(req.request.body instanceof FormData).toBe(true);
-    req.flush({ url: '/api/media/abc.jpg' });
-    expect(url).toBe(`${ORIGIN}/api/media/abc.jpg`);
+    req.flush({ url: '/api/media/abc.jpg', color: 'VIN', color2: 'NEG' });
+    expect(result).toEqual({ url: `${ORIGIN}/api/media/abc.jpg`, color: 'VIN', color2: 'NEG' });
+  });
+
+  it('asks the color of an API photo and skips outside links', () => {
+    const name = '0f8fad5b-d9cb-469f-a165-70867728950e.jpg';
+    let found: unknown;
+    repository.detectColors(`${ORIGIN}/api/media/${name}`)!.subscribe(r => (found = r));
+    http.expectOne(`${API}/admin/media/${name}/colors`).flush({ color: 'NEG', color2: null });
+    expect(found).toEqual({ color: 'NEG', color2: null });
+    expect(repository.detectColors('https://x.pe/a.jpg')).toBeNull();
   });
 });

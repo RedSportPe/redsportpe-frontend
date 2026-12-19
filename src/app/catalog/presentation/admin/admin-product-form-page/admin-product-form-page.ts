@@ -4,36 +4,45 @@ import { CatalogStore } from '../../../application/catalog.store';
 import { GarmentTypesStore } from '../../../application/garment-types.store';
 import { ColorsStore } from '../../../application/colors.store';
 import { Product, Variant } from '../../../domain/product.model';
-import { buildSku, isValidSku, sizesForGender, BRAND_CODES } from '../../../domain/sku.value-object';
+import { BRAND_CODES } from '../../../domain/sku.value-object';
 import { AgentsStore } from '../../../../identity/application/agents.store';
 import { splitProductCode } from '../../../domain/garment-type.model';
-import { sizeLabel } from '../../../domain/product-filtering';
+import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
+import { colorHex } from '../../../domain/product-colors';
+import {
+  Gender,
+  GENDER_OPTIONS,
+  StockRow,
+  categoryForGarmentType,
+  cellKey,
+  existingByCell,
+  genderLabel,
+  gridVariants,
+  isGridValid,
+  sizeChoices,
+  stockRows,
+} from '../../../domain/stock-grid';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 import { AdminCatalogRepository } from '../../../infrastructure/admin-catalog.repository';
 import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
+import { RsSelect, RsSelectOption } from '../../../../layout/ui/rs-select/rs-select';
+import { ColorDot } from '../../components/color-dot/color-dot';
 
-/** One editable variant row; the SKU derives from code + gender + size + color */
-interface VariantRow {
-  gender: Variant['gender'];
-  size: string;
-  color: string;
-  stock: number;
-  /** Set for variants that already exist: their SKU is fixed, and their stock
-   *  is changed from Inventario (the API keeps reservations there) */
-  sku?: string;
+/** One photo of the gallery with the garment color the API read in it
+ *  (the admin can correct it). The FIRST photo is the cover. */
+interface Photo {
+  url: string;
+  color: string | null;
+  color2: string | null;
 }
 
-const VARIANT_GENDERS: [Variant['gender'], string][] = [
-  ['H', 'Hombre'],
-  ['M', 'Mujer'],
-  ['U', 'Unisex adulto'],
-  ['NO', 'Niño'],
-  ['NA', 'Niña'],
-];
+/** Most photos a product keeps (the API accepts up to 20) */
+const MAX_PHOTOS = 12;
+const NEW_OPTION = '__new__';
 
 @Component({
   selector: 'app-admin-product-form-page',
-  imports: [RouterLink],
+  imports: [RouterLink, RsSelect, ColorDot],
   templateUrl: './admin-product-form-page.html',
   styleUrl: './admin-product-form-page.scss',
 })
@@ -51,36 +60,56 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   private baseline = '';
   private leaving = false;
 
-  readonly genderOptions = VARIANT_GENDERS;
-  readonly brandOptions = Object.entries(BRAND_CODES);
-  /** Tiendas come from the admin's Agentes Comerciales registry (T1…TN) */
-  readonly storeOptions = this.agentsStore.agents;
-  readonly colorOptions = this.colorsStore.colors;
+  readonly genderOptions = GENDER_OPTIONS;
+  readonly genderLabel = genderLabel;
   readonly sizeLabel = sizeLabel;
-  readonly sizesForGender = sizesForGender;
-  readonly garmentTypes = this.garmentTypesStore.types;
+  readonly colorLabel = colorLabel;
+  readonly colorHex = colorHex;
+  readonly maxPhotos = MAX_PHOTOS;
 
   readonly editingId = signal<string | null>(null);
   readonly notFound = signal(false);
 
-  // Form state
+  // ===== 1. Datos =====
   readonly name = signal('');
   readonly description = signal('');
   readonly category = signal('');
+  /** Once the admin types a category, picking a type no longer overwrites it */
+  private categoryTouched = false;
   readonly price = signal(0);
-  /** Gallery: data URLs read from the admin's uploaded files. The FIRST one
-   *  is the cover shown on cards/cart. Real file storage comes with the backend. */
-  readonly images = signal<string[]>([]);
+  /** First part of the SKU code: CJ, P, T, S, C… */
+  readonly garmentType = signal('');
+
+  // ===== 2. Fotos y colores =====
+  readonly photos = signal<Photo[]>([]);
+  /** Photos still going up to the API */
+  readonly uploading = signal(0);
+  readonly dragging = signal(false);
+
+  // ===== 3. Tallas y stock =====
+  readonly storeCode = signal('T1');
+  readonly genders = signal<Gender[]>(['U']);
+  readonly sizes = signal<string[]>([]);
+  /** Stock typed for NEW cells, by cellKey(gender, size, color) */
+  readonly stock = signal<Record<string, number>>({});
+  /** Variants the product already has (fixed: their stock changes in Inventario) */
+  readonly existing = signal<Variant[]>([]);
+
+  // ===== 4. Código (SKU) =====
   /** SKU brand prefix: RS (RedSport), AD (Adidas), NK (Nike) */
   readonly brand = signal('RS');
-  /** SKU store suffix: which tienda holds this stock (T1 = Tienda 1) */
-  readonly storeCode = signal('T1');
-  /** SKU code = garmentType (e.g. 'CJ') + modelCode (e.g. 'TP') = 'CJTP' */
-  readonly garmentType = signal('');
+  /** Model abbreviation: tells two models of the same type apart (CJ + NOVA) */
   readonly modelCode = signal('');
   readonly productCode = computed(() => `${this.garmentType()}${this.modelCode()}`.toUpperCase());
   /** Legacy codes that don't start with a known type code — shown as a hint, not blocking */
   readonly unresolvedLegacyCode = signal(false);
+
+  // ===== 5. Visibilidad =====
+  readonly published = signal(true);
+  readonly featured = signal(false);
+
+  readonly error = signal<string | null>(null);
+  readonly saving = signal(false);
 
   // "+ Agregar tipo nuevo" inline mini-form
   readonly addingType = signal(false);
@@ -88,21 +117,116 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   readonly newTypeLabel = signal('');
   readonly newTypeError = signal<string | null>(null);
 
-  // "+ Agregar color nuevo" inline mini-form (opened from a variant row's select)
-  readonly addingColorForRow = signal<number | null>(null);
+  // "+ Agregar color nuevo" inline mini-form, opened from a photo's color list
+  readonly addingColorFor = signal<{ photo: number; slot: 'color' | 'color2' } | null>(null);
   readonly newColorCode = signal('');
   readonly newColorLabel = signal('');
+  readonly newColorHex = signal('#777777');
   readonly newColorError = signal<string | null>(null);
 
-  readonly published = signal(true);
-  readonly featured = signal(false);
-  readonly variants = signal<VariantRow[]>([
-    { gender: 'U', size: 'M', color: 'NEG', stock: 0 },
+  // ===== Options for the drop-downs =====
+  readonly typeOptions = computed<RsSelectOption[]>(() => [
+    ...this.garmentTypesStore.types().map(t => ({ value: t.code, label: t.label, hint: `(${t.code})` })),
+    { value: NEW_OPTION, label: '+ Agregar tipo nuevo…', action: true },
   ]);
-  readonly error = signal<string | null>(null);
-  readonly saving = signal(false);
-  /** Photos still going up to the API */
-  readonly uploading = signal(0);
+
+  readonly brandOptions: RsSelectOption[] = Object.entries(BRAND_CODES).map(([code, label]) => ({
+    value: code,
+    label,
+    hint: `(${code})`,
+  }));
+
+  readonly storeOptions = computed<RsSelectOption[]>(() =>
+    this.agentsStore.agents().map(a => ({ value: a.storeCode, label: a.name, hint: `(${a.storeCode})` }))
+  );
+
+  readonly colorOptions = computed<RsSelectOption[]>(() => [
+    ...this.colorsStore.colors().map(c => ({ value: c.code, label: c.label, hex: c.hex })),
+    { value: NEW_OPTION, label: '+ Agregar color nuevo…', action: true },
+  ]);
+
+  readonly secondColorOptions = computed<RsSelectOption[]>(() => [
+    { value: '', label: 'Un solo color' },
+    ...this.colorOptions(),
+  ]);
+
+  // ===== Table of sizes × colors =====
+  readonly sizeChoices = computed(() => sizeChoices(this.genders()));
+  readonly rows = computed<StockRow[]>(() => stockRows(this.genders(), this.sizes()));
+
+  readonly existingHere = computed(() => existingByCell(this.existing(), this.storeCode()));
+
+  /** Columns: the colors of the photos (in photo order) plus the colors the
+   *  product already sells in the chosen tienda */
+  readonly gridColors = computed(() => {
+    const colors: string[] = [];
+    for (const photo of this.photos()) {
+      if (photo.color && !colors.includes(photo.color)) colors.push(photo.color);
+    }
+    for (const v of this.existingHere().values()) {
+      if (!colors.includes(v.color)) colors.push(v.color);
+    }
+    return colors;
+  });
+
+  /** Second tone of each column, from its first photo (for the dot) */
+  readonly secondTone = computed(() => {
+    const map = new Map<string, string | null>();
+    for (const photo of this.photos()) {
+      if (photo.color && !map.has(photo.color)) map.set(photo.color, photo.color2);
+    }
+    return map;
+  });
+
+  /** Existing variants kept in other tiendas (not shown in the table) */
+  readonly otherStoresCount = computed(
+    () => this.existing().filter(v => v.sku.split('-')[5] !== this.storeCode()).length
+  );
+
+  readonly variants = computed<Variant[] | null>(() => {
+    try {
+      return gridVariants({
+        brand: this.brand(),
+        productCode: this.productCode(),
+        storeCode: this.storeCode(),
+        rows: this.rows(),
+        colors: this.gridColors(),
+        stock: this.stock(),
+        existing: this.existing(),
+      });
+    } catch {
+      return null;
+    }
+  });
+
+  /** New variants that saving would create, and their units */
+  readonly newVariants = computed(() => (this.variants() ?? []).filter(v => !this.existing().includes(v)));
+  readonly newUnits = computed(() => this.newVariants().reduce((sum, v) => sum + v.totalStock, 0));
+
+  /** Example SKU shown under the code fields */
+  readonly skuExample = computed(() => {
+    const row = this.rows()[0];
+    const color = this.gridColors()[0] ?? 'NEG';
+    return [this.brand(), this.productCode() || '…', row?.gender ?? 'U', row?.size ?? 'M', color, this.storeCode()].join('-');
+  });
+
+  /** What still blocks saving, in plain words (empty = ready) */
+  readonly missing = computed(() => {
+    const list: string[] = [];
+    if (!this.name().trim()) list.push('el nombre');
+    if (this.price() <= 0) list.push('el precio');
+    if (!this.garmentType() && !this.unresolvedLegacyCode()) list.push('el tipo de prenda');
+    if (!this.category().trim()) list.push('la categoría');
+    if (this.gridColors().length === 0) list.push('una foto con su color');
+    if (this.rows().length === 0 && this.existing().length === 0) list.push('las tallas');
+    if (!/^[A-Z0-9]{2,6}$/.test(this.productCode())) list.push('el modelo (código del SKU)');
+    return list;
+  });
+
+  readonly canSave = computed(() => {
+    const variants = this.variants();
+    return this.missing().length === 0 && !!variants && isGridValid(variants);
+  });
 
   ngOnInit(): void {
     this.garmentTypesStore.load();
@@ -136,13 +260,15 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
       description: this.description(),
       category: this.category(),
       price: this.price(),
-      images: this.images(),
+      photos: this.photos(),
       brand: this.brand(),
       storeCode: this.storeCode(),
       code: this.productCode(),
       published: this.published(),
       featured: this.featured(),
-      variants: this.variants(),
+      genders: this.genders(),
+      sizes: this.sizes(),
+      stock: this.stock(),
     });
   }
 
@@ -167,9 +293,15 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.name.set(product.name);
     this.description.set(product.description);
     this.category.set(product.category);
+    this.categoryTouched = true;
     this.price.set(product.price);
-    this.images.set(
-      product.images?.length ? [...product.images] : (product.imageUrl ? [product.imageUrl] : [])
+    const images = product.images?.length ? product.images : [];
+    this.photos.set(
+      images.map((url, i) => ({
+        url,
+        color: product.imageColors?.[i]?.color ?? null,
+        color2: product.imageColors?.[i]?.color2 ?? null,
+      }))
     );
     this.published.set(product.published);
     this.featured.set(product.featured);
@@ -178,72 +310,72 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.brand.set(segments[0] || 'RS');
     this.storeCode.set(segments[5] || 'T1');
     const fullCode = segments[1] ?? '';
-    const split = splitProductCode(fullCode, this.garmentTypes());
+    const split = splitProductCode(fullCode, this.garmentTypesStore.types());
     if (split) {
       this.garmentType.set(split.typeCode);
       this.modelCode.set(split.modelCode);
       this.unresolvedLegacyCode.set(false);
     } else {
       // Older/manual code that doesn't start with a known type — keep it
-      // editable as the "model" part so nothing breaks, just flag it.
+      // as the "model" part so nothing breaks, just flag it.
       this.garmentType.set('');
       this.modelCode.set(fullCode);
       this.unresolvedLegacyCode.set(fullCode.length > 0);
     }
-    this.variants.set(
-      product.variants.map(v => ({
-        gender: v.gender,
-        size: v.size,
-        color: v.color,
-        stock: v.totalStock,
-        sku: v.sku,
-      }))
-    );
+    this.existing.set(product.variants);
+    this.genders.set(GENDER_OPTIONS.map(([g]) => g).filter(g => product.variants.some(v => v.gender === g)));
+    this.sizes.set([...new Set(product.variants.map(v => v.size))]);
     this.baseline = this.snapshot();
+    this.detectMissingColors();
   }
 
-  /** Live SKU preview per row ('—' while the parts are incomplete/invalid) */
-  skuFor(row: VariantRow): string {
-    if (row.sku) return row.sku;
-    try {
-      return buildSku(this.brand(), this.productCode(), row.gender, row.size, row.color, this.storeCode());
-    } catch {
-      return '—';
+  /** Photos saved before the color detection existed: ask the API for theirs */
+  private detectMissingColors(): void {
+    this.photos().forEach(photo => {
+      if (photo.color) return;
+      this.adminRepository.detectColors(photo.url)?.subscribe({
+        next: found => {
+          if (!found.color) return;
+          this.photos.update(list =>
+            list.map(p => (p.url === photo.url && !p.color ? { ...p, ...found } : p))
+          );
+        },
+        error: () => undefined, // the admin can still pick it by hand
+      });
+    });
+  }
+
+  // ===== 1. Datos =====
+
+  onText(field: 'name' | 'description' | 'modelCode', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (field === 'modelCode') {
+      const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      input.value = clean;
+      this.modelCode.set(clean);
+      return;
     }
+    this[field].set(input.value);
   }
 
-  readonly canSave = computed(() => {
-    if (!this.name().trim() || !this.category().trim() || this.price() <= 0) return false;
-    if (!this.garmentType().trim() && !this.unresolvedLegacyCode()) return false;
-    if (!/^[A-Za-z0-9]{2,6}$/.test(this.productCode())) return false;
-    const rows = this.variants();
-    if (rows.length === 0 || rows.some(r => r.stock < 0)) return false;
-    const skus = rows.map(r =>
-      r.sku ?? `${this.brand()}-${this.productCode()}-${r.gender}-${r.size}-${r.color}-${this.storeCode()}`.toUpperCase()
-    );
-    return skus.every(sku => isValidSku(sku)) && new Set(skus).size === skus.length;
-  });
-
-  onText(field: 'name' | 'description' | 'category' | 'modelCode', event: Event): void {
-    this[field].set((event.target as HTMLInputElement).value);
+  onCategory(event: Event): void {
+    this.categoryTouched = true;
+    this.category.set((event.target as HTMLInputElement).value);
   }
 
-  onBrandChange(event: Event): void {
-    this.brand.set((event.target as HTMLSelectElement).value);
+  onPrice(event: Event): void {
+    this.price.set(Number((event.target as HTMLInputElement).value) || 0);
   }
 
-  onStoreChange(event: Event): void {
-    this.storeCode.set((event.target as HTMLSelectElement).value);
-  }
-
-  onGarmentTypeChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    if (value === '__new__') {
+  onGarmentType(value: string): void {
+    if (value === NEW_OPTION) {
       this.addingType.set(true);
       return;
     }
     this.garmentType.set(value);
     this.unresolvedLegacyCode.set(false);
+    const type = this.garmentTypesStore.types().find(t => t.code === value);
+    if (type && !this.categoryTouched) this.category.set(categoryForGarmentType(type.label));
   }
 
   onNewTypeCode(event: Event): void {
@@ -262,8 +394,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
       this.newTypeError.set(err);
       return;
     }
-    this.garmentType.set(this.newTypeCode().trim().toUpperCase());
-    this.unresolvedLegacyCode.set(false);
+    this.onGarmentType(this.newTypeCode().trim().toUpperCase());
     this.cancelNewType();
   }
 
@@ -274,19 +405,41 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.newTypeError.set(null);
   }
 
-  /** Uploads every selected photo to the API (max 5 MB each) and appends it to the gallery */
+  // ===== 2. Fotos y colores =====
+
   onFilesSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    for (const file of Array.from(input.files ?? [])) {
-      if (!file.type.startsWith('image/')) continue;
+    this.upload(Array.from(input.files ?? []));
+    input.value = ''; // allow re-selecting the same file
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    this.upload(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  /** Uploads every photo (max 5 MB each); the API answers with its color */
+  private upload(files: File[]): void {
+    const room = MAX_PHOTOS - this.photos().length - this.uploading();
+    const images = files.filter(f => f.type.startsWith('image/'));
+    if (images.length > room) {
+      this.error.set(`Puedes tener hasta ${MAX_PHOTOS} fotos por producto.`);
+    }
+    for (const file of images.slice(0, Math.max(0, room))) {
       if (file.size > 5 * 1024 * 1024) {
         this.error.set(`"${file.name}" pesa más de 5 MB. Usa una foto más liviana.`);
         continue;
       }
       this.uploading.update(n => n + 1);
       this.adminRepository.uploadImage(file).subscribe({
-        next: url => {
-          this.images.update(list => [...list, url]);
+        next: ({ url, color, color2 }) => {
+          this.photos.update(list => [...list, { url, color, color2 }]);
           this.uploading.update(n => n - 1);
         },
         error: err => {
@@ -295,50 +448,33 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
         },
       });
     }
-    input.value = ''; // allow re-selecting the same file
   }
 
-  removeImage(index: number): void {
-    this.images.update(list => list.filter((_, i) => i !== index));
+  removePhoto(index: number): void {
+    this.photos.update(list => list.filter((_, i) => i !== index));
   }
 
-  /** The clicked image becomes the cover (first position) */
+  /** The clicked photo becomes the cover (first position) */
   makeCover(index: number): void {
-    this.images.update(list => {
+    this.photos.update(list => {
       if (index === 0) return list;
       const next = [...list];
-      const [img] = next.splice(index, 1);
-      next.unshift(img);
+      const [photo] = next.splice(index, 1);
+      next.unshift(photo);
       return next;
     });
   }
 
-  onPrice(event: Event): void {
-    this.price.set(Number((event.target as HTMLInputElement).value) || 0);
-  }
-
-  updateRow(index: number, field: keyof VariantRow, event: Event): void {
-    if (this.variants()[index]?.sku) return; // existing variant: fixed
-    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
-
-    // The color select has a "+ Agregar color nuevo…" entry
-    if (field === 'color' && value === '__new__') {
-      this.addingColorForRow.set(index);
+  setPhotoColor(index: number, slot: 'color' | 'color2', value: string): void {
+    if (value === NEW_OPTION) {
+      this.addingColorFor.set({ photo: index, slot });
       return;
     }
-
-    this.variants.update(rows =>
-      rows.map((row, i) => {
-        if (i !== index) return row;
-        const next = {
-          ...row,
-          [field]: field === 'stock' ? Math.max(0, Number(value) || 0) : value,
-        };
-        // Business rule: kids (NO/NA) wear even 4-16, adults wear S-XXL —
-        // switching gender snaps the size into the right table
-        if (field === 'gender' && !sizesForGender(next.gender).includes(next.size)) {
-          next.size = sizesForGender(next.gender)[0];
-        }
+    this.photos.update(list =>
+      list.map((p, i) => {
+        if (i !== index) return p;
+        const next = { ...p, [slot]: value || null };
+        if (next.color2 === next.color) next.color2 = null;
         return next;
       })
     );
@@ -352,62 +488,85 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     this.newColorLabel.set((event.target as HTMLInputElement).value);
   }
 
+  onNewColorHex(event: Event): void {
+    this.newColorHex.set((event.target as HTMLInputElement).value);
+  }
+
   confirmNewColor(): void {
-    const row = this.addingColorForRow();
-    const err = this.colorsStore.addColor(this.newColorCode(), this.newColorLabel(), saved => {
-      if (saved) this.error.set(saved);
-    });
+    const target = this.addingColorFor();
+    const err = this.colorsStore.addColor(
+      this.newColorCode(),
+      this.newColorLabel(),
+      saved => {
+        if (saved) this.error.set(saved);
+      },
+      this.newColorHex()
+    );
     if (err) {
       this.newColorError.set(err);
       return;
     }
-    const code = this.newColorCode().trim().toUpperCase();
-    if (row !== null) {
-      this.variants.update(rows =>
-        rows.map((r, i) => (i === row ? { ...r, color: code } : r))
-      );
-    }
+    if (target) this.setPhotoColor(target.photo, target.slot, this.newColorCode().trim().toUpperCase());
     this.cancelNewColor();
   }
 
   cancelNewColor(): void {
-    this.addingColorForRow.set(null);
+    this.addingColorFor.set(null);
     this.newColorCode.set('');
     this.newColorLabel.set('');
+    this.newColorHex.set('#777777');
     this.newColorError.set(null);
   }
 
-  addRow(): void {
-    this.variants.update(rows => [...rows, { gender: 'U', size: 'M', color: 'NEG', stock: 0 }]);
+  // ===== 3. Tallas y stock =====
+
+  isLockedGender(gender: Gender): boolean {
+    return this.existing().some(v => v.gender === gender);
   }
 
-  removeRow(index: number): void {
-    if (this.variants()[index]?.sku) return; // existing variant: kept
-    this.variants.update(rows => rows.filter((_, i) => i !== index));
+  isLockedSize(size: string): boolean {
+    return this.existing().some(v => v.size === size);
   }
+
+  toggleGender(gender: Gender): void {
+    if (this.isLockedGender(gender)) return;
+    this.genders.update(list => (list.includes(gender) ? list.filter(g => g !== gender) : [...list, gender]));
+    // sizes nobody can wear anymore leave the table
+    const allowed = sizeChoices(this.genders());
+    this.sizes.update(list => list.filter(s => allowed.includes(s) || this.isLockedSize(s)));
+  }
+
+  toggleSize(size: string): void {
+    if (this.isLockedSize(size)) return;
+    this.sizes.update(list => (list.includes(size) ? list.filter(s => s !== size) : [...list, size]));
+  }
+
+  onStore(value: string): void {
+    this.storeCode.set(value);
+  }
+
+  existingCell(row: StockRow, color: string): Variant | undefined {
+    return this.existingHere().get(cellKey(row.gender, row.size, color));
+  }
+
+  cellValue(row: StockRow, color: string): number {
+    return this.stock()[cellKey(row.gender, row.size, color)] ?? 0;
+  }
+
+  onCell(row: StockRow, color: string, event: Event): void {
+    const value = Math.max(0, Math.floor(Number((event.target as HTMLInputElement).value) || 0));
+    this.stock.update(map => ({ ...map, [cellKey(row.gender, row.size, color)]: value }));
+  }
+
+  // ===== Guardar =====
 
   save(): void {
-    if (!this.canSave() || this.saving() || this.uploading() > 0) return;
-
-    let builtVariants: Variant[];
-    try {
-      builtVariants = this.variants().map(row => ({
-        sku: row.sku ?? buildSku(this.brand(), this.productCode(), row.gender, row.size, row.color, this.storeCode()),
-        gender: row.gender,
-        size: row.size,
-        color: row.color,
-        totalStock: row.stock,
-      }));
-    } catch (e) {
-      this.error.set((e as Error).message);
-      return;
-    }
+    const variants = this.variants();
+    if (!this.canSave() || !variants || this.saving() || this.uploading() > 0) return;
 
     const id = this.editingId();
     // In an existing product the code travels inside its SKUs
-    const productCode = id
-      ? (builtVariants[0]?.sku.split('-')[1] ?? this.productCode())
-      : this.productCode();
+    const productCode = id ? (variants[0]?.sku.split('-')[1] ?? this.productCode()) : this.productCode();
 
     this.saving.set(true);
     this.error.set(null);
@@ -421,8 +580,9 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
         price: Math.round(this.price() * 100) / 100,
         published: this.published(),
         featured: this.featured(),
-        variants: builtVariants,
-        imageUrls: this.images(),
+        variants,
+        imageUrls: this.photos().map(p => p.url),
+        imageColors: this.photos().map(p => ({ color: p.color, color2: p.color2 })),
       },
       error => {
         this.saving.set(false);
@@ -430,7 +590,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
           this.error.set(error);
           return;
         }
-        this.leaving = true;   // saved: the guard lets us out
+        this.leaving = true; // saved: the guard lets us out
         this.router.navigate(['/admin/productos']);
       }
     );
