@@ -5,6 +5,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-19
+
+Arreglos del formulario de producto. Sin cambios en el API.
+
 ### Corregido
 - Formulario de producto: la lista de tiendas salía vacía si se entraba directo a "Nuevo producto"; ahora el formulario pide las tiendas al API y, si no hay ninguna, avisa que se registra en Agentes comerciales.
 - Los colores detectados en las fotos (Vino, Azul marino…) salían sin nombre en el formulario; ahora el formulario carga la lista de colores del API.
