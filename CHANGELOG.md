@@ -8,6 +8,7 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 ### Corregido
 - Formulario de producto: la lista de tiendas salía vacía si se entraba directo a "Nuevo producto"; ahora el formulario pide las tiendas al API y, si no hay ninguna, avisa que se registra en Agentes comerciales.
 - Los colores detectados en las fotos (Vino, Azul marino…) salían sin nombre en el formulario; ahora el formulario carga la lista de colores del API.
+- En el detalle del producto las tallas salen en orden (S, M, L…), no en el orden en que se crearon.
 - Las fotos subidas a la vez quedan en el orden en que se eligieron (la primera elegida es la portada).
 
 ## [1.6.0] - 2026-12-19
