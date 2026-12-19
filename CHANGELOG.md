@@ -5,7 +5,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
-Necesita el API con los colores de las fotos (`db/011_colores_de_fotos.sql`).
+## [1.6.0] - 2026-12-19
+
+Formulario de producto ordenado y bolitas de color en el catálogo. Necesita el API 1.4.0 (`db/011_colores_de_fotos.sql`).
 
 ### Cambiado
 - Formulario de producto del panel ordenado en 5 secciones (Datos, Fotos y colores, Tallas y stock, Código, Visibilidad) con una barra de guardar siempre visible que dice qué falta. Las listas desplegables son propias (sin el select gris de antes) y la categoría se llena sola con el tipo de prenda.
