@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CatalogStore } from '../../../application/catalog.store';
-import { colorLabel, sizeLabel } from '../../../domain/product-filtering';
+import { colorLabel, sizeLabel, sortSizes } from '../../../domain/product-filtering';
 import { colorHex, colorSwatches, imageIndexesForColor } from '../../../domain/product-colors';
 import { ColorDot } from '../../components/color-dot/color-dot';
 import { CartStore } from '../../../../orders/application/cart.store';
@@ -116,7 +116,7 @@ export class ProductDetailPage implements OnInit {
   readonly availableSizes = computed(() => {
     const product = this.store.selectedProduct();
     if (!product) return [];
-    return [...new Set(product.variants.map(v => v.size))];
+    return sortSizes([...new Set(product.variants.map(v => v.size))]);
   });
 
   /** Colors available FOR THE CHOSEN SIZE (narrows as you select) */

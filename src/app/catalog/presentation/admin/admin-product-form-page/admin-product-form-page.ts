@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, concatMap, finalize, from, of } from 'rxjs';
 import { CatalogStore } from '../../../application/catalog.store';
 import { GarmentTypesStore } from '../../../application/garment-types.store';
 import { ColorsStore } from '../../../application/colors.store';
@@ -219,6 +220,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     if (!this.category().trim()) list.push('la categoría');
     if (this.gridColors().length === 0) list.push('una foto con su color');
     if (this.rows().length === 0 && this.existing().length === 0) list.push('las tallas');
+    if (!this.agentsStore.byCode(this.storeCode()) && this.existing().length === 0) list.push('la tienda');
     if (!/^[A-Z0-9]{2,6}$/.test(this.productCode())) list.push('el modelo (código del SKU)');
     return list;
   });
@@ -230,6 +232,10 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
 
   ngOnInit(): void {
     this.garmentTypesStore.load();
+    this.colorsStore.load();
+    // The tienda list (T1…TN) comes from /api/stores; nobody else loads it
+    // when the admin opens the form directly
+    if (this.agentsStore.count() === 0) this.agentsStore.load();
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.baseline = this.snapshot();
@@ -431,23 +437,30 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
     if (images.length > room) {
       this.error.set(`Puedes tener hasta ${MAX_PHOTOS} fotos por producto.`);
     }
-    for (const file of images.slice(0, Math.max(0, room))) {
-      if (file.size > 5 * 1024 * 1024) {
-        this.error.set(`"${file.name}" pesa más de 5 MB. Usa una foto más liviana.`);
-        continue;
-      }
-      this.uploading.update(n => n + 1);
-      this.adminRepository.uploadImage(file).subscribe({
-        next: ({ url, color, color2 }) => {
-          this.photos.update(list => [...list, { url, color, color2 }]);
-          this.uploading.update(n => n - 1);
-        },
-        error: err => {
-          this.error.set(messageFrom(err, `No se pudo subir "${file.name}".`));
-          this.uploading.update(n => n - 1);
-        },
+    const accepted = images.slice(0, Math.max(0, room)).filter(file => {
+      if (file.size <= 5 * 1024 * 1024) return true;
+      this.error.set(`"${file.name}" pesa más de 5 MB. Usa una foto más liviana.`);
+      return false;
+    });
+    if (accepted.length === 0) return;
+    this.uploading.update(n => n + accepted.length);
+    // One after another, so the photos keep the order the admin chose them in
+    // (the first one chosen is the cover)
+    from(accepted)
+      .pipe(
+        concatMap(file =>
+          this.adminRepository.uploadImage(file).pipe(
+            catchError(err => {
+              this.error.set(messageFrom(err, `No se pudo subir "${file.name}".`));
+              return of(null);
+            }),
+            finalize(() => this.uploading.update(n => n - 1))
+          )
+        )
+      )
+      .subscribe(photo => {
+        if (photo) this.photos.update(list => [...list, photo]);
       });
-    }
   }
 
   removePhoto(index: number): void {

@@ -179,7 +179,16 @@
         <div class="grid">
           <div class="field">
             <span>Tienda que guarda el stock</span>
-            <rs-select [options]="storeOptions()" [value]="storeCode()" ariaLabel="Tienda" (valueChange)="onStore($event)" />
+            <rs-select
+              [options]="storeOptions()"
+              [value]="storeCode()"
+              [placeholder]="agentsStore.loading() ? 'Cargando tiendas…' : 'No hay tiendas registradas'"
+              ariaLabel="Tienda"
+              (valueChange)="onStore($event)"
+            />
+            @if (!agentsStore.loading() && storeOptions().length === 0) {
+              <small>Registra la tienda en <a routerLink="/admin/agentes">Agentes comerciales</a> para poder guardar stock.</small>
+            }
           </div>
         </div>
 
