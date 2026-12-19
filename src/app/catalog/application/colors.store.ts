@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AdminCatalogRepository } from '../infrastructure/admin-catalog.repository';
+import { CatalogMetadataRepository } from '../infrastructure/catalog-metadata.repository';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
 import { COLOR_LABELS, registerColor } from '../domain/product-filtering';
 import { colorHex, registerColorHex } from '../domain/product-colors';
@@ -20,10 +21,23 @@ const COLOR_CODE_PATTERN = /^[A-Z]{3}$/;
 @Injectable({ providedIn: 'root' })
 export class ColorsStore {
   private adminRepository = inject(AdminCatalogRepository);
+  private metadataRepository = inject(CatalogMetadataRepository);
+  private loaded = false;
   private _colors = signal<ColorOption[]>(
     Object.entries(COLOR_LABELS).map(([code, label]) => ({ code, label, hex: colorHex(code) }))
   );
   readonly colors = this._colors.asReadonly();
+
+  /** Reads the API's colors once, for pages that open without the catalog
+   *  (the admin product form): the photo colors (VIN, AZM…) need their names */
+  load(): void {
+    if (this.loaded) return;
+    this.loaded = true;
+    this.metadataRepository.getColors().subscribe({
+      next: colors => this.register(colors),
+      error: () => (this.loaded = false),
+    });
+  }
 
   /** Merges the API's colors into the list (the API's label wins) */
   register(colors: { code: string; label: string; hex?: string | null }[]): void {
