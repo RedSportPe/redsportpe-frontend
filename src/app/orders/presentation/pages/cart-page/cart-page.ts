@@ -41,7 +41,15 @@ export class CartPage {
 
   /** An order whose 8 hours passed (the API may not have marked it yet) */
   isExpired(order: Order): boolean {
-    return order.status === 'EXPIRED' || isQrExpired(order.qrExpiresAt);
+    return order.status === 'EXPIRED';
+  }
+
+  /**
+   * Pasó el plazo pero el API no lo venció: el cliente ya informó su pago y la
+   * tienda lo está revisando (esos pedidos no vencen).
+   */
+  isWaitingReview(order: Order): boolean {
+    return order.status !== 'EXPIRED' && isQrExpired(order.qrExpiresAt);
   }
 
   /** The payment screen shows the QR, or offers a new one if it expired */

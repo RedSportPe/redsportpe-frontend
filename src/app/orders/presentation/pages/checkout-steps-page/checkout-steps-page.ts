@@ -129,6 +129,8 @@ export class CheckoutStepsPage {
   });
 
   readonly placing = signal(false);
+  /** El pedido ya se creó y vamos a la página del QR: ya no se corrige el paso. */
+  private readonly leaving = signal(false);
   readonly error = signal<string | null>(null);
   private idempotencyKey = newIdempotencyKey();
   private keyFor = '';
@@ -148,7 +150,7 @@ export class CheckoutStepsPage {
     // Se espera a las agencias del distrito para no devolver a alguien por error.
     effect(() => {
       const wanted = this.step();
-      if (this.checkout.lookupLoading() || this.askAutofill()) return;
+      if (this.leaving() || this.checkout.lookupLoading() || this.askAutofill()) return;
       const allowed = this.checkout.allowedStep(wanted);
       const raw = this.requested();
       untracked(() => {
@@ -249,9 +251,15 @@ export class CheckoutStepsPage {
           this.error.set(error ?? 'No se pudo crear el pedido.');
           return;
         }
-        this.cartStore.clearCart();
-        this.checkout.clear();
-        void this.router.navigate(['/carrito/pago', order.id]);
+        // Primero se va al QR y recién ahí se vacía el carrito y el borrador:
+        // si se vacían antes, este paso se cree incompleto y devuelve al paso 1
+        // en vez de mostrar el QR.
+        this.leaving.set(true);
+        const clear = () => {
+          this.cartStore.clearCart();
+          this.checkout.clear();
+        };
+        void this.router.navigate(['/carrito/pago', order.id]).then(clear, clear);
       },
       delivery,
     );
