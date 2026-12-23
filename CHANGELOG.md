@@ -5,7 +5,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
-Necesita el API con `db/013_pago_codigo_seguridad_incidentes.sql`.
+## [1.7.0] - 2026-12-23
+
+Pago web con Yape con código de seguridad, estados del pedido, despacho por tienda y reportes de incidentes. Necesita el API 1.5.0 (`db/012` y `db/013`). El pago web sigue oculto en producción (`onlineSalesOpen: false`).
 
 ### Agregado
 - **Pago con Yape con código de seguridad:** el cliente escanea el QR real de la tienda (`public/pagos/qr-yape.png`, solo el cuadro del QR) y, para continuar, escribe los 3 dígitos del código de seguridad de su constancia; el número de operación es opcional. El pedido queda "Pendiente de confirmar" y se puede corregir el código mientras está en revisión.
@@ -15,6 +17,9 @@ Necesita el API con `db/013_pago_codigo_seguridad_incidentes.sql`.
 - **Reportar incidente:** botón en cada pedido web de Mis pedidos y página /admin/incidentes para marcarlos "Faltan datos" (el cliente responde) o "Resuelto".
 
 ### Corregido
+- Tras "Generar QR de pago" el cliente ya no cae en "Tu carrito está vacío": va directo a la pantalla del QR.
+- Un pedido con el pago en revisión se muestra como tal en el pago y en el carrito, y no como vencido.
+- El formulario de producto pasa a una tienda activa si la tienda de sus tallas fue eliminada.
 - El QR de pago queda centrado y más grande en el celular, y el botón "Copiar" del número Yape ya se lee sobre el cuadro blanco.
 
 ## [1.6.1] - 2026-12-19
