@@ -7,6 +7,7 @@ import { CommercialAgent } from '../../../domain/commercial-agent.model';
 import { messageFrom } from '../../../infrastructure/auth.repository';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 import { confirmDeleteStore } from '../../../../core/delete-confirmations';
+import { vibrateOnSave } from '../../../../core/haptics';
 import { AdminCatalogRepository, toStoredImageUrl } from '../../../../catalog/infrastructure/admin-catalog.repository';
 import { mediaUrl } from '../../../../catalog/infrastructure/product.mapper';
 
@@ -158,6 +159,7 @@ export class AdminAgentsPage implements UnsavedChangesAware, OnInit {
   }
 
   save(): void {
+    vibrateOnSave();
     if (!this.canSave() || this.saving()) return;
     this.accountError.set(null);
     this.saving.set(true);

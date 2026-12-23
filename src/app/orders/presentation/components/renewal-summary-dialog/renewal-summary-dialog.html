@@ -1,0 +1,60 @@
+<div class="backdrop" (click)="accept()"></div>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="renewal-title">
+  <p class="eyebrow">Pedido {{ orderCode() }}</p>
+  <h2 id="renewal-title">{{ headline() }}</h2>
+
+  @if (full()) {
+    <p class="lead">Todas tus prendas tenían stock. Tienes 8 horas para pagar con el mismo QR de Yape.</p>
+  } @else if (nothing()) {
+    <p class="lead">Ninguna prenda de este pedido tiene stock o sigue disponible. Puedes buscar otras en el catálogo.</p>
+  } @else {
+    <p class="lead">Seguimos con las que tienen stock. Tienes 8 horas para pagar con el mismo QR de Yape.</p>
+  }
+
+  @if (!nothing()) {
+    <h3 class="group ok">Renovadas</h3>
+    <ul class="cards">
+      @for (line of renewal().renewed; track line.sku) {
+        <li class="card">
+          <img [src]="line.imageUrl" [alt]="line.productName" />
+          <div class="info">
+            <span class="badge ok">Renovada</span>
+            <strong>{{ line.productName }}</strong>
+            <small>{{ line.sku }}</small>
+            <span>{{ line.quantity }} × {{ line.unitPrice | currency:'PEN':'S/ ' }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (renewal().notRenewed.length > 0) {
+    <h3 class="group out">No se pudieron renovar</h3>
+    <ul class="cards">
+      @for (line of renewal().notRenewed; track line.sku) {
+        <li class="card out">
+          <img [src]="line.imageUrl" [alt]="line.productName" />
+          <div class="info">
+            <span class="badge out">{{ line.reason === 'SIN_STOCK' ? 'Sin stock' : 'No disponible' }}</span>
+            <strong>{{ line.productName }}</strong>
+            <small>{{ line.sku }} · {{ line.quantity }} {{ line.quantity === 1 ? 'unidad' : 'unidades' }}</small>
+            <span class="reason">{{ notRenewedText(line) }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!nothing() && total() !== null) {
+    <p class="total">Nuevo total: <strong>{{ total() | currency:'PEN':'S/ ' }}</strong></p>
+  }
+
+  <div class="actions">
+    @if (nothing()) {
+      <a routerLink="/catalogo" class="red-btn">Ir al catálogo</a>
+      <button type="button" class="ghost-btn" (click)="accept()">Cerrar</button>
+    } @else {
+      <button type="button" class="red-btn" (click)="accept()">Aceptar y continuar</button>
+    }
+  </div>
+</div>
