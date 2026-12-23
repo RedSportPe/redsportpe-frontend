@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, effect, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, concatMap, finalize, from, of } from 'rxjs';
 import { CatalogStore } from '../../../application/catalog.store';
@@ -95,6 +95,21 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   readonly stock = signal<Record<string, number>>({});
   /** Variants the product already has (fixed: their stock changes in Inventario) */
   readonly existing = signal<Variant[]>([]);
+
+  /**
+   * Si la tienda del formulario ya no existe (se eliminó), pasa a una tienda activa:
+   * primero una donde el producto ya tiene tallas, si no, la primera de la lista.
+   * Sin esto el desplegable queda vacío y las tallas nuevas irían a una tienda cerrada.
+   */
+  private readonly keepActiveStore = effect(() => {
+    const active = this.agentsStore.agents().map(a => a.storeCode);
+    const current = this.storeCode();
+    if (active.length === 0 || active.includes(current)) return;
+    const withStock = this.existing()
+      .map(v => v.sku.split('-')[5])
+      .find(code => active.includes(code));
+    untracked(() => this.storeCode.set(withStock ?? active[0]));
+  });
 
   // ===== 4. Código (SKU) =====
   /** SKU brand prefix: RS (RedSport), AD (Adidas), NK (Nike) */

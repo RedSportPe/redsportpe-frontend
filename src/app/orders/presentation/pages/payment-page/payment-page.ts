@@ -36,7 +36,9 @@ export class PaymentPage {
   readonly qrExpired = computed(() => {
     const order = this.order();
     if (!order || order.paidAt) return false;
-    return order.status === 'EXPIRED' || isQrExpired(order.qrExpiresAt);
+    if (order.status === 'EXPIRED') return true;
+    // Con el pago en revisión el pedido no vence: la tienda aún lo confirma
+    return !this.inReview() && isQrExpired(order.qrExpiresAt);
   });
 
   /** The customer already sent an operation number and the store is checking it */
