@@ -5,6 +5,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Cambiado
+- **Formulario de producto, Visibilidad:** dos switches a la derecha de su nombre, "Publicar en catálogo" y "Colocar en tendencias". Al crear un producto los dos vienen apagados, así se puede guardar con su stock y publicarlo cuando tenga sus fotos; al editarlo se encienden o apagan. Cada switch dice qué pasa con el producto (oculto, se ve en la tienda, sale en Tendencias o saldrá cuando lo publiques).
+- **"Guardar cambios" vibra** al presionarlo en el celular (formulario de producto, Inventario y Agentes comerciales). Funciona en Android; el iPhone no deja vibrar desde la web.
+
 ## [1.7.0] - 2026-12-23
 
 Pago web con Yape con código de seguridad, estados del pedido, despacho por tienda y reportes de incidentes. Necesita el API 1.5.0 (`db/012` y `db/013`). El pago web sigue oculto en producción (`onlineSalesOpen: false`).
