@@ -159,7 +159,7 @@ export class PosPage implements OnInit {
   readonly showsQr = computed(() => this.posPayment() === 'qr' || this.posPayment() === 'mixto');
 
   ngOnInit(): void {
-    this.catalogStore.loadCatalog();
+    this.catalogStore.loadRegisterCatalog();
     this.promotionsStore.loadPromos();  // in-store sales honor active promos too
     this.salesStore.paymentQr((error, qr) => {
       this.paymentQrError.set(error);
