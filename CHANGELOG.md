@@ -5,6 +5,10 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
+Buscar por nombre en la caja, switches de visibilidad del producto, caja que vende ocultos y renovar pedidos vencidos. Necesita el API 1.6.0 (sin migraciones).
+
 ### Agregado
 - **Buscar por nombre en la caja y en Consultar precio:** además de escanear el SKU, se puede escribir el nombre, el color o la talla ("conjunto nova", "nova rojo m") y elegir la prenda de una lista con foto, precio y stock de la tienda (clic, o ↑ ↓ y Enter). No distingue mayúsculas ni tildes y acepta las palabras en cualquier orden. La pistola sigue igual: el SKU completo se agrega solo, sin abrir la lista. Busca en los mismos productos que vende la caja (también los ocultos del catálogo).
 
