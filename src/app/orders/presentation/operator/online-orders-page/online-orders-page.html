@@ -3,8 +3,8 @@
     <div>
       <h1>Pedidos Online</h1>
       <p class="subtitle">
-        Los pedidos pagados llegan a todas las tiendas: la primera que lo toma lo prepara.
-        La administradora avanza el despacho.
+        Te llegan los pedidos web con el pago ya confirmado por la administradora, de las prendas
+        que tiene tu tienda. Prepáralos y márcalos como despachados cuando salgan.
       </p>
     </div>
     <button type="button" class="refresh-btn" [disabled]="store.loading()" (click)="store.load()">Actualizar</button>
@@ -20,8 +20,11 @@
       @if (group.orders.length === 0) {
         <p class="empty-ticket">{{ group.empty }}</p>
       } @else {
-        @if (group.mine) {
+        @if (group.key === 'despachar') {
           <p class="subtitle">{{ store.unitsToPrepare() }} prenda(s) por preparar</p>
+        }
+        @if (group.key === 'otra') {
+          <p class="subtitle">Los despacha otra tienda. Prepara las prendas marcadas como tuyas y pásaselas.</p>
         }
         <div class="orders-list">
           @for (order of group.orders; track order.id) {
@@ -41,21 +44,33 @@
                   @if (order.deliveryDate) { · Entrega {{ order.deliveryDate | date:'dd/MM/yyyy' }} }
                   · {{ stepLabel(order) }}
                 </p>
-                @if (order.takenByMyStore) {
-                  <p class="taken">✓ Tomado {{ order.dispatchTakenAt | date:'dd/MM HH:mm' }}{{ order.dispatchTakenBy ? ' por ' + order.dispatchTakenBy : '' }}</p>
+                @if (order.dispatchedAt) {
+                  <p class="taken">✓ Despachado {{ order.dispatchedAt | date:'dd/MM HH:mm' }}{{ order.dispatchedBy ? ' por ' + order.dispatchedBy : '' }}</p>
+                } @else if (order.role === 'helper') {
+                  <p class="cannot-take">Lo despacha la tienda {{ order.dispatchStore }}</p>
+                }
+                @if (order.role === 'dispatch' && !order.dispatchedAt && fromOtherStores(order).length > 0) {
+                  <p class="cannot-take">Espera las prendas de la tienda {{ fromOtherStores(order).join(', ') }}</p>
                 }
               </div>
               <div class="items">
                 @for (item of order.items; track item.sku) {
-                  <div class="item-row">
+                  <div class="item-row" [class.other-store]="!!item.store && item.store !== myStore()">
                     <img [src]="item.imageUrl" alt="" />
                     <span>{{ item.quantity }} × {{ item.productName }}</span>
-                    <span class="sku">{{ item.sku }}</span>
+                    <span class="sku">{{ item.sku }}@if (item.store && item.store !== myStore()) { · de {{ item.store }} }</span>
                   </div>
                 }
               </div>
               <div class="row-side">
                 <span class="order-total">{{ order.total | currency:'PEN':'S/ ' }}</span>
+                @if (order.canDispatch) {
+                  <button type="button" class="take-btn"
+                    [disabled]="store.taking() !== null"
+                    (click)="dispatch(order)">
+                    {{ store.taking() === order.id ? 'Guardando…' : 'Marcar despachado' }}
+                  </button>
+                }
                 @if (!order.dispatchStore) {
                   <button type="button" class="take-btn"
                     [disabled]="!order.canTake || store.taking() !== null"

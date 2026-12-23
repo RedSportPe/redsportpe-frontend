@@ -11,6 +11,10 @@ const API_URL = environment.apiUrl;
 export interface AdminPaymentReview {
   status: PaymentReviewStatus;
   operationReference: string | null;
+  /** Solo después de confirmar: mientras está en revisión la administradora lo lee en su Yape */
+  securityCode: string | null;
+  /** El cliente ya escribió su código de seguridad */
+  hasSecurityCode: boolean;
   amount: number | null;
   submittedAt: string | null;
   confirmedAt: string | null;
@@ -54,6 +58,8 @@ export class AdminOrdersRepository {
         map(p => ({
           status: p.status,
           operationReference: p.operationReference ?? null,
+          securityCode: p.securityCode ?? null,
+          hasSecurityCode: p.hasSecurityCode === true,
           amount: p.amount != null ? Number(p.amount) : null,
           submittedAt: p.submittedAt ?? null,
           confirmedAt: p.confirmedAt ?? null,
@@ -64,10 +70,18 @@ export class AdminOrdersRepository {
   }
 
   /** POST /api/admin/orders/:id/confirm-payment — the money arrived: order PAID, points credited */
-  confirmPayment(id: string, operationReference: string, amount: number): Observable<Order> {
+  /** POST /api/admin/orders/:id/confirm-payment — con el código de seguridad que la
+   *  administradora ve en su Yape y el monto que le llegó (operación opcional). */
+  confirmPayment(
+    id: string,
+    securityCode: string,
+    operationReference: string | null,
+    amount: number,
+  ): Observable<Order> {
     return this.http
       .post<OrderResource>(`${API_URL}/admin/orders/${id}/confirm-payment`, {
-        operationReference,
+        securityCode,
+        ...(operationReference ? { operationReference } : {}),
         amount,
       })
       .pipe(map(toOrder));

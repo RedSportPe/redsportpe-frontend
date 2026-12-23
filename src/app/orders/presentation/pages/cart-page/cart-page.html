@@ -82,6 +82,8 @@
             </p>
             @if (isExpired(order)) {
               <p class="qr-state expired">QR vencido — genera uno nuevo al proceder</p>
+            } @else if (isWaitingReview(order)) {
+              <p class="qr-state">Pago en revisión: la tienda lo está confirmando</p>
             } @else {
               <p class="qr-state">QR activo hasta las {{ order.qrExpiresAt | date:'HH:mm' }}</p>
             }

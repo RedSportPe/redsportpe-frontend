@@ -8,6 +8,7 @@ import { storesOfOrder } from '../../../domain/store-share';
 import { canGivePoints } from '../../../domain/counter-sale-points';
 import { PointsCustomerPicker } from '../../../../loyalty/presentation/components/points-customer-picker/points-customer-picker';
 import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
+import { ORDER_STAGE_LABELS, cleanSecurityCode, isSecurityCode, orderStage } from '../../../domain/order-stage';
 import {
   EMPTY_ORDER_FILTER, OrderChannelFilter, OrderFilter, OrderStatusFilter,
   STATUS_FILTER_LABELS, filterOrders, isFilterActive,
@@ -23,7 +24,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 
 const REVIEW_LABELS: Record<AdminPaymentReview['status'], string> = {
   PENDING: 'El cliente aún no informa su pago',
-  REVIEW: 'El cliente informó su pago: revísalo en tu Yape/Plin',
+  REVIEW: 'Pendiente de confirmar: el cliente informó su pago. Búscalo en tu Yape',
   REJECTED: 'Rechazaste la operación; el cliente puede informar otra',
   PAID: 'Pago confirmado',
 };
@@ -55,7 +56,7 @@ export class AdminOrdersPage implements OnInit {
   storesLabel(order: Order): string {
     if (order.method === 'tienda') return order.storeCode ?? '—';
     // Pedido web: la tienda que lo tomó; si nadie lo tomó aún, se dice.
-    if (order.dispatchStore) return `${order.dispatchStore} (lo tomó)`;
+    if (order.dispatchStore) return `${order.dispatchStore} (despacha)`;
     if (order.status === 'PAID') return 'Por tomar';
     return storesOfOrder(order).join(', ') || '—';
   }
@@ -90,7 +91,14 @@ export class AdminOrdersPage implements OnInit {
   readonly review = signal<AdminPaymentReview | null>(null);
   readonly reviewError = signal<string | null>(null);
   readonly operationReference = signal('');
+  readonly securityCode = signal('');
   readonly amount = signal(0);
+
+  onCode(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    input.value = cleanSecurityCode(input.value);
+    this.securityCode.set(input.value);
+  }
   readonly rejectReason = signal('');
   readonly reviewBusy = signal(false);
 
@@ -100,8 +108,16 @@ export class AdminOrdersPage implements OnInit {
 
   statusLabel(order: Order): string {
     if (order.voidedAt) return 'Anulada en caja';
+    if (order.method !== 'tienda' && order.status) return ORDER_STAGE_LABELS[orderStage(order)];
     return order.status ? STATUS_LABELS[order.status] : 'Pagado';
   }
+
+  /** Pedido web con el pago informado, esperando la confirmación */
+  awaitingConfirmation(order: Order): boolean {
+    return order.status === 'PENDING' && order.paymentStatus === 'REVIEW';
+  }
+
+  readonly toConfirmCount = computed(() => this.orders().filter(o => this.awaitingConfirmation(o)).length);
 
   itemsCount(order: Order): number {
     return order.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -142,8 +158,10 @@ export class AdminOrdersPage implements OnInit {
         return;
       }
       this.review.set(review);
-      this.operationReference.set(review.operationReference ?? '');
-      this.amount.set(order.total);
+      // Nada prellenado: la administradora escribe lo que ve en su Yape.
+      this.operationReference.set('');
+      this.securityCode.set('');
+      this.amount.set(0);
     });
   }
 
@@ -155,7 +173,7 @@ export class AdminOrdersPage implements OnInit {
   readonly canConfirm = computed(
     () =>
       this.review()?.status === 'REVIEW' &&
-      this.operationReference().trim().length > 0 &&
+      isSecurityCode(this.securityCode()) &&
       this.amount() >= 0.01 &&
       !this.reviewBusy()
   );
@@ -166,7 +184,7 @@ export class AdminOrdersPage implements OnInit {
     this.reviewBusy.set(true);
     this.reviewError.set(null);
     const amount = Math.round(this.amount() * 100) / 100;
-    this.store.confirmPayment(order.id, this.operationReference().trim(), amount, error => {
+    this.store.confirmPayment(order.id, this.securityCode(), this.operationReference().trim() || null, amount, error => {
       this.reviewBusy.set(false);
       if (error) {
         this.reviewError.set(error);
