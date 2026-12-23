@@ -8,6 +8,7 @@ import {
 import { AuthStore } from '../../identity/application/auth.store';
 import { CheckoutDeliveryRequest, OrdersRepository } from '../infrastructure/orders.repository';
 import { messageFrom } from '../../identity/infrastructure/auth.repository';
+import { isSecurityCode } from '../domain/order-stage';
 
 type Done<T> = (error: string | null, result?: T) => void;
 
@@ -55,6 +56,11 @@ export class OrdersStore {
 
   /** Paid orders — what "Mis pedidos" lists with tracking */
   readonly paidOrders = computed(() => this.myOrders().filter(o => !!o.paidAt));
+
+  /** Pago informado, esperando que la administradora lo confirme ("Pendiente de confirmar") */
+  readonly awaitingConfirmation = computed(() =>
+    this.myOrders().filter(o => !o.paidAt && o.status === 'PENDING' && o.paymentStatus === 'REVIEW'),
+  );
 
   /** Unpaid orders — shown at the bottom of the cart page (pay, renew or cancel) */
   readonly unpaidOrders = computed(() => this.myOrders().filter(o => !o.paidAt));
@@ -165,6 +171,7 @@ export class OrdersStore {
   paymentReview(orderId: string, done: Done<PaymentReview>): void {
     this.repository.payment(orderId).subscribe({
       next: review => {
+        this.markPayment(orderId, review.status);
         if (review.status === 'PAID' && !this.orderById(orderId)?.paidAt) {
           this.refreshOrder(orderId);
           this.authStore.reloadProfile();
@@ -175,20 +182,27 @@ export class OrdersStore {
     });
   }
 
-  /** Command: the customer reports the operation number of their Yape/Plin.
-   *  The order is NOT paid yet: the store confirms it after seeing the money. */
-  submitPayment(orderId: string, operationReference: string, done: Done<Order>): void {
-    const reference = operationReference.trim();
-    if (!reference) {
-      done('Escribe el número de operación de tu Yape o Plin.');
+  /** Command: the customer reports the 3-digit security code of their Yape
+   *  receipt (and, optionally, the operation number). The order is NOT paid
+   *  yet: it stays "Pendiente de confirmar" until the admin sees the money. */
+  submitPayment(
+    orderId: string,
+    securityCode: string,
+    operationReference: string,
+    done: Done<Order>,
+  ): void {
+    const code = securityCode.trim();
+    if (!isSecurityCode(code)) {
+      done('Escribe los 3 dígitos del código de seguridad de tu Yape.');
       return;
     }
-    this.repository.submitPayment(orderId, reference).subscribe({
+    const reference = operationReference.trim() || null;
+    this.repository.submitPayment(orderId, code, reference).subscribe({
       next: order => {
-        this.upsert(order);
+        this.upsert({ ...order, paymentStatus: 'REVIEW' });
         done(null, order);
       },
-      error: err => done(messageFrom(err, 'No se pudo enviar tu número de operación.')),
+      error: err => done(messageFrom(err, 'No se pudo enviar tu código de seguridad.')),
     });
   }
 
@@ -225,8 +239,18 @@ export class OrdersStore {
     this._webOrders.set(orders);
   }
 
+  /** GET /orders/:id has no paymentStatus: the one already known is kept. */
   private upsert(order: Order): void {
+    const previous = this._webOrders().find(o => o.id === order.id);
     const others = this._webOrders().filter(o => o.id !== order.id);
-    this._webOrders.set([order, ...others]);
+    const paymentStatus = order.paidAt ? 'PAID' : order.paymentStatus ?? previous?.paymentStatus;
+    this._webOrders.set([{ ...order, paymentStatus }, ...others]);
+  }
+
+  /** Remembers the payment review status read from GET /orders/:id/payment. */
+  private markPayment(orderId: string, status: Order['paymentStatus']): void {
+    this._webOrders.update(list =>
+      list.map(o => (o.id === orderId && o.paymentStatus !== status ? { ...o, paymentStatus: status } : o)),
+    );
   }
 }

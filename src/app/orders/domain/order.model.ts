@@ -15,13 +15,16 @@ export type PaymentMethod = 'qr' | 'efectivo' | 'mixto';
  *  QR (renewable), PAID, DELIVERED (last tracking step) and CANCELLED. */
 export type OrderStatus = 'PENDING' | 'EXPIRED' | 'PAID' | 'DELIVERED' | 'CANCELLED';
 
-/** Review of a QR payment: the customer reports the operation number (REVIEW)
- *  and the store confirms it after seeing the money (PAID) or rejects it. */
+/** Review of a QR payment: the customer reports the 3-digit security code of
+ *  their Yape receipt (REVIEW = "Pendiente de confirmar") and the admin confirms
+ *  it after seeing the money in her Yape (PAID) or rejects it. */
 export type PaymentReviewStatus = 'PENDING' | 'REVIEW' | 'REJECTED' | 'PAID';
 
 export interface PaymentReview {
   status: PaymentReviewStatus;
   operationReference: string | null;
+  /** Los 3 dígitos que escribió el cliente (la administradora no lo ve hasta confirmar) */
+  securityCode: string | null;
   submittedAt: string | null;
   reviewNote: string | null;
 }
@@ -94,9 +97,13 @@ export interface Order {
   voidedAt?: string;
   /** POS: why the sale was voided */
   voidReason?: string;
-  /** Web: tienda que tomó el pedido para prepararlo (sin valor = aún nadie) */
+  /** Web: tienda que despacha el pedido (sin valor = aún nadie) */
   dispatchStore?: string;
   dispatchTakenAt?: string;
+  /** Web: cuándo la tienda lo marcó despachado */
+  dispatchedAt?: string;
+  /** Web: estado de la revisión del pago (de GET /orders y /admin/orders) */
+  paymentStatus?: PaymentReviewStatus;
   /** In-store sales: the Puntos RedSport it gave and to whom (null = none yet) */
   pointsAwarded?: PointsAwarded | null;
 }

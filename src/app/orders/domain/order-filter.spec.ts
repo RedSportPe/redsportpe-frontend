@@ -38,6 +38,19 @@ describe('filterOrders (admin Pedidos)', () => {
     expect(ids(filterOrders(orders, f({ status: 'cancelados' })))).toEqual(['5']);
   });
 
+  it('separa lo pendiente de confirmar, por despachar y despachado', () => {
+    const list = [
+      order({ id: 'a', status: 'PENDING', paymentStatus: 'REVIEW' }),
+      order({ id: 'b', status: 'PENDING' }),
+      order({ id: 'c', status: 'PAID', trackingStep: 0 }),
+      order({ id: 'd', status: 'PAID', trackingStep: 1 }),
+    ];
+    expect(ids(filterOrders(list, f({ status: 'por-confirmar' })))).toEqual(['a']);
+    expect(ids(filterOrders(list, f({ status: 'por-pagar' })))).toEqual(['b']);
+    expect(ids(filterOrders(list, f({ status: 'por-despachar' })))).toEqual(['c']);
+    expect(ids(filterOrders(list, f({ status: 'despachados' })))).toEqual(['d']);
+  });
+
   it('filters by channel', () => {
     expect(ids(filterOrders(orders, f({ channel: 'tienda' })))).toEqual(['4']);
     expect(filterOrders(orders, f({ channel: 'web' })).length).toBe(4);

@@ -58,8 +58,14 @@ export class AdminOrdersStore {
     });
   }
 
-  confirmPayment(id: string, operationReference: string, amount: number, done: Done<Order>): void {
-    this.repository.confirmPayment(id, operationReference, amount).subscribe({
+  confirmPayment(
+    id: string,
+    securityCode: string,
+    operationReference: string | null,
+    amount: number,
+    done: Done<Order>,
+  ): void {
+    this.repository.confirmPayment(id, securityCode, operationReference, amount).subscribe({
       next: order => {
         this.replace(order);
         done(null, order);

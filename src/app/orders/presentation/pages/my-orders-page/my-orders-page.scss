@@ -129,6 +129,23 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  a.detail-btn { text-decoration: none; }
+
+  .report-btn {
+    background: transparent;
+    border: 1px solid var(--rs-border);
+    color: var(--rs-text-muted);
+    padding: 0.5rem 0.9rem;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover { border-color: var(--rs-red); color: var(--rs-text); }
+  }
 
   .detail-btn {
     background: transparent;
@@ -274,4 +291,111 @@
   margin-bottom: 0.5rem;
 
   &.taken { background: #d9f2e3; color: #1d6b3c; }
+}
+
+.stage-badge {
+  display: inline-block;
+  margin: 0 0.4rem 0.5rem 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+
+  &.pending { background: rgba(234, 179, 8, 0.15); color: #ca8a04; }
+  &.done { background: rgba(22, 163, 74, 0.15); color: #16a34a; }
+}
+
+.order-card.awaiting { border-style: dashed; }
+
+// ===== Reportar incidente =====
+.report-form,
+.incidents {
+  border-top: 1px solid var(--rs-border);
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  h3 { font-size: 0.95rem; margin: 0; }
+
+  label { font-size: 0.85rem; color: var(--rs-text-muted); }
+
+  select,
+  textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--rs-border);
+    background: var(--rs-surface);
+    color: var(--rs-text);
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  .error-msg { color: var(--rs-red); font-size: 0.85rem; margin: 0; }
+}
+
+.report-actions {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+
+  .detail-btn {
+    background: transparent;
+    border: none;
+    color: var(--rs-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.incident {
+  border: 1px solid var(--rs-border);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  p { margin: 0; font-size: 0.88rem; }
+
+  .incident-head { color: var(--rs-text-muted); font-size: 0.8rem; }
+
+  .incident-status {
+    font-weight: 700;
+    margin-right: 0.35rem;
+    color: #ca8a04;
+  }
+
+  &.needs_info { border-color: #ca8a04; }
+  &.resolved .incident-status { color: #16a34a; }
+
+  .reply { color: var(--rs-text-muted); }
+  .incident-note { font-weight: 600; }
+
+  .consult-btn {
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid var(--rs-red);
+    color: var(--rs-red);
+    padding: 0.45rem 1rem;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.report-ok { color: #16a34a; font-size: 0.88rem; margin: 0.8rem 0 0; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

@@ -30,6 +30,11 @@ export const routes: Routes = [
           import('./orders/presentation/admin/admin-orders-page/admin-orders-page').then(m => m.AdminOrdersPage),
       },
       {
+        path: 'incidentes',
+        loadComponent: () =>
+          import('./orders/presentation/admin/admin-incidents-page/admin-incidents-page').then(m => m.AdminIncidentsPage),
+      },
+      {
         path: 'descuentos',
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>

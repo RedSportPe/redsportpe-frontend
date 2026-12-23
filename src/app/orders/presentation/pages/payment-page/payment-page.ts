@@ -5,9 +5,11 @@ import { OrdersStore } from '../../../application/orders.store';
 import { isQrExpired } from '../../../domain/delivery-rules';
 import { PaymentInstructions, PaymentReview } from '../../../domain/order.model';
 import { pointsForPurchase } from '../../../../identity/domain/redsport-points';
+import { cleanSecurityCode, isSecurityCode } from '../../../domain/order-stage';
 
-/** Pay with the store's Yape/Plin QR, then report the operation number.
- *  The store confirms the payment after seeing the money (it is NOT automatic). */
+/** Pay with the store's Yape QR, then type the 3-digit security code of the
+ *  Yape receipt (required) and, optionally, the operation number. The order
+ *  stays "Pendiente de confirmar" until the admin sees the money in her Yape. */
 @Component({
   selector: 'app-payment-page',
   imports: [RouterLink, CurrencyPipe, DatePipe],
@@ -28,6 +30,9 @@ export class PaymentPage {
   readonly instructionsError = signal<string | null>(null);
   readonly review = signal<PaymentReview | null>(null);
   readonly operationReference = signal('');
+  readonly securityCode = signal('');
+  /** Sin los 3 dígitos no se puede continuar */
+  readonly codeComplete = computed(() => isSecurityCode(this.securityCode()));
   readonly busy = signal(false);
   readonly actionError = signal<string | null>(null);
 
@@ -68,19 +73,37 @@ export class PaymentPage {
     this.operationReference.set((event.target as HTMLInputElement).value);
   }
 
+  /** Solo números, máximo 3 (se limpia también lo que se pega). */
+  onCodeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = cleanSecurityCode(input.value);
+    input.value = clean;
+    this.securityCode.set(clean);
+  }
+
+  /** "Corregir mi código": vuelve al formulario mientras sigue en revisión. */
+  readonly correcting = signal(false);
+
   submitPayment(): void {
-    if (this.busy()) return;
+    if (this.busy() || !this.codeComplete()) return;
     this.busy.set(true);
     this.actionError.set(null);
-    this.ordersStore.submitPayment(this.orderId, this.operationReference(), error => {
-      this.busy.set(false);
-      if (error) {
-        this.actionError.set(error);
-        return;
-      }
-      this.operationReference.set('');
-      this.loadReview();
-    });
+    this.ordersStore.submitPayment(
+      this.orderId,
+      this.securityCode(),
+      this.operationReference(),
+      error => {
+        this.busy.set(false);
+        if (error) {
+          this.actionError.set(error);
+          return;
+        }
+        this.operationReference.set('');
+        this.securityCode.set('');
+        this.correcting.set(false);
+        this.loadReview();
+      },
+    );
   }
 
   /** Copiar el número Yape (si el cliente paga desde otro celular). */

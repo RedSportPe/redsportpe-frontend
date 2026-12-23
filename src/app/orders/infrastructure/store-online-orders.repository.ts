@@ -19,14 +19,18 @@ interface StoreOnlineOrderResource extends Omit<StoreOnlineOrder, 'shipping' | '
     reference?: string | null;
     agency: string | null;
   };
-  items: { sku: string; productName: string; imageUrl: string | null; quantity: number; unitPrice: number }[];
+  items: { sku: string; productName: string; imageUrl: string | null; quantity: number; unitPrice: number; store?: string | null }[];
 }
 
 export function toStoreOnlineOrder(r: StoreOnlineOrderResource): StoreOnlineOrder {
   const s = r.shipping;
   return {
     ...r,
+    role: r.role ?? (r.dispatchStore ? (r.takenByMyStore ? 'dispatch' : 'helper') : 'take'),
     takenByMyStore: r.takenByMyStore === true,
+    dispatchedAt: r.dispatchedAt ?? null,
+    dispatchedBy: r.dispatchedBy ?? null,
+    canDispatch: r.canDispatch === true,
     dispatchStore: r.dispatchStore ?? null,
     dispatchTakenAt: r.dispatchTakenAt ?? null,
     dispatchTakenBy: r.dispatchTakenBy ?? null,
@@ -43,7 +47,7 @@ export function toStoreOnlineOrder(r: StoreOnlineOrderResource): StoreOnlineOrde
       reference: s.reference ?? undefined,
       agency: s.agency ?? undefined,
     },
-    items: r.items.map(i => ({ ...i, imageUrl: mediaUrl(i.imageUrl) })),
+    items: r.items.map(i => ({ ...i, imageUrl: mediaUrl(i.imageUrl), store: i.store ?? null })),
   };
 }
 
@@ -56,6 +60,11 @@ export class StoreOnlineOrdersRepository {
     return this.http
       .get<StoreOnlineOrderResource[]>(`${API_URL}/operator/online-orders`)
       .pipe(map(list => list.map(toStoreOnlineOrder)));
+  }
+
+  /** POST /api/operator/online-orders/:id/dispatch — la tienda lo marca despachado. */
+  dispatch(id: string): Observable<unknown> {
+    return this.http.post(`${API_URL}/operator/online-orders/${id}/dispatch`, null);
   }
 
   /** POST /api/operator/online-orders/:id/take — la tienda toma el pedido. */

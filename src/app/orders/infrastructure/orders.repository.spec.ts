@@ -51,11 +51,15 @@ describe('OrdersRepository', () => {
     expect(created?.code).toBe('RS-0001');
   });
 
-  it('reports the operation number and reads where the review stands', () => {
+  it('reports the Yape security code (operation optional) and reads where the review stands', () => {
     const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-    repository.submitPayment(id, '12345678').subscribe();
+    repository.submitPayment(id, '427', null).subscribe();
+    const onlyCode = http.expectOne(`${API}/orders/${id}/payment-submission`);
+    expect(onlyCode.request.body).toEqual({ securityCode: '427' });
+    onlyCode.flush(orderResource());
+    repository.submitPayment(id, '427', '12345678').subscribe();
     const submit = http.expectOne(`${API}/orders/${id}/payment-submission`);
-    expect(submit.request.body).toEqual({ operationReference: '12345678' });
+    expect(submit.request.body).toEqual({ securityCode: '427', operationReference: '12345678' });
     submit.flush(orderResource());
 
     let review: PaymentReview | undefined;

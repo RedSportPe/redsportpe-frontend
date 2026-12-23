@@ -46,12 +46,12 @@ describe('AdminOrdersStore', () => {
     expect(store.orders()[0].voidReason).toBe('Devolución');
   });
 
-  it('confirms a payment with the operation and amount, and updates the row', () => {
+  it('confirms a payment with the Yape security code and amount, and updates the row', () => {
     loadOne();
     let error: string | null = 'sin llamar';
-    store.confirmPayment(orderResource().id, '123456', 84.9, e => (error = e));
+    store.confirmPayment(orderResource().id, '427', null, 84.9, e => (error = e));
     const req = http.expectOne(`${API}/admin/orders/${orderResource().id}/confirm-payment`);
-    expect(req.request.body).toEqual({ operationReference: '123456', amount: 84.9 });
+    expect(req.request.body).toEqual({ securityCode: '427', amount: 84.9 });
     req.flush(orderResource({ status: 'PAID', paidAt: '2026-12-13T11:00:00.000Z' }));
     expect(error).toBeNull();
     expect(store.orders()[0].status).toBe('PAID');

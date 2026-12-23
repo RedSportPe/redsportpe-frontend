@@ -5,6 +5,18 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+Necesita el API con `db/013_pago_codigo_seguridad_incidentes.sql`.
+
+### Agregado
+- **Pago con Yape con código de seguridad:** el cliente escanea el QR real de la tienda (`public/pagos/qr-yape.png`, solo el cuadro del QR) y, para continuar, escribe los 3 dígitos del código de seguridad de su constancia; el número de operación es opcional. El pedido queda "Pendiente de confirmar" y se puede corregir el código mientras está en revisión.
+- **Estados del pedido web:** Por pagar → Pendiente de confirmar → Pendiente de despachar → Despachado → Entregado, en Mis pedidos, en la pantalla de pago y en /admin/pedidos (con un filtro por cada estado).
+- **La administradora confirma escribiendo el código** que ve en su Yape y el monto que le llegó; nada viene prellenado.
+- **Pedidos Online de la caja:** "Pendientes de despachar" con el botón "Marcar despachado", "Prendas para otra tienda", "Por tomar" y "Despachados".
+- **Reportar incidente:** botón en cada pedido web de Mis pedidos y página /admin/incidentes para marcarlos "Faltan datos" (el cliente responde) o "Resuelto".
+
+### Corregido
+- El QR de pago queda centrado y más grande en el celular, y el botón "Copiar" del número Yape ya se lee sobre el cuadro blanco.
+
 ## [1.6.1] - 2026-12-19
 
 Arreglos del formulario de producto. Sin cambios en el API.
