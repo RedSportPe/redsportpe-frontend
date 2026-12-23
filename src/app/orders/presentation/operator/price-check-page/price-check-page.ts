@@ -61,7 +61,7 @@ export class PriceCheckPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.catalogStore.loadCatalog();
+    this.catalogStore.loadRegisterCatalog();
     this.promotionsStore.loadPromos();
   }
 

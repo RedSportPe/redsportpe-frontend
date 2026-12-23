@@ -6,7 +6,13 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 ## [Unreleased]
 
 ### Agregado
-- **Buscar por nombre en la caja y en Consultar precio:** además de escanear el SKU, se puede escribir el nombre, el color o la talla ("conjunto nova", "nova rojo m") y elegir la prenda de una lista con foto, precio y stock de la tienda (clic, o ↑ ↓ y Enter). No distingue mayúsculas ni tildes y acepta las palabras en cualquier orden. La pistola sigue igual: el SKU completo se agrega solo, sin abrir la lista.
+- **Buscar por nombre en la caja y en Consultar precio:** además de escanear el SKU, se puede escribir el nombre, el color o la talla ("conjunto nova", "nova rojo m") y elegir la prenda de una lista con foto, precio y stock de la tienda (clic, o ↑ ↓ y Enter). No distingue mayúsculas ni tildes y acepta las palabras en cualquier orden. La pistola sigue igual: el SKU completo se agrega solo, sin abrir la lista. Busca en los mismos productos que vende la caja (también los ocultos del catálogo).
+
+### Cambiado
+- **Formulario de producto, Visibilidad:** dos switches a la derecha de su nombre, "Publicar en catálogo" y "Colocar en tendencias". Al crear un producto los dos vienen apagados, así se puede guardar con su stock y publicarlo cuando tenga sus fotos; al editarlo se encienden o apagan. Cada switch dice qué pasa con el producto (oculto, se ve en la tienda, sale en Tendencias o saldrá cuando lo publiques).
+- **La caja vende productos ocultos del catálogo:** Caja y Consultar precio leen `GET /api/operator/products` (publicados y ocultos, no los borrados). Un producto guardado con stock mientras llegan sus fotos ya se puede vender en tienda; en la web sigue oculto. Necesita el API con ese endpoint.
+- **Renovar pedido vencido:** el botón "Renovar pedido" (antes "Generar nuevo QR") revisa el stock de cada prenda y vuelve a pedir las que haya, con los precios de hoy y 8 horas más; el QR de Yape es el mismo. Una ventana muestra "X de N prendas renovadas", las tarjetas de las renovadas y, solo si faltó alguna, las que no se pudieron renovar ("Sin stock" o "No disponible" si se ocultó o borró). "Aceptar y continuar" lleva al pago; si ninguna se pudo, ofrece ir al catálogo.
+- **"Guardar cambios" vibra** al presionarlo en el celular (formulario de producto, Inventario y Agentes comerciales). Funciona en Android; el iPhone no deja vibrar desde la web.
 
 ## [1.7.0] - 2026-12-23
 

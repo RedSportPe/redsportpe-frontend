@@ -5,6 +5,7 @@ import { STOCK_FILTER_LABELS, StockFilter, isLowStock, matchesStockFilter } from
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
 import { AdminCatalogRepository, StockLevel } from '../../../infrastructure/admin-catalog.repository';
 import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
+import { vibrateOnSave } from '../../../../core/haptics';
 
 /** Flat inventory row: one variant = one SKU = one stock number */
 interface StockRow {
@@ -189,6 +190,7 @@ export class AdminInventoryPage implements OnInit, UnsavedChangesAware {
    *  If someone else changed one of these SKUs meanwhile, nothing is saved and
    *  the fresh numbers are loaded so the admin can check them. */
   applyChanges(): void {
+    vibrateOnSave();
     if (this.saving() || this._pending().size === 0) return;
     const levels = this._levels();
     const items = [...this._pending()].map(([sku, onHand]) => ({

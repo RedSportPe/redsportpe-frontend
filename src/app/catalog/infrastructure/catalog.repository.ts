@@ -18,6 +18,13 @@ export class CatalogRepository {
       .pipe(map(list => list.map(toProduct)));
   }
 
+  /** GET /api/operator/products — the caja's list: published AND hidden (not deleted) */
+  getRegisterProducts(): Observable<Product[]> {
+    return this.http
+      .get<ProductResource[]>(`${API_URL}/operator/products`)
+      .pipe(map(list => list.map(toProduct)));
+  }
+
   /** GET /api/products/:id — undefined when the product doesn't exist
    *  (the API answers 400 for a malformed id and 404 for an unknown one) */
   getProductById(id: string): Observable<Product | undefined> {

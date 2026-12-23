@@ -134,6 +134,31 @@ export class CatalogStore {
     });
   }
 
+  private registerLoaded = false;
+
+  /** The caja (role operator) also sells products hidden from the web catalog,
+   *  e.g. one saved with stock while its photos arrive: GET /operator/products.
+   *  It replaces the list once; the store views keep filtering by published. */
+  loadRegisterCatalog(): void {
+    if (this.registerLoaded) return;
+    this.registerLoaded = true;
+    this._loading.set(true);
+    forkJoin({
+      products: this.repository.getRegisterProducts(),
+      colors: this.metadataRepository.getColors().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ products, colors }) => {
+        this.colorsStore.register(colors);
+        this._products.set(products);
+        this._loading.set(false);
+      },
+      error: () => {
+        this.registerLoaded = false;
+        this._loading.set(false);
+      },
+    });
+  }
+
   private syncFavorites(userId: string | null): void {
     if (userId === this.favoritesOwner) return;
     this.favoritesOwner = userId;

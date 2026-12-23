@@ -13,6 +13,7 @@ import {
 } from '../domain/order.model';
 import { CartItem } from '../domain/cart-item.model';
 import { mediaUrl } from '../../catalog/infrastructure/product.mapper';
+import { OrderRenewal, RenewalOutcome } from '../domain/order-renewal';
 
 const API_URL = environment.apiUrl;
 
@@ -185,11 +186,13 @@ export class OrdersRepository {
       .pipe(map(toOrder));
   }
 
-  /** POST /api/orders/:id/renew-qr — expired order: today's prices, stock held again, 8 more hours */
-  renewQr(id: string): Observable<Order> {
+  /** POST /api/orders/:id/renew-qr — expired order: every garment still for sale with
+   *  stock is asked again (today's prices, 8 more hours); `renewal` lists what came back
+   *  and what stayed out. The Yape QR is the store's fixed one, it doesn't change. */
+  renewQr(id: string): Observable<RenewalOutcome> {
     return this.http
-      .post<OrderResource>(`${API_URL}/orders/${id}/renew-qr`, null)
-      .pipe(map(toOrder));
+      .post<OrderResource & { renewal?: OrderRenewal }>(`${API_URL}/orders/${id}/renew-qr`, null)
+      .pipe(map(resource => toRenewalOutcome(resource)));
   }
 
   /** DELETE /api/orders/:id — cancels an unpaid order and gives the stock back */
@@ -237,4 +240,23 @@ export class OrdersRepository {
       })
       .pipe(map(toOrder));
   }
+}
+
+/** The order plus its renewal summary (older APIs send no summary: everything came back) */
+export function toRenewalOutcome(resource: OrderResource & { renewal?: OrderRenewal }): RenewalOutcome {
+  const order = toOrder(resource);
+  const renewal: OrderRenewal = resource.renewal
+    ? {
+        requested: resource.renewal.requested,
+        renewed: resource.renewal.renewed.map(l => ({ ...l, imageUrl: mediaUrl(l.imageUrl) })),
+        notRenewed: resource.renewal.notRenewed.map(l => ({ ...l, imageUrl: mediaUrl(l.imageUrl) })),
+      }
+    : {
+        requested: order.items.length,
+        renewed: order.items.map(i => ({
+          sku: i.sku, productName: i.name, imageUrl: i.imageUrl, quantity: i.quantity, unitPrice: i.unitPrice,
+        })),
+        notRenewed: [],
+      };
+  return { order, renewal };
 }

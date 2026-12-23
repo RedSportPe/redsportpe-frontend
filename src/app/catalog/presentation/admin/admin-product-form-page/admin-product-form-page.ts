@@ -24,6 +24,7 @@ import {
   stockRows,
 } from '../../../domain/stock-grid';
 import { UnsavedChangesAware } from '../../../../layout/unsaved-changes.guard';
+import { vibrateOnSave } from '../../../../core/haptics';
 import { AdminCatalogRepository } from '../../../infrastructure/admin-catalog.repository';
 import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
 import { RsSelect, RsSelectOption } from '../../../../layout/ui/rs-select/rs-select';
@@ -121,7 +122,10 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   readonly unresolvedLegacyCode = signal(false);
 
   // ===== 5. Visibilidad =====
-  readonly published = signal(true);
+  /** "Publicar en catálogo": off for a new product, so it can be saved
+   *  (stock included) and shown only once its photos are ready */
+  readonly published = signal(false);
+  /** "Colocar en tendencias": only shows in Tendencias while also published */
   readonly featured = signal(false);
 
   readonly error = signal<string | null>(null);
@@ -589,6 +593,7 @@ export class AdminProductFormPage implements OnInit, UnsavedChangesAware {
   // ===== Guardar =====
 
   save(): void {
+    vibrateOnSave();
     const variants = this.variants();
     if (!this.canSave() || !variants || this.saving() || this.uploading() > 0) return;
 

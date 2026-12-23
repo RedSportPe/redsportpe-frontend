@@ -6,13 +6,15 @@ import { isQrExpired } from '../../../domain/delivery-rules';
 import { PaymentInstructions, PaymentReview } from '../../../domain/order.model';
 import { pointsForPurchase } from '../../../../identity/domain/redsport-points';
 import { cleanSecurityCode, isSecurityCode } from '../../../domain/order-stage';
+import { OrderRenewal } from '../../../domain/order-renewal';
+import { RenewalSummaryDialog } from '../../components/renewal-summary-dialog/renewal-summary-dialog';
 
 /** Pay with the store's Yape QR, then type the 3-digit security code of the
  *  Yape receipt (required) and, optionally, the operation number. The order
  *  stays "Pendiente de confirmar" until the admin sees the money in her Yape. */
 @Component({
   selector: 'app-payment-page',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, RenewalSummaryDialog],
   templateUrl: './payment-page.html',
   styleUrl: './payment-page.scss',
 })
@@ -35,6 +37,8 @@ export class PaymentPage {
   readonly codeComplete = computed(() => isSecurityCode(this.securityCode()));
   readonly busy = signal(false);
   readonly actionError = signal<string | null>(null);
+  /** Summary of the last "Renovar pedido" (dialog open while set) */
+  readonly renewal = signal<OrderRenewal | null>(null);
 
   readonly order = computed(() => this.ordersStore.orderById(this.orderId));
 
@@ -131,16 +135,23 @@ export class PaymentPage {
     if (this.busy()) return;
     this.busy.set(true);
     this.actionError.set(null);
-    this.ordersStore.renewQr(this.orderId, error => {
+    this.ordersStore.renewQr(this.orderId, (error, outcome) => {
       this.busy.set(false);
-      if (error) {
+      if (error || !outcome) {
         this.actionError.set(error);
         return;
       }
+      this.renewal.set(outcome.renewal);
+      if (outcome.renewal.renewed.length === 0) return; // still expired: nothing to pay
       this.review.set(null);
       this.loadInstructions();
       this.loadReview();
     });
+  }
+
+  /** "Aceptar y continuar": closes the summary; the renewed order's QR is below */
+  closeRenewal(): void {
+    this.renewal.set(null);
   }
 
   private loadInstructions(): void {
