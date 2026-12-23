@@ -27,7 +27,6 @@ function editDistance(a: string, b: string): number {
   return dp[m][n];
 }
 
-/** A query word matches a text word if it's contained OR is 1 typo away (for words 4+) */
 /** A query word matches a text word if:
  *  - it's contained in it, OR
  *  - it's 1 typo away from the full word (4+ letters), OR
@@ -48,20 +47,25 @@ function wordMatches(queryWord: string, textWord: string): boolean {
   return false;
 }
 
+/** True when EVERY word of the query matches somewhere in the text, in any
+ *  order, ignoring case and accents (with the same small typo tolerance as
+ *  the catalog search). An empty query matches everything. */
+export function matchesQuery(text: string, query: string): boolean {
+  const normalizedQuery = normalize(query);
+  if (!normalizedQuery) return true;
+
+  const haystack = normalize(text);
+  const textWords = haystack.split(/\s+/);
+  return normalizedQuery.split(/\s+/).every(qw =>
+    haystack.includes(qw) || textWords.some(tw => wordMatches(qw, tw))
+  );
+}
+
 /** Business rule: every query word must match somewhere in the product's
  *  name, description or category (any order) */
 export function searchProducts(products: Product[], query: string): Product[] {
-  const normalizedQuery = normalize(query);
-  if (!normalizedQuery) return products;
-
-  const queryWords = normalizedQuery.split(/\s+/);
-
-  return products.filter(product => {
-    const haystack = normalize(`${product.name} ${product.description} ${product.category}`);
-    const textWords = haystack.split(/\s+/);
-
-    return queryWords.every(qw =>
-      haystack.includes(qw) || textWords.some(tw => wordMatches(qw, tw))
-    );
-  });
+  if (!normalize(query)) return products;
+  return products.filter(product =>
+    matchesQuery(`${product.name} ${product.description} ${product.category}`, query)
+  );
 }

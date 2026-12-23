@@ -11,6 +11,10 @@ import { promoPrice } from '../../../../promotions/domain/promotion-rules';
 import { colorLabel } from '../../../../catalog/domain/product-filtering';
 import { isValidSku } from '../../../../catalog/domain/sku.value-object';
 import { ScanDetector } from '../scan-detection';
+import { RegisterSearch } from '../register-search';
+import { RegisterSearchList } from '../register-search-list/register-search-list';
+import { RegisterMatch } from '../../../domain/register-search';
+import { Product, Variant } from '../../../../catalog/domain/product.model';
 import { code39Bars } from '../code39-barcode';
 import { ImpresionService } from '../../../../core/services/impresion.service';
 import { montoEnLetras } from '../../../domain/amount-in-words';
@@ -25,7 +29,7 @@ import { CustomerCard } from '../../../../loyalty/domain/loyalty.model';
  *  sale confirms on the spot — cash (amount received → change) or instant QR. */
 @Component({
   selector: 'app-pos-page',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, StorePaymentQrPanel, PointsCustomerPicker],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, StorePaymentQrPanel, PointsCustomerPicker, RegisterSearchList],
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.scss',
 })
@@ -71,6 +75,14 @@ export class PosPage implements OnInit {
   // Scanning
   readonly skuCode = signal('');
   readonly scanError = signal<string | null>(null);
+
+  /** Search by words ("conjunto nova") with a drop-down, besides the SKU */
+  readonly search = new RegisterSearch(
+    this.catalogStore.allProducts,
+    computed(() => this.authStore.currentUser()?.storeCode),
+  );
+  /** Price of a list row: the promo price when one is active, like the ticket */
+  readonly matchPrice = (match: RegisterMatch): number => this.unitPriceOf(match.product);
 
   // The ticket (local to the register — NOT the customer cart)
   readonly ticket = signal<CartItem[]>([]);
@@ -178,10 +190,13 @@ export class PosPage implements OnInit {
   /** Scanner auto-detection: a USB scanner "types" the whole code in a burst.
    *  When a COMPLETE valid SKU arrives at that speed, it registers itself —
    *  no Enter, no button. Manual (human-speed) typing still needs Enter or
-   *  "Agregar" (see ScanDetector for the speed heuristic). */
+   *  "Agregar" (see ScanDetector for the speed heuristic). Anything else
+   *  typed ("conjunto nova") opens the list of matching garments. */
   onScanInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.skuCode.set(value);
+    this.search.type(value);
+    this.scanError.set(null);
 
     const isScannerBurst = this.scanDetector.observe(value);
     const code = value.trim().toUpperCase();
@@ -190,66 +205,127 @@ export class PosPage implements OnInit {
     }
   }
 
+  /** ↑ ↓ move through the list, Enter adds (the SKU, the chosen row, or the
+   *  only match), Escape closes the list */
+  onScanKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.search.move(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Escape') {
+      this.search.close();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      this.submitScan();
+    }
+  }
+
+  /** Enter or "Agregar": an exact SKU always wins (the scanner's Enter), then
+   *  the row picked with the arrows, then a single match. */
+  submitScan(): void {
+    const code = this.skuCode().trim().toUpperCase();
+    if (!code) return;
+    const chosen = this.search.active();
+    if (chosen) {
+      this.pickMatch(chosen);
+      return;
+    }
+    if (this.findBySku(code) || code.includes('-')) {
+      this.addBySku();
+      return;
+    }
+    const matches = this.search.allMatches();
+    if (matches.length === 1) {
+      this.pickMatch(matches[0]);
+    } else if (matches.length > 1) {
+      this.scanError.set('Hay varias prendas con esas palabras: elige la talla y el color en la lista.');
+    } else {
+      this.scanError.set(`No encontramos "${this.skuCode().trim()}" en esta tienda.`);
+    }
+  }
+
+  /** A row of the list was clicked (or chosen with Enter) */
+  pickMatch(match: RegisterMatch): void {
+    this.addVariant(match.product, match.variant);
+  }
+
+  /** The exact SKU, wherever it lives in the catalog */
+  private findBySku(code: string): { product: Product; variant: Variant } | null {
+    for (const product of this.catalogStore.allProducts()) {
+      const variant = product.variants.find(v => v.sku === code);
+      if (variant) return { product, variant };
+    }
+    return null;
+  }
+
   /** Enter (or the scanner's automatic Enter) adds the scanned SKU to the ticket */
   addBySku(): void {
     const code = this.skuCode().trim().toUpperCase();
     if (!code) return;
-
-    for (const product of this.catalogStore.allProducts()) {
-      const variant = product.variants.find(v => v.sku === code);
-      if (!variant) continue;
-
-      // The API sells only the operator's own tienda's SKUs (…-T3 at tienda T3)
-      const myStore = this.authStore.currentUser()?.storeCode;
-      const skuStore = code.split('-').pop();
-      if (myStore && skuStore !== myStore) {
-        this.scanError.set(`${code} es de la tienda ${skuStore}; esta caja vende solo prendas de ${myStore}.`);
-        return;
-      }
-
-      const existing = this.ticket().find(line => line.sku === code);
-      const wanted = (existing?.quantity ?? 0) + 1;
-      if (wanted > variant.totalStock) {
-        this.scanError.set(`Sin stock suficiente de ${code} (${variant.totalStock} disponibles).`);
-        return;
-      }
-
-      const promo = this.promotionsStore.promoByProductId().get(product.id);
-      const unitPrice = promo ? promoPrice(product.price, promo) : product.price;
-
-      this.ticket.update(lines =>
-        existing
-          ? lines.map(line =>
-            line.sku === code ? { ...line, quantity: line.quantity + 1 } : line
-          )
-          : [
-            ...lines,
-            {
-              sku: variant.sku,
-              productId: product.id,
-              name: product.name,
-              imageUrl: product.imageUrl,
-              size: variant.size,
-              color: variant.color,
-              catalogPrice: unitPrice,
-              unitPrice,
-              quantity: 1,
-              maxStock: variant.totalStock,
-            },
-          ]
-      );
-      this.clearScanBox();
-      this.scanError.set(null);
-      this.focusScanner();
+    const found = this.findBySku(code);
+    if (!found) {
+      this.scanError.set(`SKU no encontrado: ${code}`);
       return;
     }
-    this.scanError.set(`SKU no encontrado: ${code}`);
+    this.addVariant(found.product, found.variant);
+  }
+
+  private unitPriceOf(product: Product): number {
+    const promo = this.promotionsStore.promoByProductId().get(product.id);
+    return promo ? promoPrice(product.price, promo) : product.price;
+  }
+
+  /** One more unit of this variant on the ticket (checks tienda and stock) */
+  private addVariant(product: Product, variant: Variant): void {
+    const code = variant.sku;
+
+    // The API sells only the operator's own tienda's SKUs (…-T3 at tienda T3)
+    const myStore = this.authStore.currentUser()?.storeCode;
+    const skuStore = code.split('-').pop();
+    if (myStore && skuStore !== myStore) {
+      this.scanError.set(`${code} es de la tienda ${skuStore}; esta caja vende solo prendas de ${myStore}.`);
+      return;
+    }
+
+    const existing = this.ticket().find(line => line.sku === code);
+    const wanted = (existing?.quantity ?? 0) + 1;
+    if (wanted > variant.totalStock) {
+      this.scanError.set(`Sin stock suficiente de ${code} (${variant.totalStock} disponibles).`);
+      return;
+    }
+
+    const unitPrice = this.unitPriceOf(product);
+
+    this.ticket.update(lines =>
+      existing
+        ? lines.map(line =>
+          line.sku === code ? { ...line, quantity: line.quantity + 1 } : line
+        )
+        : [
+          ...lines,
+          {
+            sku: variant.sku,
+            productId: product.id,
+            name: product.name,
+            imageUrl: product.imageUrl,
+            size: variant.size,
+            color: variant.color,
+            catalogPrice: unitPrice,
+            unitPrice,
+            quantity: 1,
+            maxStock: variant.totalStock,
+          },
+        ]
+    );
+    this.clearScanBox();
+    this.scanError.set(null);
+    this.focusScanner();
   }
 
   /** Clears signal AND the DOM input: after signal '' → code → '' in one tick,
    *  Angular sees no net change and won't rewrite the input on its own */
   private clearScanBox(): void {
     this.skuCode.set('');
+    this.search.clear();
     this.scanDetector.reset();
     const box = this.scanBox()?.nativeElement;
     if (box) box.value = '';

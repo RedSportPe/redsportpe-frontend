@@ -5,6 +5,9 @@ Los mensajes de commit usan [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Agregado
+- **Buscar por nombre en la caja y en Consultar precio:** además de escanear el SKU, se puede escribir el nombre, el color o la talla ("conjunto nova", "nova rojo m") y elegir la prenda de una lista con foto, precio y stock de la tienda (clic, o ↑ ↓ y Enter). No distingue mayúsculas ni tildes y acepta las palabras en cualquier orden. La pistola sigue igual: el SKU completo se agrega solo, sin abrir la lista.
+
 ## [1.7.0] - 2026-12-23
 
 Pago web con Yape con código de seguridad, estados del pedido, despacho por tienda y reportes de incidentes. Necesita el API 1.5.0 (`db/012` y `db/013`). El pago web sigue oculto en producción (`onlineSalesOpen: false`).

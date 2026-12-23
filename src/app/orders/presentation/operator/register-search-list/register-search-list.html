@@ -1,0 +1,35 @@
+<div class="search-list" role="listbox" aria-label="Prendas encontradas" (mousedown)="keepFocus($event)">
+  @if (matches().length === 0) {
+    <p class="no-match">No hay prendas de esta tienda con esas palabras.</p>
+  } @else {
+    @for (match of matches(); track match.variant.sku; let i = $index) {
+      <button
+        type="button"
+        role="option"
+        class="match"
+        [class.active]="i === activeIndex()"
+        [class.out]="match.variant.totalStock === 0"
+        [attr.aria-selected]="i === activeIndex()"
+        (click)="pick.emit(match)"
+      >
+        <img [src]="match.product.imageUrl" alt="" />
+        <span class="info">
+          <span class="name">{{ match.product.name }}</span>
+          <span class="variant">Talla {{ sizeLabel(match.variant.size) }} · {{ colorLabel(match.variant.color) }}</span>
+          <span class="sku">{{ match.variant.sku }}</span>
+        </span>
+        <span class="side">
+          <span class="price">{{ priceOf()(match) | currency:'PEN':'S/ ' }}</span>
+          @if (match.variant.totalStock === 0) {
+            <span class="stock none">Agotado</span>
+          } @else {
+            <span class="stock">Stock {{ match.variant.totalStock }}</span>
+          }
+        </span>
+      </button>
+    }
+    @if (total() > matches().length) {
+      <p class="more">Mostrando {{ matches().length }} de {{ total() }}. Escribe la talla o el color para afinar.</p>
+    }
+  }
+</div>
