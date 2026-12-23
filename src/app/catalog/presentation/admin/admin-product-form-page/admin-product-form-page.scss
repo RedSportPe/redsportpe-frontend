@@ -225,17 +225,23 @@
   code { color: var(--rs-text); background: var(--rs-surface-2); padding: 0.15rem 0.45rem; border-radius: 5px; }
 }
 
-.toggles { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+.toggles { display: flex; flex-direction: column; max-width: 560px; }
 
+// Text on the left, switch on the right, one row per option
 .toggle {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
   cursor: pointer;
 
+  & + & { border-top: 1px solid var(--rs-border); }
+
   input { position: absolute; opacity: 0; pointer-events: none; }
-  strong { display: block; font-size: 0.9rem; }
+  .toggle-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  strong { display: block; font-size: 0.92rem; }
   small { color: var(--rs-text-muted); font-size: 0.78rem; }
 }
 

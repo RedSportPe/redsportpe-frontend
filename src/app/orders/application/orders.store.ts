@@ -1,3 +1,4 @@
+import { RenewalOutcome } from '../domain/order-renewal';
 import { Injectable, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CartItem } from '../domain/cart-item.model';
 import {
@@ -132,14 +133,15 @@ export class OrdersStore {
       });
   }
 
-  /** Command: expired QR → today's prices, stock held again, 8 more hours */
-  renewQr(orderId: string, done?: Done<Order>): void {
+  /** Command: expired order → asks again every garment that is still for sale and
+   *  in stock (today's prices, 8 more hours); the outcome lists what stayed out */
+  renewQr(orderId: string, done?: Done<RenewalOutcome>): void {
     this.repository.renewQr(orderId).subscribe({
-      next: order => {
-        this.upsert(order);
-        done?.(null, order);
+      next: outcome => {
+        this.upsert(outcome.order);
+        done?.(null, outcome);
       },
-      error: err => done?.(messageFrom(err, 'No se pudo generar un QR nuevo.')),
+      error: err => done?.(messageFrom(err, 'No se pudo renovar el pedido.')),
     });
   }
 

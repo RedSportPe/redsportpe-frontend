@@ -27,7 +27,15 @@
   margin-bottom: 0.6rem;
 }
 
+.scan-field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
 .scan-input {
+  min-width: 0;
   flex: 1;
   background: var(--rs-surface);
   color: var(--rs-text);

@@ -64,18 +64,18 @@
     } @else if (qrExpired()) {
       <!-- QR died: 8 hours passed without payment -->
       <div class="expired">
-        <h1>QR vencido</h1>
+        <h1>Pedido vencido</h1>
         <p>
           Pasaron más de 8 horas y no registramos tu pago del pedido
-          <strong>{{ currentOrder.code }}</strong>. Tranquilo: puedes generar un QR nuevo
-          con los precios de hoy.
+          <strong>{{ currentOrder.code }}</strong>. Puedes renovarlo: revisamos el stock de cada
+          prenda y volvemos a pedir las que haya, con los precios de hoy. El QR de Yape es el mismo.
         </p>
         @if (actionError()) {
           <p class="error-msg" role="alert">{{ actionError() }}</p>
         }
         <div class="actions">
           <button type="button" class="red-btn" [disabled]="busy()" (click)="renewQr()">
-            {{ busy() ? 'Generando…' : 'Generar nuevo QR' }}
+            {{ busy() ? 'Validando stock…' : 'Renovar pedido' }}
           </button>
           <a routerLink="/carrito" class="ghost-btn">Volver al carrito</a>
         </div>
@@ -203,3 +203,12 @@
     }
   }
 </section>
+
+@if (renewal(); as summary) {
+  <app-renewal-summary-dialog
+    [renewal]="summary"
+    [orderCode]="order()?.code ?? ''"
+    [total]="order()?.total ?? null"
+    (accepted)="closeRenewal()"
+  />
+}
