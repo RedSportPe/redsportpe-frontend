@@ -4,6 +4,9 @@
       <h1>Pedidos</h1>
       <p class="subtitle">
         {{ orders().length }} pedido(s) · {{ paidCount() }} pagado(s) · {{ pendingCount() }} sin pagar
+        @if (toConfirmCount() > 0) {
+          · <button type="button" class="link-chip" (click)="setStatus('por-confirmar')">{{ toConfirmCount() }} pendiente(s) de confirmar</button>
+        }
       </p>
     </div>
     <button type="button" class="reload" [disabled]="store.loading()" (click)="store.load()">
@@ -28,24 +31,38 @@
 
       @if (review(); as r) {
         <p class="review-status">{{ reviewLabels[r.status] }}</p>
-        @if (r.operationReference) {
-          <p>Operación informada: <strong>{{ r.operationReference }}</strong>
-            @if (r.submittedAt) { · {{ r.submittedAt | date:'dd/MM HH:mm' }} }</p>
+        @if (r.status === 'REVIEW') {
+          <p>
+            Informado {{ r.submittedAt | date:'dd/MM HH:mm' }}
+            · Operación: <strong>{{ r.operationReference ?? 'no la indicó' }}</strong>
+          </p>
+        } @else if (r.operationReference) {
+          <p>Operación: <strong>{{ r.operationReference }}</strong></p>
+        }
+        @if (r.status === 'PAID' && r.securityCode) {
+          <p>Código de seguridad: <strong>{{ r.securityCode }}</strong></p>
         }
         @if (r.reviewNote) { <p class="muted">Nota: {{ r.reviewNote }}</p> }
         @if (r.status === 'PAID' && r.reviewedBy) { <p class="muted">Confirmado por {{ r.reviewedBy }}</p> }
 
         @if (r.status === 'REVIEW') {
+          <p class="muted">Abre el yapeo de {{ order.shipping.fullName }} en tu Yape y escribe su código de seguridad y el monto. Si no coincide con lo que puso el cliente, no se confirma.</p>
           <div class="review-form">
             <label>
-              Número de operación que ves en tu Yape/Plin
-              <input type="text" maxlength="40" [value]="operationReference()"
-                (input)="operationReference.set($any($event.target).value)" />
+              Código de seguridad que ves en tu Yape
+              <input class="code-input" type="text" inputmode="numeric" maxlength="3" placeholder="•••"
+                [value]="securityCode()" (input)="onCode($event)" />
             </label>
             <label>
               Monto recibido (S/)
-              <input type="number" min="0.01" step="0.01" [value]="amount()"
+              <input type="number" min="0.01" step="0.01" placeholder="{{ order.total }}"
+                [value]="amount() || ''"
                 (input)="amount.set(+$any($event.target).value)" />
+            </label>
+            <label>
+              N.° de operación (opcional)
+              <input type="text" maxlength="40" [value]="operationReference()"
+                (input)="operationReference.set($any($event.target).value)" />
             </label>
             <button type="button" class="confirm" [disabled]="!canConfirm()" (click)="confirmPayment()">
               Confirmar pago
@@ -54,7 +71,7 @@
           <div class="review-form">
             <label>
               Motivo del rechazo
-              <input type="text" maxlength="200" placeholder="Ej.: no llegó ese número de operación"
+              <input type="text" maxlength="200" placeholder="Ej.: no me llegó ese yapeo"
                 [value]="rejectReason()" (input)="rejectReason.set($any($event.target).value)" />
             </label>
             <button type="button" class="reject" [disabled]="!rejectReason().trim() || reviewBusy()" (click)="rejectPayment()">
@@ -156,6 +173,7 @@
                 <span class="pay"
                   [class.paid]="order.status === 'PAID' || order.status === 'DELIVERED'"
                   [class.pending]="order.status === 'PENDING'"
+                  [class.review]="awaitingConfirmation(order)"
                   [class.expired]="order.status === 'EXPIRED' || order.status === 'CANCELLED'"
                   [attr.title]="order.voidReason ? 'Motivo: ' + order.voidReason : null">
                   {{ statusLabel(order) }}

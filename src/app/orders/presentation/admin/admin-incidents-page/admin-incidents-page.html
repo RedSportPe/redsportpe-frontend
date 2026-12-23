@@ -1,0 +1,74 @@
+<section class="admin-incidents">
+  <header class="page-header">
+    <div>
+      <h1>Incidentes</h1>
+      <p class="subtitle">
+        Lo que reportan los clientes desde Mis pedidos. Si faltan datos, escribe qué falta:
+        el cliente lo ve en su pedido y responde aquí.
+      </p>
+    </div>
+    <button type="button" class="reload" [disabled]="store.loading()" (click)="store.load()">Actualizar</button>
+  </header>
+
+  <div class="status-chips">
+    @for (f of filters; track f.value) {
+      <button type="button" [class.active]="filter() === f.value" (click)="filter.set(f.value)">
+        {{ f.label }} <span>{{ count(f.value) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (store.error(); as error) {
+    <p class="error-msg">{{ error }}</p>
+  } @else if (store.loading() && store.incidents().length === 0) {
+    <p class="state-msg">Cargando reportes…</p>
+  } @else if (store.filtered(filter()).length === 0) {
+    <p class="state-msg">No hay reportes en esta lista.</p>
+  } @else {
+    <div class="incident-list">
+      @for (incident of store.filtered(filter()); track incident.id) {
+        <article class="incident" [class]="'incident ' + incident.status.toLowerCase()">
+          <header>
+            <span class="badge">{{ statusLabels[incident.status] }}</span>
+            <strong>{{ categoryLabel(incident.category) }}</strong>
+            <span class="muted">· {{ incident.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+          </header>
+          @if (incident.order; as order) {
+            <p class="order-line">
+              Pedido <strong>{{ order.code }}</strong> · {{ order.customerName }}
+              @if (order.phone) { · {{ order.phone }} }
+              · {{ order.total | currency:'PEN':'S/ ' }}
+              · <a routerLink="/admin/pedidos">Ver en Pedidos</a>
+            </p>
+          }
+          <p class="message">“{{ incident.message }}”</p>
+          @if (incident.adminNote) {
+            <p class="note">Tu nota: {{ incident.adminNote }}</p>
+          }
+          @if (incident.customerReply) {
+            <p class="reply">Respuesta del cliente: {{ incident.customerReply }}</p>
+          }
+          @if (incident.status !== 'RESOLVED') {
+            <label class="note-field">
+              <span>Nota para el cliente</span>
+              <textarea rows="2" maxlength="500"
+                placeholder="Ej.: envía la foto de tu constancia de Yape"
+                [value]="notes()[incident.id] ?? ''" (input)="onNote(incident.id, $event)"></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" class="secondary" [disabled]="busyId() === incident.id"
+                (click)="review(incident, 'NEEDS_INFO')">Faltan datos</button>
+              <button type="button" class="confirm" [disabled]="busyId() === incident.id"
+                (click)="review(incident, 'RESOLVED')">Marcar resuelto</button>
+            </div>
+            @if (error()?.id === incident.id) {
+              <p class="error-msg" role="alert">{{ error()?.message }}</p>
+            }
+          } @else if (incident.reviewedBy) {
+            <p class="muted">Resuelto por {{ incident.reviewedBy }} · {{ incident.updatedAt | date:'dd/MM HH:mm' }}</p>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

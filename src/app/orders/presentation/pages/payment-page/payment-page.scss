@@ -25,9 +25,10 @@
   margin-bottom: 1.2rem;
 
   .qr {
-    width: 220px;
-    height: 220px;
+    width: min(260px, 66vw);
+    height: min(260px, 66vw);
     display: block;
+    margin: 0 auto;
     object-fit: contain;
   }
 
@@ -102,6 +103,78 @@
     font-size: 1rem;
     text-align: center;
   }
+
+  .code-input {
+    max-width: 180px;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.6em;
+    padding-left: calc(0.9rem + 0.6em);
+    font-variant-numeric: tabular-nums;
+
+    &.complete { border-color: var(--rs-success, #16a34a); }
+    &:focus { outline: 2px solid var(--rs-red); outline-offset: 1px; }
+  }
+
+  .optional { color: var(--rs-text-muted); font-weight: 400; }
+}
+
+.operation-title {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.15rem;
+  margin: 0.4rem 0 0;
+}
+
+.how-to {
+  text-align: left;
+  max-width: 340px;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--rs-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+
+  strong { color: var(--rs-text); }
+}
+
+.field-help {
+  margin: -0.2rem 0 0.4rem;
+  font-size: 0.8rem;
+  color: var(--rs-text-muted);
+
+  &.ok { color: var(--rs-success, #16a34a); }
+}
+
+.stage-badge {
+  display: inline-block;
+  margin: 0 auto 0.6rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(22, 163, 74, 0.15);
+  color: var(--rs-success, #16a34a);
+
+  &.pending {
+    background: rgba(234, 179, 8, 0.15);
+    color: #ca8a04;
+  }
+}
+
+.hint { font-size: 0.85rem; }
+
+.link-btn {
+  margin-top: 1rem;
+  background: none;
+  border: none;
+  color: var(--rs-text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85rem;
+
+  &:hover { color: var(--rs-red); }
 }
 
 .review {
@@ -211,10 +284,13 @@
   margin-top: 0.6rem;
   font-size: 0.95rem;
 
+  // Va dentro del cuadro blanco del QR: texto oscuro en los dos temas.
+  color: #111;
+
   .copy-btn {
     background: transparent;
-    border: 1px solid var(--rs-border);
-    color: var(--rs-text);
+    border: 1px solid #bbb;
+    color: #111;
     border-radius: 6px;
     padding: 0.3rem 0.8rem;
     font-size: 0.82rem;

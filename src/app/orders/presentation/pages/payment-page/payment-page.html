@@ -37,11 +37,14 @@
           }
         </div>
 
+        <p class="stage-badge">{{ currentOrder.dispatchedAt ? 'Despachado' : 'Pendiente de despachar' }}</p>
         <p class="next-step">
-          @if (currentOrder.dispatchStore) {
+          @if (currentOrder.dispatchedAt) {
+            Tu pedido ya salió de la tienda {{ currentOrder.dispatchStore }}.
+          } @else if (currentOrder.dispatchStore) {
             La tienda {{ currentOrder.dispatchStore }} ya está preparando tu pedido.
           } @else {
-            Ahora una de nuestras tiendas toma tu pedido y te avisamos por correo.
+            Ahora una de nuestras tiendas prepara tu pedido y te avisamos por correo.
           }
         </p>
 
@@ -77,26 +80,32 @@
           <a routerLink="/carrito" class="ghost-btn">Volver al carrito</a>
         </div>
       </div>
-    } @else if (inReview()) {
-      <!-- Operation number sent: the store checks the money arrived -->
+    } @else if (inReview() && !correcting()) {
+      <!-- Security code sent: the admin checks the money arrived in her Yape -->
       <div class="review">
         <div class="clock">⏳</div>
+        <p class="stage-badge pending">Pendiente de confirmar</p>
         <h1>Pago en revisión</h1>
         <p>
-          Recibimos tu número de operación <strong>{{ review()?.operationReference }}</strong>
-          del pedido {{ currentOrder.code }}. La tienda lo confirma apenas vea el dinero y
-          ahí sumas tus Puntos RedSport.
+          Recibimos el código de seguridad <strong>{{ review()?.securityCode }}</strong>
+          @if (review()?.operationReference) {
+            y la operación <strong>{{ review()?.operationReference }}</strong>
+          }
+          del pedido {{ currentOrder.code }}. La administradora revisa los pagos durante el día;
+          cuando lo confirme, tu pedido pasa a "Pendiente de despachar" y sumas tus Puntos RedSport.
         </p>
+        <p class="hint">Tu pedido no vence mientras está en revisión.</p>
         <div class="actions">
           <button type="button" class="red-btn" (click)="checkReview()">Consultar de nuevo</button>
           <a routerLink="/pedidos" class="ghost-btn">Ver mis pedidos</a>
         </div>
+        <button type="button" class="link-btn" (click)="correcting.set(true)">¿Te equivocaste de código? Corrígelo</button>
       </div>
     } @else {
       <!-- Active QR waiting for payment -->
       <div class="qr-screen">
-        <h1>Paga con QR</h1>
-        <p class="subtitle">Escanea con Yape o Plin — Pedido {{ currentOrder.code }}</p>
+        <h1>Paga con Yape</h1>
+        <p class="subtitle">Escanea el QR con tu Yape — Pedido {{ currentOrder.code }}</p>
 
         @if (instructions(); as pay) {
           <div class="qr-box">
@@ -122,21 +131,47 @@
           <p class="state-msg">Cargando el QR…</p>
         }
 
+        @if (!inReview()) {
         <p class="expiry">
           ⏱ El QR vence el {{ currentOrder.qrExpiresAt | date:'dd/MM' }} a las
           {{ currentOrder.qrExpiresAt | date:'HH:mm' }}. Si no pagas, el pedido se libera
           y quedará en tu carrito como pedido no pagado.
         </p>
+        }
 
         @if (rejected()) {
           <p class="error-msg" role="alert">
             La tienda no encontró tu pago{{ review()?.reviewNote ? ': ' + review()?.reviewNote : '.' }}
-            Revisa el número y envíalo otra vez.
+            Revisa el código de tu constancia y envíalo otra vez.
           </p>
         }
 
-        <div class="operation">
-          <label for="operation-ref">¿Ya pagaste? Escribe el número de operación de tu Yape o Plin</label>
+        <form class="operation" (submit)="$event.preventDefault(); submitPayment()">
+          <h2 class="operation-title">¿Ya pagaste? Confirma tu pago</h2>
+          <ol class="how-to">
+            <li>Abre la constancia del yapeo en tu Yape.</li>
+            <li>Busca <strong>Código de seguridad</strong>: son 3 números.</li>
+            <li>Escríbelos aquí y pulsa <strong>Confirmar pago</strong>.</li>
+          </ol>
+          <label for="security-code">Código de seguridad (3 dígitos)</label>
+          <input
+            id="security-code"
+            class="code-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="3"
+            placeholder="•••"
+            aria-describedby="security-code-help"
+            [class.complete]="codeComplete()"
+            [value]="securityCode()"
+            (input)="onCodeInput($event)"
+          />
+          <p id="security-code-help" class="field-help" [class.ok]="codeComplete()">
+            {{ codeComplete() ? '✓ Código completo' : 'Faltan ' + (3 - securityCode().length) + ' dígito(s) para continuar' }}
+          </p>
+
+          <label for="operation-ref">N.° de operación <span class="optional">(opcional)</span></label>
           <input
             id="operation-ref"
             type="text"
@@ -150,14 +185,16 @@
             <p class="error-msg" role="alert">{{ actionError() }}</p>
           }
           <button
-            type="button"
+            type="submit"
             class="red-btn paid-btn"
-            [disabled]="busy() || !operationReference().trim()"
-            (click)="submitPayment()"
+            [disabled]="busy() || !codeComplete()"
           >
-            {{ busy() ? 'Enviando…' : 'Ya pagué' }}
+            {{ busy() ? 'Enviando…' : 'Confirmar pago' }}
           </button>
-        </div>
+          @if (correcting()) {
+            <button type="button" class="link-btn" (click)="correcting.set(false)">Cancelar</button>
+          }
+        </form>
         <div class="later">
           <a routerLink="/carrito" class="ghost-btn">Pagar después</a>
           <p>Tu pedido queda pendiente en el carrito, en "Pedidos no pagados", hasta que venza el QR.</p>

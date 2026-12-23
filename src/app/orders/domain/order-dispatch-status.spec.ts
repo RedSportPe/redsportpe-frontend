@@ -23,7 +23,8 @@ describe('Estado del pedido web', () => {
   });
 
   it('tomado: dice qué tienda lo aceptó', () => {
-    expect(dispatchStatus(order({ dispatchStore: 'T2' }))).toBe('Aceptado por la tienda T2');
+    expect(dispatchStatus(order({ dispatchStore: 'T2' }))).toBe('Lo prepara la tienda T2');
+    expect(dispatchStatus(order({ dispatchStore: 'T2', dispatchedAt: '2026-12-23T15:00:00Z' }))).toBe('Salió de la tienda T2');
   });
 
   it('entregado o venta en tienda: sin este estado', () => {

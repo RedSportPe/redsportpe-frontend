@@ -10,7 +10,7 @@
       <p>Inicia sesión para ver tus pedidos y su seguimiento.</p>
       <button type="button" class="red-btn" (click)="authStore.openModal('login')">Iniciar sesión</button>
     </div>
-  } @else if (orders().length === 0) {
+  } @else if (orders().length === 0 && awaiting().length === 0) {
     <div class="state-msg">
       @if (ordersStore.loading()) {
         <p>Cargando tus pedidos…</p>
@@ -29,6 +29,31 @@
     </div>
   } @else {
     <div class="orders-list">
+      @for (order of awaiting(); track order.id) {
+        <article class="order-card awaiting">
+          <header class="order-header">
+            <div>
+              <h2>Pedido {{ order.code }}</h2>
+              <p class="meta">
+                {{ order.createdAt | date:'dd/MM/yyyy HH:mm' }} ·
+                {{ methodLabels[order.method] }} ·
+                {{ itemsCount(order) }} producto(s)
+              </p>
+            </div>
+            <p class="total">{{ order.total | currency:'PEN':'S/ ' }}</p>
+          </header>
+          <p class="stage-badge pending">{{ stageLabels['pendiente-confirmar'] }}</p>
+          <p class="delivery">
+            Informaste tu pago con Yape. La administradora lo confirma al revisar sus pagos del día;
+            ahí pasa a "Pendiente de despachar".
+          </p>
+          <footer class="order-footer">
+            <a class="detail-btn" [routerLink]="['/carrito/pago', order.id]">Ver pago</a>
+            <button type="button" class="report-btn" (click)="openReport(order.id)">⚠ Reportar incidente</button>
+          </footer>
+          <ng-container *ngTemplateOutlet="incidentBlock; context: { $implicit: order }" />
+        </article>
+      }
       @for (order of orders(); track order.id) {
         <article class="order-card">
           <header class="order-header">
@@ -43,6 +68,9 @@
             <p class="total">{{ order.total | currency:'PEN':'S/ ' }}</p>
           </header>
 
+          @if (order.method !== 'tienda') {
+            <p class="stage-badge" [class.done]="orderStage(order) !== 'pendiente-despachar'">{{ stageLabels[orderStage(order)] }}</p>
+          }
           @if (dispatchStatus(order); as status) {
             <p class="dispatch-status" [class.taken]="!!order.dispatchStore">{{ status }}</p>
           }
@@ -83,7 +111,13 @@
                 {{ buttonLabel(order) }}
               </button>
             }
+            @if (order.method !== 'tienda') {
+              <button type="button" class="report-btn" (click)="openReport(order.id)">⚠ Reportar incidente</button>
+            }
           </footer>
+          @if (order.method !== 'tienda') {
+            <ng-container *ngTemplateOutlet="incidentBlock; context: { $implicit: order }" />
+          }
 
           @if (isExpanded(order.id)) {
             <div class="order-detail">
@@ -126,3 +160,62 @@
     </div>
   }
 </section>
+
+<ng-template #incidentBlock let-order>
+  @let reports = incidentsStore.forOrder(order.id);
+  @if (reports.length > 0) {
+    <div class="incidents">
+      <h3>Tus reportes</h3>
+      @for (incident of reports; track incident.id) {
+        <div class="incident" [class]="'incident ' + incident.status.toLowerCase()">
+          <p class="incident-head">
+            <span class="incident-status">{{ incidentStatusLabels[incident.status] }}</span>
+            {{ categoryLabel(incident.category) }} · {{ incident.createdAt | date:'dd/MM HH:mm' }}
+          </p>
+          <p class="incident-msg">{{ incident.message }}</p>
+          @if (incident.adminNote) {
+            <p class="incident-note">RedSport: {{ incident.adminNote }}</p>
+          }
+          @if (incident.customerReply) {
+            <p class="incident-msg reply">Tu respuesta: {{ incident.customerReply }}</p>
+          }
+          @if (incident.status === 'NEEDS_INFO') {
+            <label class="sr-only" [for]="'reply-' + incident.id">Responde los datos que faltan</label>
+            <textarea [id]="'reply-' + incident.id" rows="2" maxlength="1000"
+              placeholder="Escribe aquí los datos que te pidieron"
+              (input)="onReply(incident.id, $event)"></textarea>
+            @if (replyError()?.id === incident.id) {
+              <p class="error-msg" role="alert">{{ replyError()?.message }}</p>
+            }
+            <button type="button" class="consult-btn" (click)="sendReply(incident)">Enviar datos</button>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (reportSent() === order.id) {
+    <p class="report-ok" role="status">✓ Enviamos tu reporte. La administradora lo revisa y te responde aquí.</p>
+  }
+  @if (reporting() === order.id) {
+    <form class="report-form" (submit)="$event.preventDefault(); sendReport(order.id)">
+      <h3>Reportar incidente</h3>
+      <label [for]="'cat-' + order.id">¿De qué se trata?</label>
+      <select [id]="'cat-' + order.id" [value]="category()" (change)="onCategory($event)">
+        @for (c of categories; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+      <label [for]="'msg-' + order.id">Cuéntanos qué pasó</label>
+      <textarea [id]="'msg-' + order.id" rows="3" maxlength="1000"
+        placeholder="Ej.: pagué pero sigue pendiente, o me llegó otra talla"
+        [value]="message()" (input)="onMessage($event)"></textarea>
+      @if (reportError()) {
+        <p class="error-msg" role="alert">{{ reportError() }}</p>
+      }
+      <div class="report-actions">
+        <button type="submit" class="red-btn" [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Enviar reporte' }}</button>
+        <button type="button" class="detail-btn" (click)="openReport(order.id)">Cancelar</button>
+      </div>
+    </form>
+  }
+</ng-template>

@@ -1,7 +1,8 @@
 import { Order } from './order.model';
 
 /** Admin order list filters (Pedidos). All run in the browser over the loaded list. */
-export type OrderStatusFilter = 'todos' | 'por-pagar' | 'por-despachar' | 'entregados' | 'cancelados';
+export type OrderStatusFilter =
+  | 'todos' | 'por-pagar' | 'por-confirmar' | 'por-despachar' | 'despachados' | 'entregados' | 'cancelados';
 export type OrderChannelFilter = 'todos' | 'web' | 'tienda';
 
 export interface OrderFilter {
@@ -21,15 +22,20 @@ export const EMPTY_ORDER_FILTER: OrderFilter = {
 export const STATUS_FILTER_LABELS: Record<OrderStatusFilter, string> = {
   'todos': 'Todos',
   'por-pagar': 'Por pagar',
-  'por-despachar': 'Por despachar',
+  'por-confirmar': 'Pendiente de confirmar',
+  'por-despachar': 'Pendiente de despachar',
+  'despachados': 'Despachados',
   'entregados': 'Entregados',
   'cancelados': 'Cancelados',
 };
 
 function matchesStatus(order: Order, status: OrderStatusFilter): boolean {
   switch (status) {
-    case 'por-pagar': return order.status === 'PENDING' || order.status === 'EXPIRED';
-    case 'por-despachar': return order.status === 'PAID';
+    case 'por-pagar':
+      return (order.status === 'PENDING' && order.paymentStatus !== 'REVIEW') || order.status === 'EXPIRED';
+    case 'por-confirmar': return order.status === 'PENDING' && order.paymentStatus === 'REVIEW';
+    case 'por-despachar': return order.status === 'PAID' && order.trackingStep === 0;
+    case 'despachados': return order.status === 'PAID' && order.trackingStep >= 1;
     case 'entregados': return order.status === 'DELIVERED';
     case 'cancelados': return order.status === 'CANCELLED';
     default: return true;

@@ -38,8 +38,9 @@ export function productHasActiveOrders(orders: Order[], productId: string): bool
 export function dispatchStatus(order: Order): string | null {
   if (order.method === 'tienda' || !order.paidAt) return null;
   if (isDelivered(order)) return null;
+  if (order.dispatchedAt) return `Salió de la tienda ${order.dispatchStore ?? ''}`.trim();
   return order.dispatchStore
-    ? `Aceptado por la tienda ${order.dispatchStore}`
+    ? `Lo prepara la tienda ${order.dispatchStore}`
     : 'Pago confirmado: esperando que una tienda lo tome';
 }
 

@@ -40,6 +40,9 @@ export interface OrderResource {
   /** Tienda que tomó el pedido web (ausente en APIs anteriores) */
   dispatchStore?: string | null;
   dispatchTakenAt?: string | null;
+  dispatchedAt?: string | null;
+  /** Solo en las listas (GET /orders, /admin/orders) */
+  paymentStatus?: PaymentReviewStatus | null;
   createdAt: string;
   qrExpiresAt: string | null;
   paidAt: string | null;
@@ -147,6 +150,8 @@ export function toOrder(r: OrderResource): Order {
     voidReason: opt(r.voidReason),
     dispatchStore: opt(r.dispatchStore),
     dispatchTakenAt: opt(r.dispatchTakenAt),
+    dispatchedAt: opt(r.dispatchedAt),
+    paymentStatus: opt(r.paymentStatus),
     pointsAwarded: r.pointsAwarded ?? null,
   };
 }
@@ -215,16 +220,21 @@ export class OrdersRepository {
       map(p => ({
         status: p.status,
         operationReference: p.operationReference ?? null,
+        securityCode: p.securityCode ?? null,
         submittedAt: p.submittedAt ?? null,
         reviewNote: p.reviewNote ?? null,
       }))
     );
   }
 
-  /** POST /api/orders/:id/payment-submission — the customer reports the operation number */
-  submitPayment(id: string, operationReference: string): Observable<Order> {
+  /** POST /api/orders/:id/payment-submission — the customer reports the Yape
+   *  security code (3 digits, required) and, if they want, the operation number */
+  submitPayment(id: string, securityCode: string, operationReference: string | null): Observable<Order> {
     return this.http
-      .post<OrderResource>(`${API_URL}/orders/${id}/payment-submission`, { operationReference })
+      .post<OrderResource>(`${API_URL}/orders/${id}/payment-submission`, {
+        securityCode,
+        ...(operationReference ? { operationReference } : {}),
+      })
       .pipe(map(toOrder));
   }
 }

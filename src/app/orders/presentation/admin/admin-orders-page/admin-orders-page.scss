@@ -69,6 +69,25 @@ table {
   &.paid    { background: #14532d; color: #86efac; }
   &.pending { background: #713f12; color: #fde047; }
   &.expired { background: #3f3f3f; color: #d4d4d4; }
+  &.review  { background: #1e3a8a; color: #bfdbfe; }
+}
+
+.link-chip {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #fde047;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.review-form .code-input {
+  width: 6rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-align: center;
 }
 
 .tracking {
