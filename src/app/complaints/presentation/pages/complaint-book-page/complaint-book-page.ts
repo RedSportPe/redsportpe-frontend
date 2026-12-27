@@ -1,8 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ComplaintsRepository } from '../../../infrastructure/complaints.repository';
 import { messageFrom } from '../../../../identity/infrastructure/auth.repository';
 import { COMPANY } from '../../../../core/company-info';
+import { AuthStore } from '../../../../identity/application/auth.store';
 import {
   ANSWER_BUSINESS_DAYS,
   COMPLAINT_KINDS,
@@ -13,6 +14,7 @@ import {
   complaintFormErrors,
   emptyComplaintForm,
   formatDueDate,
+  withAccountEmail,
 } from '../../../domain/complaint.model';
 
 type TextField = {
@@ -32,6 +34,7 @@ type TextField = {
 })
 export class ComplaintBookPage implements OnInit {
   private repository = inject(ComplaintsRepository);
+  private auth = inject(AuthStore);
 
   readonly kinds = COMPLAINT_KINDS;
   readonly documentTypes = DOCUMENT_TYPES;
@@ -55,6 +58,14 @@ export class ComplaintBookPage implements OnInit {
 
   readonly errors = computed(() => complaintFormErrors(this.form()));
   readonly canSend = computed(() => Object.keys(this.errors()).length === 0);
+
+  constructor() {
+    // Con sesión (también si inicia sesión estando aquí), trae el correo de la cuenta.
+    effect(() => {
+      const email = this.auth.currentUser()?.email;
+      if (email) this.form.update(f => withAccountEmail(f, email));
+    });
+  }
 
   ngOnInit(): void {
     this.repository.provider().subscribe({
@@ -103,6 +114,6 @@ export class ComplaintBookPage implements OnInit {
   another(): void {
     this.receipt.set(null);
     this.triedToSend.set(false);
-    this.form.set(emptyComplaintForm());
+    this.form.set(withAccountEmail(emptyComplaintForm(), this.auth.currentUser()?.email));
   }
 }

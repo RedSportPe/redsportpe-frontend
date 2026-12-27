@@ -4,6 +4,7 @@ import {
   emptyComplaintForm,
   formatDueDate,
   toComplaintRequest,
+  withAccountEmail,
 } from './complaint.model';
 
 const filled = () => ({
@@ -48,5 +49,13 @@ describe('Hoja del Libro de Reclamaciones', () => {
     expect(dueLabel(5)).toBe('Faltan 5 días hábiles');
     expect(dueLabel(-2)).toBe('Venció hace 2 días hábiles');
     expect(formatDueDate('2027-01-15')).toBe('15/01/2027');
+  });
+
+  it('con sesión pone el correo de la cuenta solo si el campo está vacío', () => {
+    expect(withAccountEmail(emptyComplaintForm(), 'ana@correo.pe').email).toBe('ana@correo.pe');
+    expect(withAccountEmail({ ...emptyComplaintForm(), email: 'otro@correo.pe' }, 'ana@correo.pe').email).toBe(
+      'otro@correo.pe',
+    );
+    expect(withAccountEmail(emptyComplaintForm(), null).email).toBe('');
   });
 });

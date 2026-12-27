@@ -120,6 +120,15 @@ const DOCUMENT_PATTERNS: Record<DocumentType, RegExp> = {
   RUC: /^(10|15|17|20)\d{9}$/,
 };
 
+/**
+ * Con sesión, la hoja trae el correo de la cuenta (se puede cambiar). Solo
+ * llena un campo vacío: nunca pisa lo que el consumidor ya escribió.
+ */
+export function withAccountEmail(form: ComplaintSheetForm, email: string | null | undefined): ComplaintSheetForm {
+  const account = (email ?? '').trim();
+  return account && !form.email.trim() ? { ...form, email: account } : form;
+}
+
 /** Campo → lo que falta corregir (mismas reglas que el API). Vacío = se puede enviar. */
 export function complaintFormErrors(f: ComplaintSheetForm): Partial<Record<keyof ComplaintSheetForm, string>> {
   const errors: Partial<Record<keyof ComplaintSheetForm, string>> = {};
