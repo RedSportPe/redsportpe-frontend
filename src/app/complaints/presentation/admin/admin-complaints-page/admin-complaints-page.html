@@ -1,0 +1,78 @@
+<section class="admin-complaints">
+  <header class="page-header">
+    <div>
+      <h1>Libro de Reclamaciones</h1>
+      <p class="subtitle">
+        Hojas que llenan los consumidores en la web. Hay que responder por escrito en un máximo de
+        15 días hábiles; la respuesta se envía a su correo.
+      </p>
+    </div>
+    <button type="button" class="reload" [disabled]="store.loading()" (click)="store.load()">Actualizar</button>
+  </header>
+
+  <div class="status-chips">
+    @for (f of filters; track f.value) {
+      <button type="button" [class.active]="filter() === f.value" (click)="filter.set(f.value)">
+        {{ f.label }} <span>{{ count(f.value) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (notice(); as n) {
+    <p class="page-notice" role="status">{{ n.message }}</p>
+  }
+
+  @if (store.error(); as error) {
+    <p class="error-msg">{{ error }}</p>
+  } @else if (store.loading() && store.sheets().length === 0) {
+    <p class="state-msg">Cargando hojas…</p>
+  } @else if (store.filtered(filter()).length === 0) {
+    <p class="state-msg">No hay hojas en esta lista.</p>
+  } @else {
+    <div class="sheet-list">
+      @for (s of store.filtered(filter()); track s.id) {
+        <article [class]="'sheet ' + urgency(s)">
+          <header>
+            <span class="badge">{{ s.kind === 'QUEJA' ? 'Queja' : 'Reclamo' }}</span>
+            <strong>{{ s.code }}</strong>
+            <span class="muted">· {{ s.createdAt | date:'dd/MM/yyyy HH:mm':'-0500' }}</span>
+            @if (s.status === 'OPEN') {
+              <span class="due">{{ dueLabel(s.businessDaysLeft) }} · hasta el {{ formatDueDate(s.dueDate) }}</span>
+            } @else {
+              <span class="muted">{{ statusLabels[s.status] }}</span>
+            }
+          </header>
+          <p class="who">
+            {{ s.fullName }} · {{ s.documentType }} {{ s.documentNumber }} · {{ s.phone }} · {{ s.email }}
+          </p>
+          <p class="muted">{{ s.address }}@if (s.isMinor) { · Menor de edad, apoderado: {{ s.guardianName }} }</p>
+          <p class="item">
+            {{ s.itemType === 'SERVICIO' ? 'Servicio' : 'Producto' }}: {{ s.itemDescription }}
+            @if (s.orderCode) { · Pedido o boleta {{ s.orderCode }} }
+            @if (s.amount !== null) { · {{ s.amount | currency:'PEN':'S/ ' }} }
+          </p>
+          <p class="detail"><span>Qué pasó:</span> {{ s.detail }}</p>
+          <p class="detail"><span>Qué pide:</span> {{ s.request }}</p>
+
+          @if (s.status === 'OPEN') {
+            <label class="answer-field">
+              <span>Respuesta para el consumidor</span>
+              <textarea rows="4" maxlength="3000"
+                placeholder="Ej.: Lamentamos lo ocurrido. Puedes acercarte al stand con tu boleta y te cambiamos la casaca."
+                [value]="drafts()[s.id] ?? ''" (input)="onDraft(s.id, $event)"></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" class="confirm" [disabled]="busyId() === s.id" (click)="answer(s)">
+                {{ busyId() === s.id ? 'Enviando…' : 'Enviar respuesta' }}
+              </button>
+            </div>
+            @if (error()?.id === s.id) { <p class="error-msg" role="alert">{{ error()?.message }}</p> }
+          } @else {
+            <p class="response"><span>Respuesta:</span> {{ s.response }}</p>
+            <p class="muted">Respondió {{ s.answeredBy }} · {{ s.answeredAt | date:'dd/MM/yyyy HH:mm':'-0500' }}</p>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
