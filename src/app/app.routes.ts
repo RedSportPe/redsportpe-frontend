@@ -30,6 +30,11 @@ export const routes: Routes = [
           import('./orders/presentation/admin/admin-orders-page/admin-orders-page').then(m => m.AdminOrdersPage),
       },
       {
+        path: 'reclamaciones',
+        loadComponent: () =>
+          import('./complaints/presentation/admin/admin-complaints-page/admin-complaints-page').then(m => m.AdminComplaintsPage),
+      },
+      {
         path: 'incidentes',
         loadComponent: () =>
           import('./orders/presentation/admin/admin-incidents-page/admin-incidents-page').then(m => m.AdminIncidentsPage),
@@ -149,6 +154,12 @@ export const routes: Routes = [
       {
         path: 'cuenta',
         loadChildren: () => import('./identity/identity.routes').then(m => m.IDENTITY_ROUTES),
+      },
+      {
+        // Libro de Reclamaciones virtual (Ley 32495): open to anyone, with or without an account
+        path: 'libro-de-reclamaciones',
+        loadComponent: () =>
+          import('./complaints/presentation/pages/complaint-book-page/complaint-book-page').then(m => m.ComplaintBookPage),
       },
       {
         // Link from the "Crea una nueva contraseña" email (?token=...)

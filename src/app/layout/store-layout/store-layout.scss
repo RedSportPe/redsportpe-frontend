@@ -268,6 +268,24 @@ main {
   flex-wrap: wrap;
   gap: 0.5rem;
   font-size: 0.8rem;
+  align-items: center;
+}
+
+// Ley 32495: the Libro de Reclamaciones link stays visible on every store page
+.complaint-book-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--rs-border);
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
+  color: var(--rs-text);
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: border-color 0.2s, color 0.2s;
+
+  svg { color: var(--rs-red-text); }
+  &:hover { border-color: var(--rs-red); color: var(--rs-red-text); }
 }
 
 // ===== Tablet / mobile =====
